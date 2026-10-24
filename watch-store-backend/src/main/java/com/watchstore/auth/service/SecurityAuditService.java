@@ -1,0 +1,83 @@
+package com.watchstore.auth.service;
+
+import com.watchstore.auth.entity.RefreshToken;
+import com.watchstore.auth.entity.RefreshTokenStatus;
+import com.watchstore.auth.entity.SessionStatus;
+import com.watchstore.auth.entity.UserSession;
+import com.watchstore.auth.repository.RefreshTokenRepository;
+import com.watchstore.auth.repository.SecurityEventRepository;
+import com.watchstore.auth.repository.UserSessionRepository;
+import com.watchstore.security.entity.SecurityEvent;
+import com.watchstore.user.entity.User;
+import com.watchstore.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class SecurityAuditService {
+
+    private final UserRepository userRepository;
+    private final SecurityEventRepository securityEventRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final UserSessionRepository userSessionRepository;
+
+    // REQUIRES_NEW giúp commit độc lập lượt đếm và Lockout kể cả khi throw Exception
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordFailedLogin(User user, int attempts, boolean shouldLock, LocalDateTime lockTime) {
+        user.setFailedLoginAttempts(attempts);
+        user.setUpdatedAt(LocalDateTime.now());
+        if (shouldLock) {
+            user.setStatus(com.watchstore.user.entity.UserStatus.LOCKED);
+            user.setLockedUntil(lockTime);
+            logEventInternal(user, "LOGIN_LOCKOUT", "FAILURE", "Khóa tài khoản 15 phút do nhập sai " + attempts + " lần");
+        } else {
+            logEventInternal(user, "LOGIN_FAILED", "FAILURE", "Mật khẩu không chính xác. Số lần thử: " + attempts);
+        }
+        userRepository.save(user);
+    }
+
+    // REQUIRES_NEW giúp lưu SecurityEvent độc lập (không bị rollback khi ném Exception Replay/Expired Token)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void logSecurityEvent(User user, String eventType, String status, String details) {
+        logEventInternal(user, eventType, status, details);
+    }
+
+    // Thu hồi toàn bộ Session và Token Family khi phát hiện Replay Attack (Commit ngay không bị Rollback)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void handleReplayAttack(RefreshToken currentToken) {
+        LocalDateTime now = LocalDateTime.now();
+        User user = currentToken.getUser();
+        UserSession session = currentToken.getSession();
+
+        List<RefreshToken> familyTokens = refreshTokenRepository.findByTokenFamilyId(currentToken.getTokenFamilyId());
+        for (RefreshToken token : familyTokens) {
+            token.setStatus(RefreshTokenStatus.REVOKED);
+            token.setRevokedAt(now);
+        }
+        refreshTokenRepository.saveAll(familyTokens);
+
+        if (session != null) {
+            session.setStatus(SessionStatus.REVOKED);
+            session.setRevokedAt(now);
+            userSessionRepository.save(session);
+        }
+
+        logEventInternal(user, "REPLAY_ATTACK_DETECTED", "ALERT", "Phát hiện dùng lại Refresh Token đã hết hạn/thu hồi ID: " + currentToken.getId());
+    }
+
+    private void logEventInternal(User user, String eventType, String status, String details) {
+        SecurityEvent event = SecurityEvent.builder()
+                .user(user)
+                .eventType(eventType)
+                .metadata("{\"status\":\"" + status + "\", \"details\":\"" + details + "\"}")
+                .createdAt(LocalDateTime.now())
+                .build();
+        securityEventRepository.save(event);
+    }
+}

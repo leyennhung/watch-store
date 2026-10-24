@@ -1,0 +1,25 @@
+#debug: true
+spring:
+  application:
+    name: watch-store-backend
+  profiles:
+    # Mặc định chạy profile 'dev' nếu không truyền SPRING_PROFILES_ACTIVE
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+jwt:
+  # Ưu tiên lấy từ biến môi trường JWT_SECRET, nếu không có mới dùng secret dev
+  secret: ${JWT_SECRET:}
+  access-expiration: ${JWT_ACCESS_EXPIRATION:900000} # 15 phút
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000} # 7 ngày
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${MANAGEMENT_ENDPOINTS_INCLUDE:health,info}
+  endpoint:
+    health:
+      show-details: ${MANAGEMENT_HEALTH_SHOW_DETAILS:never}
