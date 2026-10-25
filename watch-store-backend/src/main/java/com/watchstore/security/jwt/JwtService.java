@@ -2,6 +2,8 @@ package com.watchstore.security.jwt;
 
 import com.watchstore.common.exception.AppException;
 import com.watchstore.common.exception.ErrorCode;
+import com.watchstore.role.entity.Permission;
+import com.watchstore.role.entity.Role;
 import com.watchstore.user.entity.User;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -16,6 +18,7 @@ import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 @Slf4j
 @Service
@@ -46,9 +49,20 @@ public class JwtService {
         claims.put("type", "ACCESS");
         claims.put("auth_version", user.getAuthVersion());
         claims.put("session_id", sessionId.toString());
-        claims.put("roles", user.getRoles().stream()
-                .map(role -> role.getName())
-                .collect(Collectors.toList()));
+
+        // Lấy danh sách Roles
+        Set<String> roles = user.getRoles().stream()
+                .map(Role::getName)
+                .collect(Collectors.toSet());
+        claims.put("roles", roles);
+
+        // Lấy danh sách Permissions từ tất cả các Roles của User
+        Set<String> permissions = user.getRoles().stream()
+                .filter(role -> role.getPermissions() != null)
+                .flatMap(role -> role.getPermissions().stream())
+                .map(Permission::getName)
+                .collect(Collectors.toSet());
+        claims.put("permissions", permissions);
 
         return buildToken(claims, user.getEmail(), accessExpiration);
     }

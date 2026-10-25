@@ -21,7 +21,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -33,7 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final UserSessionRepository userSessionRepository;
-
+// chuỗi JWT để lấy email, auth_version, session_id, cùng danh sách roles (kèm tiền tố ROLE_) và permissions.
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
@@ -86,10 +88,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         }
                     }
 
-                    // Lấy danh sách Roles/Authorities của User
-                    List<SimpleGrantedAuthority> authorities = user.getRoles().stream()
-                            .map(role -> new SimpleGrantedAuthority(role.getName()))
-                            .collect(Collectors.toList());
+                    // Lấy danh sách Roles và permission/Authorities của User
+                    Set<SimpleGrantedAuthority> authorities = new HashSet<>();
+
+                    List<String> roles = jwtService.extractClaim(jwt, claims -> claims.get("roles", List.class));
+                    if (roles != null) {
+                        roles.forEach(role -> authorities.add(new SimpleGrantedAuthority("ROLE_" + role)));
+                    }
+
+                    List<String> permissions = jwtService.extractClaim(jwt, claims -> claims.get("permissions", List.class));
+                    if (permissions != null) {
+                        permissions.forEach(perm -> authorities.add(new SimpleGrantedAuthority(perm)));
+                    }
 
                     // Tạo đối tượng Authentication
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(

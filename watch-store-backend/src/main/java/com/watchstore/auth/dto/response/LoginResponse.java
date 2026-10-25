@@ -22,4 +22,5 @@ public class LoginResponse {
     private String email;
     private String fullName;
     private Set<String> roles;
+    private Set<String> permissions;
 }

@@ -29,10 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 @Slf4j
 @Service
@@ -96,7 +93,7 @@ public class AuthService {
 
         emailVerificationTokenRepository.save(verificationToken);
 
-        // 5. TODO: Gửi Email chứa rawToken tới user (Async via Kafka / Event Publisher)
+        // 5. Gửi Email chứa rawToken tới user (Async via Kafka / Event Publisher)
         emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFullName(), rawToken);
 
         return RegisterResponse.builder()
@@ -122,7 +119,7 @@ public class AuthService {
     @Transactional
     public LoginResponse login(LoginRequest request, String userAgent, String clientIp) {
         // 1. Tìm User theo email
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository.findByEmailWithRolesAndPermissions(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
 
         LocalDateTime now = LocalDateTime.now();
@@ -211,6 +208,11 @@ public class AuthService {
         Set<String> roles = user.getRoles().stream()
                 .map(Role::getName)
                 .collect(Collectors.toSet());
+        Set<String> permissions = user.getRoles().stream()
+                .filter(role -> role.getPermissions() != null)
+                .flatMap(role -> role.getPermissions().stream())
+                .map(Permission::getName)
+                .collect(Collectors.toSet());
 
         return LoginResponse.builder()
                 .accessToken(accessToken)
@@ -220,6 +222,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .roles(roles)
+                .permissions(permissions)
                 .build();
     }
 
