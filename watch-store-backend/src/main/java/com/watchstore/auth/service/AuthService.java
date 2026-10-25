@@ -1,22 +1,17 @@
 package com.watchstore.auth.service;
 
-import com.watchstore.auth.dto.request.LoginRequest;
-import com.watchstore.auth.dto.request.LogoutRequest;
-import com.watchstore.auth.dto.request.RefreshRequest;
-import com.watchstore.auth.dto.request.RegisterRequest;
+import com.watchstore.auth.dto.request.*;
 import com.watchstore.auth.dto.response.LoginResponse;
 import com.watchstore.auth.dto.response.RegisterResponse;
+import com.watchstore.auth.dto.response.VerifyOtpResponse;
 import com.watchstore.auth.entity.*;
-import com.watchstore.auth.repository.RefreshTokenRepository;
-import com.watchstore.auth.repository.SecurityEventRepository;
-import com.watchstore.auth.repository.UserSessionRepository;
+import com.watchstore.auth.repository.*;
 import com.watchstore.common.exception.AppException;
 import com.watchstore.common.exception.ErrorCode;
 import com.watchstore.security.entity.SecurityEvent;
 import com.watchstore.security.jwt.JwtService;
 import com.watchstore.user.entity.*;
 import com.watchstore.role.entity.*;
-import com.watchstore.auth.repository.EmailVerificationTokenRepository;
 import com.watchstore.role.repository.RoleRepository;
 import com.watchstore.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +41,7 @@ public class AuthService {
     private final SecurityEventRepository securityEventRepository;
     private final SecurityAuditService securityAuditService;
     private final EmailService emailService;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
 
@@ -396,5 +392,115 @@ public class AuthService {
                 .createdAt(LocalDateTime.now())
                 .build();
         securityEventRepository.save(event);
+    }
+
+    // 1. GỬI MÃ OTP
+    @Transactional
+    public void sendPasswordResetOtp(ForgotPasswordRequest request) {
+        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
+
+        // Trả về im lặng để tránh lộ email có tồn tại hay không
+        if (user == null || user.getStatus() != UserStatus.ACTIVE) {
+            log.warn("Yêu cầu quên mật khẩu cho email không tồn tại hoặc chưa ACTIVE: {}", request.getEmail());
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // Sinh mã OTP 6 chữ số ngẫu nhiên (VD: 839201)
+        String otpCode = String.format("%06d", java.util.concurrent.ThreadLocalRandom.current().nextInt(1000000));
+        String otpHash = hashSha256(otpCode);
+
+        // Tạo Entity lưu Hash của OTP vào DB
+        PasswordResetToken resetTokenEntity = PasswordResetToken.builder()
+                .user(user)
+                .otpHash(otpHash)
+                .expiresAt(now.plusMinutes(5)) // Mã OTP có hạn 5 phút
+                .createdAt(now)
+                .build();
+
+        passwordResetTokenRepository.save(resetTokenEntity);
+
+        // Gửi email chứa mã OTP
+        emailService.sendResetPasswordOtpEmail(user.getEmail(), user.getFullName(), otpCode);
+
+        securityAuditService.logSecurityEvent(user, "PASSWORD_RESET_OTP_REQUESTED", "SUCCESS", "Gửi mã OTP quên mật khẩu");
+    }
+
+    // 2. XÁC THỰC MÃ OTP -> TRẢ VỀ RESET TOKEN
+    @Transactional
+    public VerifyOtpResponse verifyPasswordResetOtp(VerifyOtpRequest request) {
+        String otpHash = hashSha256(request.getOtpCode());
+        LocalDateTime now = LocalDateTime.now();
+
+        // Tìm OTP record theo Hash
+        PasswordResetToken tokenEntity = passwordResetTokenRepository.findByOtpHash(otpHash)
+                .filter(t -> t.getUser().getEmail().equalsIgnoreCase(request.getEmail()))
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_TOKEN, "Mã OTP không chính xác hoặc email không khớp"));
+
+        if (tokenEntity.getUsedAt() != null) {
+            throw new AppException(ErrorCode.INVALID_TOKEN, "Mã OTP này đã được sử dụng");
+        }
+
+        if (tokenEntity.getExpiresAt().isBefore(now)) {
+            throw new AppException(ErrorCode.EXPIRED_TOKEN, "Mã OTP đã hết hạn (chỉ có hiệu lực 5 phút)");
+        }
+
+        // Sinh Reset Token tạm thời (UUID nguyên bản cho Client, Hash lưu DB)
+        String rawResetToken = UUID.randomUUID().toString();
+        String resetTokenHash = hashSha256(rawResetToken);
+
+        // Cập nhật record: Lưu resetTokenHash và gia hạn 10 phút để người dùng đổi mật khẩu
+        tokenEntity.setResetTokenHash(resetTokenHash);
+        tokenEntity.setExpiresAt(now.plusMinutes(10));
+        passwordResetTokenRepository.save(tokenEntity);
+
+        return VerifyOtpResponse.builder()
+                .resetToken(rawResetToken)
+                .message("Xác thực mã OTP thành công. Vui lòng nhập mật khẩu mới.")
+                .build();
+    }
+
+    // 3. ĐẶT LẠI MẬT KHẨU MỚI và ĐĂNG XUẤT MỌI THIẾT BỊ
+    @Transactional
+    public void resetPasswordWithToken(ResetPasswordWithTokenRequest request) {
+        String resetTokenHash = hashSha256(request.getResetToken());
+        LocalDateTime now = LocalDateTime.now();
+
+        PasswordResetToken tokenEntity = passwordResetTokenRepository.findByResetTokenHash(resetTokenHash)
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_TOKEN, "Phiên đặt lại mật khẩu không hợp lệ"));
+
+        if (tokenEntity.getUsedAt() != null) {
+            throw new AppException(ErrorCode.INVALID_TOKEN, "Phiên đặt lại mật khẩu này đã được sử dụng");
+        }
+
+        if (tokenEntity.getExpiresAt().isBefore(now)) {
+            throw new AppException(ErrorCode.EXPIRED_TOKEN, "Phiên đặt lại mật khẩu đã hết hạn");
+        }
+
+        User user = tokenEntity.getUser();
+
+        // 1. Mã hóa mật khẩu mới bằng BCrypt trước khi lưu
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+
+        // 2. TĂNG AUTH_VERSION: Vô hiệu hóa toàn bộ Access Token cũ lập tức
+        user.setAuthVersion(user.getAuthVersion() + 1);
+        user.setPasswordChangedAt(now);
+        user.setUpdatedAt(now);
+        userRepository.save(user);
+
+        // 3. Đánh dấu Token đã sử dụng xong
+        tokenEntity.setUsedAt(now);
+        passwordResetTokenRepository.save(tokenEntity);
+
+        // 4. Đăng xuất tất cả phiên làm việc (REVOKED mọi UserSession hiện tại)
+        List<UserSession> activeSessions = userSessionRepository.findByUserIdAndStatus(user.getId(), SessionStatus.ACTIVE);
+        for (UserSession session : activeSessions) {
+            session.setStatus(SessionStatus.REVOKED);
+            session.setRevokedAt(now);
+        }
+        userSessionRepository.saveAll(activeSessions);
+
+        securityAuditService.logSecurityEvent(user, "PASSWORD_RESET_SUCCESS", "SUCCESS", "Đặt lại mật khẩu thành công qua OTP");
     }
 }

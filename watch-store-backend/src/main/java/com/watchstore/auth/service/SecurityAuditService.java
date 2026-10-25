@@ -11,6 +11,7 @@ import com.watchstore.security.entity.SecurityEvent;
 import com.watchstore.user.entity.User;
 import com.watchstore.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,12 +44,14 @@ public class SecurityAuditService {
     }
 
     // REQUIRES_NEW giúp lưu SecurityEvent độc lập (không bị rollback khi ném Exception Replay/Expired Token)
+    @Async
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void logSecurityEvent(User user, String eventType, String status, String details) {
         logEventInternal(user, eventType, status, details);
     }
 
     // Thu hồi toàn bộ Session và Token Family khi phát hiện Replay Attack (Commit ngay không bị Rollback)
+    @Async
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void handleReplayAttack(RefreshToken currentToken) {
         LocalDateTime now = LocalDateTime.now();

@@ -38,9 +38,12 @@ public class PasswordResetToken {
     @JdbcTypeCode(SqlTypes.CHAR)
     private User user;
 
-    @Column(name = "token_hash", nullable = false, length = 64)
+    @Column(name = "otp_hash", length = 64)
     @JdbcTypeCode(SqlTypes.CHAR)
-    private String tokenHash;
+    private String otpHash;
+
+    @Column(name = "reset_token_hash", length = 64)
+    private String resetTokenHash;
 
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
