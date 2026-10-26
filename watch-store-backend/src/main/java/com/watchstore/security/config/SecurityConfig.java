@@ -67,6 +67,14 @@ public class SecurityConfig {
                         // Bảo vệ logout-all
                         .requestMatchers("/api/v1/auth/logout-all").authenticated()
 
+                        // Client / Member APIs
+                        .requestMatchers("/api/v1/users/me").authenticated()
+
+                        // Management / Staff / Admin APIs (Phân quyền chi tiết)
+                        .requestMatchers("/api/v1/admin/products/**").hasAnyAuthority("PRODUCT_READ", "PRODUCT_UPDATE")
+                        .requestMatchers("/api/v1/admin/orders/**").hasAuthority("ORDER_PROCESS")
+                        .requestMatchers("/api/v1/admin/users/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
                 .formLogin(AbstractHttpConfigurer::disable)

@@ -1,6 +1,6 @@
 package com.watchstore.common.exception;
 
-import com.watchstore.common.dto.ErrorResponse;
+import com.watchstore.common.response.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,51 +17,49 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Catch lỗi Validate DTO (@Valid)
+    // 1. Xử lý các lỗi nghiệp vụ chủ động throw (AppException)
     @ExceptionHandler(AppException.class)
-    public ResponseEntity<ErrorResponse> handleAppException(AppException ex) {
-        ErrorCode errorCode = ex.getErrorCode();
-        ErrorResponse response = ErrorResponse.builder()
-                .code(errorCode.getCode())
-                .message(ex.getMessage() != null ? ex.getMessage() : errorCode.getMessage())
-                .status(errorCode.getHttpStatus().value())
-                .timestamp(LocalDateTime.now())
-                .build();
+    public ResponseEntity<ApiResponse<Object>> handleAppException(AppException e) {
+        ErrorCode errorCode = e.getErrorCode();
+        HttpStatus status = errorCode.getHttpStatus();
 
-        return ResponseEntity.status(errorCode.getHttpStatus()).body(response);
+        ApiResponse<Object> response = ApiResponse.error(
+                status.value(),
+                e.getMessage() != null ? e.getMessage() : errorCode.getMessage()
+        );
+
+        return ResponseEntity.status(status).body(response);
     }
 
-    // Catch validation error (@Valid)
+    // 2. Xử lý lỗi Validate Request DTO (@Valid)
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ApiResponse<Object>> handleValidationException(MethodArgumentNotValidException e) {
         Map<String, String> errors = new HashMap<>();
-        ex.getBindingResult().getAllErrors().forEach(error -> {
-            String fieldName = ((FieldError) error).getField();
-            String message = error.getDefaultMessage();
-            errors.put(fieldName, message);
-        });
+        for (FieldError error : e.getBindingResult().getFieldErrors()) {
+            errors.put(error.getField(), error.getDefaultMessage());
+        }
 
-        ErrorResponse response = ErrorResponse.builder()
-                .code(ErrorCode.INVALID_INPUT.getCode())
-                .message(ErrorCode.INVALID_INPUT.getMessage())
-                .status(HttpStatus.BAD_REQUEST.value())
-                .timestamp(LocalDateTime.now())
-                .errors(errors)
-                .build();
+        String firstErrorMessage = errors.values().stream().findFirst().orElse("Dữ liệu đầu vào không hợp lệ");
+
+        // Trả về code 400, message lỗi đầu tiên, và data chứa danh sách chi tiết các trường bị lỗi
+        ApiResponse<Object> response = ApiResponse.error(
+                HttpStatus.BAD_REQUEST.value(),
+                firstErrorMessage,
+                errors
+        );
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
-    // Catch tất cả Unhandled Exceptions còn lại (Tránh lộ StackTrace ra ngoài)
+    // 3. Xử lý tất cả các ngoại lệ hệ thống chưa được phân loại (500 Internal Server Error)
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGeneralException(Exception ex) {
-        log.error("Unhandled Exception: ", ex);
-        ErrorResponse response = ErrorResponse.builder()
-                .code(ErrorCode.INTERNAL_SERVER_ERROR.getCode())
-                .message(ErrorCode.INTERNAL_SERVER_ERROR.getMessage())
-                .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
-                .timestamp(LocalDateTime.now())
-                .build();
+    public ResponseEntity<ApiResponse<Object>> handleGenericException(Exception e) {
+        log.error("Unhandled Exception: ", e);
+
+        ApiResponse<Object> response = ApiResponse.error(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "Hệ thống gặp sự cố. Vui lòng thử lại sau."
+        );
 
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
