@@ -1,7 +1,8 @@
 //  Chuẩn hóa lỗi API
-
 import { ApiError } from "@/lib/http/http-client";
-
+/**
+ * Chuyển lỗi API thành thông báo dễ hiển thị trên giao diện.
+ */
 export function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) {

@@ -51,7 +51,7 @@ public class ResponseBodyAdviceConfig implements ResponseBodyAdvice<Object> {
         // 3. Xử lý trường hợp Controller trả về kiểu String nguyên bản (Tránh lỗi StringHttpMessageConverter)
         if (body instanceof String stringBody) {
             try {
-                ApiResponse<String> apiResponse = ApiResponse.success(status, "Thành công", stringBody);
+                ApiResponse<String> apiResponse = ApiResponse.success(status, "Success", stringBody);
                 return objectMapper.writeValueAsString(apiResponse);
             } catch (JsonProcessingException e) {
                 return body;

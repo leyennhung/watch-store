@@ -201,14 +201,8 @@ public class AuthService {
         securityAuditService.logSecurityEvent(user, "LOGIN_SUCCESS", "SUCCESS", "Đăng nhập thành công từ IP: " + clientIp);
 
         // 8. Trả về LoginResponse
-        Set<String> roles = user.getRoles().stream()
-                .map(Role::getName)
-                .collect(Collectors.toSet());
-        Set<String> permissions = user.getRoles().stream()
-                .filter(role -> role.getPermissions() != null)
-                .flatMap(role -> role.getPermissions().stream())
-                .map(Permission::getName)
-                .collect(Collectors.toSet());
+        Set<String> roles = getUserRoles(user);
+        Set<String> permissions = getUserPermissions(user);
 
         return LoginResponse.builder()
                 .accessToken(accessToken)
@@ -284,9 +278,8 @@ public class AuthService {
         userSessionRepository.save(session);
 
         // 7. Trả về LoginResponse chứa AccessToken & RefreshToken mới
-        Set<String> roles = user.getRoles().stream()
-                .map(Role::getName)
-                .collect(Collectors.toSet());
+        Set<String> roles = getUserRoles(user);
+        Set<String> permissions = getUserPermissions(user);
 
         return LoginResponse.builder()
                 .accessToken(newAccessToken)
@@ -296,6 +289,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .roles(roles)
+                .permissions(permissions)
                 .build();
     }
 
@@ -345,42 +339,27 @@ public class AuthService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-
+        UserSession session = refreshToken.getSession();
         // 2. Thu hồi Refresh Token
-        if (refreshToken.getStatus() == RefreshTokenStatus.ACTIVE) {
-            refreshToken.setStatus(RefreshTokenStatus.REVOKED);
-            refreshToken.setRevokedAt(now);
-            refreshTokenRepository.save(refreshToken);
+        List<RefreshToken> tokens = refreshTokenRepository.findBySession_Id(session.getId());
+
+        for (RefreshToken token : tokens) {
+            if (token.getStatus() == RefreshTokenStatus.ACTIVE) {
+                token.setStatus(RefreshTokenStatus.REVOKED);
+                token.setRevokedAt(now);
+            }
         }
+        refreshTokenRepository.saveAll(tokens);
 
         // 3. Vô hiệu hóa Session liên kết với Refresh Token này
-        UserSession session = refreshToken.getSession();
-        if (session != null && session.getStatus() == SessionStatus.ACTIVE) {
-            session.setStatus(SessionStatus.REVOKED);
-            session.setRevokedAt(now);
-            userSessionRepository.save(session);
-        }
+        userSessionRepository.save(session);
         securityAuditService.logSecurityEvent(refreshToken.getUser(), "LOGOUT", "SUCCESS", "Đăng xuất thành công");
     }
 
     // Vô hiệu hóa MỌI Access Token & Session trên mọi thiết bị
     @Transactional
     public void logoutAll(User user) {
-        LocalDateTime now = LocalDateTime.now();
-
-        // 1. Tăng Auth Version -> Toàn bộ Access Token cũ hết hiệu lực lập tức
-        user.setAuthVersion(user.getAuthVersion() + 1);
-        user.setUpdatedAt(now);
-        userRepository.save(user);
-
-        // 2. Thu hồi toàn bộ Refresh Token & Session của User
-        List<UserSession> activeSessions = userSessionRepository.findByUserIdAndStatus(user.getId(), SessionStatus.ACTIVE);
-        for (UserSession session : activeSessions) {
-            session.setStatus(SessionStatus.REVOKED);
-            session.setRevokedAt(now);
-        }
-        userSessionRepository.saveAll(activeSessions);
-
+        securityAuditService.revokeAllSessions(user);
         securityAuditService.logSecurityEvent(user, "LOGOUT_ALL", "SUCCESS", "Đã hủy toàn bộ phiên đăng nhập trên tất cả thiết bị");
     }
 
@@ -494,7 +473,7 @@ public class AuthService {
         passwordResetTokenRepository.save(tokenEntity);
 
         // 4. Đăng xuất tất cả phiên làm việc (REVOKED mọi UserSession hiện tại)
-        List<UserSession> activeSessions = userSessionRepository.findByUserIdAndStatus(user.getId(), SessionStatus.ACTIVE);
+        List<UserSession> activeSessions = userSessionRepository.findByUser_IdAndStatus(user.getId(), SessionStatus.ACTIVE);
         for (UserSession session : activeSessions) {
             session.setStatus(SessionStatus.REVOKED);
             session.setRevokedAt(now);
@@ -502,5 +481,17 @@ public class AuthService {
         userSessionRepository.saveAll(activeSessions);
 
         securityAuditService.logSecurityEvent(user, "PASSWORD_RESET_SUCCESS", "SUCCESS", "Đặt lại mật khẩu thành công qua OTP");
+    }
+
+    private Set<String> getUserRoles(User user) {
+        return user.getRoles().stream()
+                .map(Role::getName)
+                .collect(Collectors.toSet());
+    }
+
+    private Set<String> getUserPermissions(User user) {
+        return user.getPermissions().stream()
+                .map(Permission::getName)
+                .collect(Collectors.toSet());
     }
 }

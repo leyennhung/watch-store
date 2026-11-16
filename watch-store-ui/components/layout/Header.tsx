@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useStore } from '@/components/StoreProvider';
 import { HeartIcon, BagIcon, SearchIcon, UserIcon, LogoutIcon } from '@/components/ui/icons';
-import { authService } from '@/features/auth/services/auth.service';
-
-interface UserInfo {
-  fullName: string;
-  email: string;
-}
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import {
+  subscribeAuthUser,
+  getAuthUserSnapshot,
+  parseAuthUserSnapshot,
+} from '@/lib/auth/user-storage';
 
 const Badge = ({ n }: { n: number }) =>
   n > 0 ? (
@@ -19,37 +19,28 @@ const Badge = ({ n }: { n: number }) =>
     </span>
   ) : null;
 
-function subscribe(callback: () => void) {
-  window.addEventListener('storage', callback);
-  return () => window.removeEventListener('storage', callback);
-}
-
-function getSnapshot(): string | null {
-  return localStorage.getItem('userInfo');
-}
-
-function getServerSnapshot(): string | null {
+function getServerSnapshot(): null {
   return null;
 }
 
 export default function Header() {
   const router = useRouter();
   const { cartCount, wishlist, ready } = useStore();
+  const { handleLogout: logout } = useAuth();
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const rawUser = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-
-  let user: UserInfo | null = null;
-  if (rawUser) {
-    try {
-      user = JSON.parse(rawUser);
-    } catch {
-      user = null;
-    }
-  }
+  // Đồng bộ trạng thái user theo thời gian thực từ sessionStorage & Custom Event
+  const rawUser = useSyncExternalStore(
+    subscribeAuthUser,
+    getAuthUserSnapshot,
+    getServerSnapshot
+  );
+  
+  const user = parseAuthUserSnapshot(rawUser);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -61,10 +52,9 @@ export default function Header() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleLogout = async () => {
-    await authService.logout();
+  const handleLogout = () => {
     setMenuOpen(false);
-    window.location.href = '/login';
+    logout();
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -75,7 +65,6 @@ export default function Header() {
     }
   };
 
-  // Tăng kích thước nút tròn lên 40px (h-10 w-10) và làm rõ viền (border-stone-300)
   const actionBtnCls =
     'relative flex h-10 w-10 items-center justify-center rounded-full border border-stone-300/80 bg-white text-stone-700 shadow-sm transition hover:border-[#9a7b3c] hover:text-[#9a7b3c] hover:shadow-md';
 
@@ -94,7 +83,7 @@ export default function Header() {
           <span className="mt-1 block text-[8px] tracking-[0.35em] text-stone-500">GENEVE · 1886</span>
         </Link>
 
-        {/* CÁC THAO TÁC / ACTIONS */}
+        {/* THAO TÁC / ACTIONS */}
         <div className="flex items-center gap-3">
           {/* TÌM KIẾM */}
           <div className="relative flex items-center">
@@ -148,7 +137,7 @@ export default function Header() {
             <Badge n={ready ? cartCount : 0} />
           </Link>
 
-          {/* KHU VỰC TÀI KHOẢN (AVATAR HOẶC NÚT ĐĂNG NHẬP) */}
+          {/* HIỂN THỊ TÀI KHOẢN HOẶC NÚT ĐĂNG NHẬP */}
           {user ? (
             <div className="relative" ref={menuRef}>
               <button

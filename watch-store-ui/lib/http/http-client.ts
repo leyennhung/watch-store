@@ -1,6 +1,6 @@
 //Xử lý GET, POST, PUT, PATCH, DELETE
-
-import { env } from '@/lib/env';
+// Gửi request, gắn token, xử lý response
+import { env } from '@/lib/http/env';
 import { tokenStorage } from '@/lib/http/token';
 
 export const API_BASE_URL = env.apiBaseUrl;
@@ -17,8 +17,8 @@ type RequestOptions = Omit<RequestInit, 'body'> & {
 };
 
 type ApiEnvelope<T> = {
-  code?: number;
-  message?: string;
+  code: number;
+  message: string;
   data?: T;
 };
 
@@ -46,7 +46,6 @@ function isBrowser(): boolean {
 
 function redirectToLogin(): void {
   if (!isBrowser()) return;
-
   if (window.location.pathname !== '/login') {
     window.location.href = '/login?expired=true';
   }
@@ -58,13 +57,9 @@ function isFormData(body: unknown): body is FormData {
 
 async function readBody(response: Response): Promise<unknown> {
   if (response.status === 204) return undefined;
-
   const raw = await response.text();
-
   if (!raw) return undefined;
-
   const contentType = response.headers.get('content-type') ?? '';
-
   if (contentType.includes('application/json')) {
     try {
       return JSON.parse(raw) as unknown;
@@ -72,37 +67,39 @@ async function readBody(response: Response): Promise<unknown> {
       throw new ApiError('Response JSON không hợp lệ.', response.status);
     }
   }
-
   return raw;
 }
 
 function getEnvelope<T>(body: unknown): ApiEnvelope<T> | null {
-  if (
-    body !== null &&
-    typeof body === 'object' &&
-    'data' in body
-  ) {
-    return body as ApiEnvelope<T>;
+  if ( typeof body !== 'object' || body === null || !('code' in body) || !('message' in body)) {
+    return null;
+  }
+  const candidate = body as Record<string, unknown>;
+  if ( typeof candidate.code !== 'number' || typeof candidate.message !== 'string') {
+    return null;
   }
 
-  return null;
+  return candidate as ApiEnvelope<T>;
 }
 
+/**
+ * Phân tích response từ backend.
+ *
+ * - HTTP 2xx: xử lý dữ liệu thành công.
+ * - HTTP không thành công: ném ApiError.
+ * - ApiResponse: chỉ trả về trường data.
+ * - JSON hoặc text thông thường: trả về nguyên body.
+ */
 async function parseResponse<T>(response: Response): Promise<T> {
   const body = await readBody(response);
+  const envelope = getEnvelope<unknown>(body);
 
   if (!response.ok) {
-    const errorBody = body as ApiEnvelope<unknown> | undefined;
-
     throw new ApiError(
-      typeof errorBody?.message === 'string'
-        ? errorBody.message
-        : `Yêu cầu thất bại: HTTP ${response.status}`,
+      envelope?.message ?? `Yêu cầu thất bại: HTTP ${response.status}`,
       response.status,
-      typeof errorBody?.code === 'number'
-        ? errorBody.code
-        : undefined,
-      errorBody?.data,
+      envelope?.code,
+      envelope?.data,
     );
   }
 
@@ -110,22 +107,12 @@ async function parseResponse<T>(response: Response): Promise<T> {
     return undefined as T;
   }
 
-  const envelope = getEnvelope<T>(body);
-
   if (envelope) {
-    const code = envelope.code;
-
-    // Hỗ trợ mã thành công hiện tại của backend: 200, 201.
-    // Giữ 1000 nếu một API cũ vẫn dùng mã này.
-    if (
-      typeof code === 'number' &&
-      ![200, 201, 1000].includes(code) &&
-      (code < 200 || code >= 300)
-    ) {
+    if (envelope.code < 200 || envelope.code >= 300) {
       throw new ApiError(
         envelope.message || 'API trả về lỗi.',
         response.status,
-        code,
+        envelope.code,
         envelope.data,
       );
     }
@@ -133,7 +120,6 @@ async function parseResponse<T>(response: Response): Promise<T> {
     return envelope.data as T;
   }
 
-  // Hỗ trợ API trả JSON hoặc text trực tiếp, không bọc data.
   return body as T;
 }
 
@@ -145,9 +131,7 @@ let refreshPromise: Promise<boolean> | null = null;
 
 async function performRefresh(): Promise<boolean> {
   const refreshToken = tokenStorage.getRefreshToken();
-
   if (!refreshToken) return false;
-
   try {
     const response = await fetch(buildApiUrl('/auth/refresh'), {
       method: 'POST',
@@ -157,24 +141,20 @@ async function performRefresh(): Promise<boolean> {
       },
       body: JSON.stringify({ refreshToken }),
     });
-
     if (!response.ok) return false;
-
     const body = await readBody(response);
 
     // Controller Spring Boot của bạn có thể trả LoginResponse trực tiếp,
     // trong khi API khác có thể trả { code, message, data }.
     const envelope = getEnvelope<RefreshResponse>(body);
+        if (envelope && (envelope.code < 200 || envelope.code >= 300)) {
+          return false;
+        }
     const result = envelope ? envelope.data : body as RefreshResponse;
 
-    if (
-      !result ||
-      typeof result.accessToken !== 'string' ||
-      typeof result.refreshToken !== 'string'
-    ) {
+    if (!result || typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string') {
       return false;
     }
-
     tokenStorage.setTokens(result.accessToken, result.refreshToken);
     return true;
   } catch {
@@ -192,10 +172,7 @@ function refreshAccessToken(): Promise<boolean> {
   return refreshPromise;
 }
 
-async function request<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const {
     body,
     skipAuth = false,
@@ -206,65 +183,39 @@ async function request<T>(
 
   const headers = new Headers(customHeaders);
   headers.set('Accept', 'application/json');
-
   if (body !== undefined && !isFormData(body)) {
     headers.set('Content-Type', 'application/json');
   }
-
   if (!skipAuth) {
     const accessToken = tokenStorage.getAccessToken();
-
     if (accessToken) {
       headers.set('Authorization', `Bearer ${accessToken}`);
     }
   }
-
-  const init: RequestInit = {
-    ...rest,
-    headers,
-  };
-
-  if (body !== undefined) {
-    init.body = isFormData(body) ? body : JSON.stringify(body);
-  }
-
+  const init: RequestInit = { ...rest, headers,};
+  if (body !== undefined) {init.body = isFormData(body) ? body : JSON.stringify(body);}
   let response: Response;
-
   try {
     response = await fetch(buildApiUrl(path), init);
   } catch {
-    throw new ApiError(
-      'Không thể kết nối đến máy chủ. Hãy kiểm tra backend và CORS.',
-      0,
-    );
+    throw new ApiError('Không thể kết nối đến máy chủ. Hãy kiểm tra backend và CORS.', 0);
   }
 
-  if (
-    response.status === 401 &&
-    !skipAuth &&
-    !skipRefresh &&
-    isBrowser()
-  ) {
+  if (response.status === 401 && !skipAuth && !skipRefresh && isBrowser()) {
     const refreshed = await refreshAccessToken();
-
     if (!refreshed) {
       tokenStorage.clear();
       redirectToLogin();
 
-      throw new ApiError(
-        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-        401,
-      );
+      throw new ApiError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401);
     }
 
     // Gửi lại request với access token mới.
     const retryHeaders = new Headers(headers);
     const newToken = tokenStorage.getAccessToken();
-
     if (newToken) {
       retryHeaders.set('Authorization', `Bearer ${newToken}`);
     }
-
     try {
       response = await fetch(buildApiUrl(path), {
         ...init,
@@ -285,46 +236,27 @@ async function request<T>(
       );
     }
   }
-
   return parseResponse<T>(response);
 }
 
 export const http = {
-  get<T>(
-    path: string,
-    options?: Omit<RequestOptions, 'body'>,
-  ): Promise<T> {
+  get<T>(path: string, options?: Omit<RequestOptions, 'body'>): Promise<T> {
     return request<T>(path, { ...options, method: 'GET' });
   },
 
-  post<T>(
-    path: string,
-    body?: unknown,
-    options?: Omit<RequestOptions, 'body'>,
-  ): Promise<T> {
+  post<T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'body'>): Promise<T> {
     return request<T>(path, { ...options, method: 'POST', body });
   },
 
-  put<T>(
-    path: string,
-    body?: unknown,
-    options?: Omit<RequestOptions, 'body'>,
-  ): Promise<T> {
+  put<T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'body'>): Promise<T> {
     return request<T>(path, { ...options, method: 'PUT', body });
   },
 
-  patch<T>(
-    path: string,
-    body?: unknown,
-    options?: Omit<RequestOptions, 'body'>,
-  ): Promise<T> {
+  patch<T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'body'>): Promise<T> {
     return request<T>(path, { ...options, method: 'PATCH', body });
   },
 
-  delete<T>(
-    path: string,
-    options?: Omit<RequestOptions, 'body'>,
-  ): Promise<T> {
+  delete<T>(path: string, options?: Omit<RequestOptions, 'body'>): Promise<T> {
     return request<T>(path, { ...options, method: 'DELETE' });
   },
 };

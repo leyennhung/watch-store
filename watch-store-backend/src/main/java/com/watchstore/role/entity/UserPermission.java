@@ -1,4 +1,4 @@
 package com.watchstore.role.entity;
 
-public class RolePermission {
+public class UserPermission {
 }

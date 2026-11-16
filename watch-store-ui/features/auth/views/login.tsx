@@ -17,10 +17,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <section className="p-8 md:p-12">
           <AuthTabs active="login" variant="pill" />
           {registered && (
-            <p role="status" className="mt-6 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Hồ sơ hội viên đã được tạo. Vui lòng đăng nhập.</p>
+            <p role="status" className="mt-6 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Tài khoản đã được tạo. Vui lòng đăng nhập để tiếp tục .</p>
           )}
-          <p className="mt-8 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">Espace privé ● Genève</p>
-          <h1 className="mt-2 font-display text-4xl text-[#0f1f3d] md:text-5xl">Cổng Đăng Nhập Hội Viên</h1>
+          <p className="mt-8 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">Espace prive ● Geneve</p>
+          <h1 className="mt-2 font-display text-4xl text-[#0f1f3d] md:text-5xl">Đăng Nhập</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-stone-600">
             Vui lòng nhập thông tin tài khoản để mua hàng của quý khách.
           </p>

@@ -27,7 +27,8 @@ public enum ErrorCode {
 
 
     // User
-    USER_NOT_FOUND("USER_001", "Không tìm thấy người dùng", HttpStatus.NOT_FOUND);
+    USER_NOT_FOUND("USER_001", "Không tìm thấy người dùng", HttpStatus.NOT_FOUND),
+    PERMISSION_NOT_FOUND("PERMISSION", "Không tìm thấy quyền truy cập", HttpStatus.NOT_FOUND);
 
     private final String code;
     private final String message;

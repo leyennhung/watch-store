@@ -42,6 +42,7 @@ public class PasswordResetToken {
     @JdbcTypeCode(SqlTypes.CHAR)
     private String otpHash;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "reset_token_hash", length = 64)
     private String resetTokenHash;
 

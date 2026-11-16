@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Service
@@ -51,7 +52,7 @@ public class SecurityAuditService {
     }
 
     // Thu hồi toàn bộ Session và Token Family khi phát hiện Replay Attack (Commit ngay không bị Rollback)
-    @Async
+//    @Async
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void handleReplayAttack(RefreshToken currentToken) {
         LocalDateTime now = LocalDateTime.now();
@@ -83,4 +84,54 @@ public class SecurityAuditService {
                 .build();
         securityEventRepository.save(event);
     }
+
+    // Thu hồi toàn bộ session và refresh token của một user
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void revokeAllSessions(User user) {
+        LocalDateTime now = LocalDateTime.now();
+        // 1. Tăng authVersion để vô hiệu hóa Access Token cũ
+        user.setAuthVersion(user.getAuthVersion() + 1L);
+        user.setUpdatedAt(now);
+        userRepository.save(user);
+
+        // 2. Tìm tất cả session ACTIVE
+        List<UserSession> sessions =
+                userSessionRepository.findByUser_IdAndStatus(
+                        user.getId(),
+                        SessionStatus.ACTIVE
+                );
+
+        // 3. Thu hồi session và refresh token thuộc session đó
+        for (UserSession session : sessions) {
+            session.setStatus(SessionStatus.REVOKED);
+            session.setRevokedAt(now);
+            List<RefreshToken> refreshTokens = refreshTokenRepository.findBySession_Id(session.getId());
+            for (RefreshToken token : refreshTokens) {
+                if (token.getStatus() == RefreshTokenStatus.ACTIVE) {
+                    token.setStatus(RefreshTokenStatus.REVOKED);
+                    token.setRevokedAt(now);
+                }
+            }
+            refreshTokenRepository.saveAll(refreshTokens);
+        }
+        userSessionRepository.saveAll(sessions);
+        // 4. Ghi nhận sự kiện bảo mật
+        logEventInternal(
+                user,
+                "SESSIONS_REVOKED",
+                "SUCCESS",
+                "Thu hồi toàn bộ session do thay đổi role hoặc permission"
+        );
+    }
+
+
+    // Thu hồi session của nhiều user
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void revokeAllSessions(Collection<User> users) {
+
+        for (User user : users) {
+            revokeAllSessions(user);
+        }
+    }
+
 }

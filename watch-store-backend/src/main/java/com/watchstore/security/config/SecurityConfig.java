@@ -57,23 +57,225 @@ public class SecurityConfig {
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/verify-email",
                                 "/api/v1/auth/logout",
-                                "/api/v1/auth/forgot-password/**",
-                                "/api/v1/home/**",
-                                "/api/v1/brands/**",
-                                "/api/v1/categories/**",
-                                "/api/v1/products/**"
+                                "/api/v1/auth/forgot-password/**"
                         ).permitAll()
+
+                                // Public GET APIs
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/home/**",
+                                        "/api/v1/brands/**",
+                                        "/api/v1/categories/**",
+                                        "/api/v1/products/**"
+                                ).permitAll()
 
                         // Bảo vệ logout-all
                         .requestMatchers("/api/v1/auth/logout-all").authenticated()
 
                         // Client / Member APIs
                         .requestMatchers("/api/v1/users/me").authenticated()
-
+                        // Dashboard
+//                        .requestMatchers("/api/v1/dashboard/full/**").hasAnyAuthority("DASHBOARD_FULL_READ", "ROLE_ADMIN")
+//                        .requestMatchers("/api/v1/dashboard/limited/**").hasAnyAuthority("DASHBOARD_FULL_READ", "ROLE_ADMIN")
                         // Management / Staff / Admin APIs (Phân quyền chi tiết)
-                        .requestMatchers("/api/v1/admin/products/**").hasAnyAuthority("PRODUCT_READ", "PRODUCT_UPDATE")
-                        .requestMatchers("/api/v1/admin/orders/**").hasAuthority("ORDER_PROCESS")
-                        .requestMatchers("/api/v1/admin/users/**").hasRole("ADMIN")
+                                // Dashboard
+                                .requestMatchers(HttpMethod.GET, "/api/v1/admin/dashboard/**").hasAnyAuthority("ROLE_ADMIN", "DASHBOARD_READ")
+
+                                // Customer
+                                .requestMatchers(
+                                        HttpMethod.GET, "/api/v1/admin/customers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "CUSTOMER_READ")
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/v1/admin/customers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "CUSTOMER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/api/v1/admin/customers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "CUSTOMER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/api/v1/admin/customers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "CUSTOMER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/api/v1/admin/customers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "CUSTOMER_MANAGE")
+
+
+                                // Product
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/admin/products/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "PRODUCT_READ")
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/v1/admin/products/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "PRODUCT_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/api/v1/admin/products/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "PRODUCT_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/api/v1/admin/products/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "PRODUCT_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/api/v1/admin/products/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "PRODUCT_MANAGE")
+
+                                // Brand
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/admin/brands/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BRAND_READ")
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/v1/admin/brands/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BRAND_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/api/v1/admin/brands/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BRAND_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/api/v1/admin/brands/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BRAND_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/api/v1/admin/brands/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BRAND_MANAGE")
+
+                                // Order
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/admin/orders/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "ORDER_READ")
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/v1/admin/orders/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "ORDER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/api/v1/admin/orders/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "ORDER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/api/v1/admin/orders/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "ORDER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/api/v1/admin/orders/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "ORDER_MANAGE")
+
+                                // Inventory
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/admin/inventory/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "INVENTORY_READ")
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/v1/admin/inventory/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "INVENTORY_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/api/v1/admin/inventory/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "INVENTORY_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/api/v1/admin/inventory/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "INVENTORY_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/api/v1/admin/inventory/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "INVENTORY_MANAGE")
+
+                                // Banner
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/admin/banners/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BANNER_READ")
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/v1/admin/banners/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BANNER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/api/v1/admin/banners/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BANNER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/api/v1/admin/banners/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BANNER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/api/v1/admin/banners/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "BANNER_MANAGE")
+
+                                // Supplier
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/admin/suppliers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_READ")
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/v1/admin/suppliers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/api/v1/admin/suppliers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/api/v1/admin/suppliers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_MANAGE")
+
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/api/v1/admin/suppliers/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_MANAGE")
+
+                                // Report
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/admin/reports/**"
+                                ).hasAnyAuthority("ROLE_ADMIN", "REPORT_READ")
+
+                                // Quản lý nhân viên và phân quyền: chỉ ADMIN
+                                .requestMatchers("/api/v1/admin/staff/**").hasRole("ADMIN")
+                                .requestMatchers("/api/v1/admin/roles/**").hasRole("ADMIN")
+                                .requestMatchers("/api/v1/admin/permissions/**").hasRole("ADMIN")
+
+                                // Các API admin chưa khai báo phía trên chỉ ADMIN được truy cập
+                                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 
                         .anyRequest().authenticated()
                 )

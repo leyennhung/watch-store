@@ -8,7 +8,7 @@ export default function LoginAside({ image, alt }: { image: string; alt: string 
         <span className="rounded-full bg-stone-200/70 px-3 py-1 text-stone-600">● Manufacture 1892</span>
       </div>
       <span className="mt-4 inline-block w-fit rounded-full bg-stone-200/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-stone-600">
-        ✓ Bảo vệ độc bản
+        ✓ Sản phẩm chính hãng
       </span>
       <h2 className="mt-3 font-display text-3xl text-[#0f1f3d] md:text-4xl">Calibre H-88 Squelette</h2>
 
@@ -17,14 +17,14 @@ export default function LoginAside({ image, alt }: { image: string; alt: string 
       </div>
 
       <blockquote className="mx-auto mt-6 max-w-xs text-center font-display text-lg italic leading-relaxed text-stone-600">
-        “Thời gian là báu vật vô giá. Chào mừng quý khách trở về không gian riêng tư của những kiệt tác.”
+        “Định nghĩa phong cách qua từng giây phút. Chào mừng bạn đến với HORLOGE.”
       </blockquote>
 
       <div className="mt-auto flex items-center gap-3 rounded-lg bg-white/60 p-3 pt-3">
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f6dfa6] text-[#8a6a25]">☺</span>
         <span className="flex-1 text-xs">
           <span className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500">Concierge riêng 24/7</span>
-          <a href="tel:+41228199000" className="font-semibold text-[#0f1f3d]">+41 22 819 9000</a>
+          <a href="tel:+41228199000" className="font-semibold text-[#0f1f3d]">Hotline: 09873345678</a>
         </span>
         <a href="tel:+41228199000" aria-label="Gọi concierge" className="flex h-9 w-9 items-center justify-center rounded-lg bg-black text-white"><PhoneIcon /></a>
       </div>

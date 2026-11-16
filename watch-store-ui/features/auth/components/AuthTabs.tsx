@@ -9,7 +9,7 @@ export default function AuthTabs({ active, variant }: Props) {
     return (
       <nav aria-label="Đăng nhập hoặc đăng ký" className="inline-flex rounded-lg bg-[#f3efe6] p-1">
         <Link href="/login" aria-current={active === 'login' ? 'page' : undefined} className={cls(active === 'login')}>
-          <span className="mr-2 text-[#9a7b3c]">{active === 'login' ? '●' : ''}</span>Đăng nhập hội viên
+          <span className="mr-2 text-[#9a7b3c]">{active === 'login' ? '●' : ''}</span>Đăng nhập
         </Link>
         <Link href="/register" aria-current={active === 'register' ? 'page' : undefined} className={cls(active === 'register')}>Tạo tài khoản mới</Link>
       </nav>
@@ -20,7 +20,7 @@ export default function AuthTabs({ active, variant }: Props) {
   return (
     <div className="flex items-center justify-between gap-4">
       <nav aria-label="Đăng nhập hoặc đăng ký" className="flex gap-8">
-        <Link href="/register" aria-current={active === 'register' ? 'page' : undefined} className={cls(active === 'register')}>Đăng Ký Hội Viên</Link>
+        <Link href="/register" aria-current={active === 'register' ? 'page' : undefined} className={cls(active === 'register')}>Đăng Ký Tài khoản</Link>
         <Link href="/login" aria-current={active === 'login' ? 'page' : undefined} className={cls(active === 'login')}>Đăng Nhập</Link>
       </nav>
       <span className="rounded-full bg-[#f6ecd0] px-3 py-1 text-[11px] font-medium text-[#8a6a25]">● Concierge Trực Tuyến</span>

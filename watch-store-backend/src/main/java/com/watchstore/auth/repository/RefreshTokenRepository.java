@@ -22,4 +22,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
     // Tìm tất cả token thuộc về cùng 1 token family để thu hồi toàn bộ khi bị tấn công
     List<RefreshToken> findByTokenFamilyId(UUID tokenFamilyId);
+
+    // Tìm refresh token theo session
+    List<RefreshToken> findBySession_Id(UUID sessionId);
 }

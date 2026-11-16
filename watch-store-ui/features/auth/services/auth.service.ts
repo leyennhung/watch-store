@@ -7,6 +7,7 @@ import type {
   RegisterRequest,
   RegisterResponse,
 } from '@/features/auth/types/auth.type';
+import { clearAuthUser, setAuthUser } from '@/lib/auth/user-storage';
 
 export const authService = {
   async register(payload: RegisterRequest,): Promise<RegisterResponse> {
@@ -29,16 +30,21 @@ export const authService = {
       throw new Error('Backend không trả về đầy đủ token.');
     }
 
+    // Lưu token
     tokenStorage.setTokens(
       result.accessToken,
       result.refreshToken,
     );
+
+    // Lưu thông tin user, bao gồm roles và permissions
+    setAuthUser(result);
 
     return result;
   },
 
   logout(): void {
     tokenStorage.clear();
+    clearAuthUser();
   },
 
   async verifyEmail(token: string): Promise<string> {

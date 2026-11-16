@@ -10,5 +10,5 @@ import java.util.UUID;
 
 @Repository
 public interface UserSessionRepository extends JpaRepository<UserSession, UUID> {
-    List<UserSession> findByUserIdAndStatus(UUID userId, SessionStatus status);
+    List<UserSession> findByUser_IdAndStatus(UUID userId, SessionStatus status);
 }
