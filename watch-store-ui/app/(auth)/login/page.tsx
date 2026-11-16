@@ -19,13 +19,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <AuthTabs active="login" variant="pill" />
           {registered && (
             <p role="status" className="mt-6 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-              Hồ sơ hội viên đã được tạo. Vui lòng kiểm tra email kích hoạt tài khoản trước khi đăng nhập.
+              Tài khoản đã được tạo. Vui lòng kiểm tra email kích hoạt tài khoản trước khi đăng nhập.
             </p>
           )}
           <p className="mt-8 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">
-            Espace privé ● Genève
+            Espace privé ● Geneve
           </p>
-          <h1 className="mt-2 font-display text-4xl text-[#0f1f3d] md:text-5xl">Cổng Đăng Nhập Hội Viên</h1>
+          <h1 className="mt-2 font-display text-4xl text-[#0f1f3d] md:text-5xl">Đăng Nhập Tài Khoản</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-stone-600">
             Vui lòng nhập thông tin tài khoản để mua hàng của quý khách.
           </p>

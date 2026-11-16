@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -8,6 +9,9 @@ import type {
   LoginRequest,
   RegisterRequest,
 } from '@/features/auth/types/auth.type';
+
+import { setAuthUser, clearAuthUser } from '@/lib/auth/user-storage';
+import { getLoginRedirect } from '@/features/auth/utils/login-redirect';
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -29,9 +33,15 @@ export function useAuth() {
     setNotice('');
 
     try {
-      await authService.login(payload);
-      router.replace('/');
+      const user = await authService.login(payload);
+
+      // Lưu roles và permissions để Sidebar/Guard sử dụng.
+      setAuthUser(user);
+
+      // Điều hướng theo role.
+      router.replace(getLoginRedirect(user));
       router.refresh();
+
       return true;
     } catch (err) {
       setError(getErrorMessage(err));
@@ -68,6 +78,8 @@ export function useAuth() {
 
   function handleLogout() {
     authService.logout();
+    clearAuthUser();
+
     router.replace('/login');
     router.refresh();
   }

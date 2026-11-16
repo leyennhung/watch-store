@@ -1,10 +1,10 @@
 import { SparkIcon } from './icons';
 
 const perks = [
-  'Quyền ưu tiên toàn cầu: Đặt trước các phiên bản giới hạn (Limited Edition) trước khi công bố.',
-  'Private Salon VIP: Vé mời đặc biệt tại Genève, Paris, Tokyo và Singapore.',
-  'Ủy thác Bespoke: Cơ hội hợp tác trực tiếp cùng Nghệ nhân Trưởng chế tác độc bản.',
-  'Bảo chứng Poinçon de Genève: Lưu trữ hồ sơ sở hữu vĩnh viễn trên mật mã bảo an.',
+  'Cập nhật sớm nhất thông báo về các mẫu đồng hồ mới ra mắt.',
+  'Nhận thông báo ưu đãi đặc biệt và voucher giảm giá dành riêng cho thành viên.',
+  'Lưu trữ lịch sử mua hàng và dễ dàng quản lý thông tin bảo hành trực tuyến.',
+  'Đội ngũ hỗ trợ và tư vấn chọn mẫu 24/7 nhanh chóng, tận tâm.',
 ];
 
 export default function RegisterAside({ image, alt }: { image: string; alt: string }) {
@@ -14,9 +14,9 @@ export default function RegisterAside({ image, alt }: { image: string; alt: stri
         <span className="inline-block rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#e6c980]">
           ♛ Cercle des Connaisseurs
         </span>
-        <h1 className="mt-6 font-display text-3xl leading-tight md:text-4xl">Gia Nhập Giới Tinh Hoa Sưu Tầm HORLOGE Genève</h1>
+        <h1 className="mt-6 font-display text-3xl leading-tight md:text-4xl">Tạo tài khoản để trải nghiệm mua sắm tốt hơn</h1>
         <p className="mt-5 text-sm leading-relaxed text-white/60">
-          Cửa ngõ dành riêng cho những quý chủ nhân tìm kiếm chuẩn mực hoàn mỹ của kỹ nghệ cơ khí Thụy Sĩ đỉnh cao.
+          Đăng ký ngay để nhận các thông tin ưu đãi hấp dẫn và dễ dàng theo dõi đơn hàng của bạn.
         </p>
 
         <figure className="relative mt-8 rounded-2xl bg-white/5 p-2.5">
