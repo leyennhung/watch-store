@@ -1,11 +1,9 @@
 package com.watchstore.security.filter;
 
 import com.watchstore.auth.entity.SessionStatus;
-import com.watchstore.auth.entity.UserSession;
-import com.watchstore.auth.repository.UserSessionRepository;
 import com.watchstore.security.jwt.JwtService;
+import com.watchstore.security.service.AuthCacheService;
 import com.watchstore.user.entity.User;
-import com.watchstore.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +23,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -33,9 +30,8 @@ import java.util.stream.Collectors;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final UserRepository userRepository;
-    private final UserSessionRepository userSessionRepository;
-// chuỗi JWT để lấy email, auth_version, session_id, cùng danh sách roles (kèm tiền tố ROLE_) và permissions.
+    private final AuthCacheService authCacheService;
+
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
@@ -72,23 +68,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             // 6. Nếu email hợp lệ và chưa có Authentication trong SecurityContext
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                // Tìm User trong DB
-                User user = userRepository.findByEmail(userEmail).orElse(null);
-                // isTokenValid kiểm tra cả Expiration lẫn auth_version khớp DB
-                if (user != null && jwtService.isTokenValid(jwt, user)) {
-                    // CHECK TRẠNG THÁI SESSION TRONG DB -> Thu hồi Access Token tức thì khi Logout
-                    if (sessionIdStr != null) {
-                        UUID sessionId = UUID.fromString(sessionIdStr);
-                        UserSession session = userSessionRepository.findById(sessionId).orElse(null);
+                // KIỂM TRA TRẠNG THÁI SESSION TRONG REDIS (O(1) trong RAM, tránh nghẽn MySQL)
+                if (sessionIdStr != null) {
+                    UUID sessionId = UUID.fromString(sessionIdStr);
+                    SessionStatus sessionStatus = authCacheService.getSessionStatus(sessionId);
 
-                        if (session == null || session.getStatus() != SessionStatus.ACTIVE) {
-                            log.warn("Access Token bị từ chối vì Session {} đã ngưng hoạt động/REVOKED", sessionIdStr);
-                            filterChain.doFilter(request, response);
-                            return;
-                        }
+                    if (sessionStatus != SessionStatus.ACTIVE) {
+                        log.warn("Access Token bị từ chối vì Session {} đã ngưng hoạt động/REVOKED", sessionIdStr);
+                        filterChain.doFilter(request, response);
+                        return;
                     }
+                }
 
-                    // Lấy danh sách Roles và permission/Authorities của User
+                // LẤY USER TỪ REDIS CACHE (Tránh câu query findByEmail lặp đi lặp lại)
+                User user = authCacheService.getUser(userEmail);
+
+                // isTokenValid kiểm tra cả Expiration lẫn auth_version
+                if (user != null && jwtService.isTokenValid(jwt, user)) {
+                    // Lấy danh sách Roles và permission/Authorities của User từ JWT Claims
                     Set<SimpleGrantedAuthority> authorities = new HashSet<>();
 
                     List<String> roles = jwtService.extractClaim(jwt, claims -> claims.get("roles", List.class));

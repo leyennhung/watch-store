@@ -1,10 +1,16 @@
- 'use client';
+'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
 
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { EyeIcon, EyeOffIcon, FacebookIcon, GoogleIcon } from './icons';
+
+const inputClass =
+  'w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900';
+const passwordInputClass =
+  'w-full rounded-md border border-stone-300 py-2 pl-3 pr-10 text-sm text-stone-900 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900';
+const labelClass = 'mb-1 block text-sm font-medium text-stone-700';
 
 export default function RegisterForm() {
   const { loading, error, handleRegister } = useAuth();
@@ -18,9 +24,7 @@ export default function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  async function onSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setValidationError('');
 
@@ -34,22 +38,22 @@ export default function RegisterForm() {
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setValidationError('Email không hợp lệ.');
+      setValidationError('Email chưa đúng, bạn kiểm tra lại nhé.');
       return;
     }
 
     if (!/^\+?[0-9\s.-]{9,16}$/.test(normalizedPhone)) {
-      setValidationError('Số điện thoại không hợp lệ.');
+      setValidationError('Số điện thoại chưa đúng, bạn kiểm tra lại nhé.');
       return;
     }
 
     if (password.length < 8) {
-      setValidationError('Mật khẩu phải có ít nhất 8 ký tự.');
+      setValidationError('Mật khẩu cần có ít nhất 8 ký tự.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setValidationError('Mật khẩu xác nhận không khớp.');
+      setValidationError('Hai mật khẩu chưa giống nhau.');
       return;
     }
 
@@ -61,35 +65,25 @@ export default function RegisterForm() {
     });
   }
 
-  const inputClassName =
-    'w-full rounded-md border border-gray-300 px-3 py-2 outline-none transition focus:border-black focus:ring-2 focus:ring-black/10';
-
-  const passwordInputClassName =
-    'w-full rounded-md border border-gray-300 py-2 pl-3 pr-12 outline-none transition focus:border-black focus:ring-2 focus:ring-black/10';
-
   const handleOAuthLogin = (provider: 'google' | 'facebook') => {
     window.location.href = `/api/auth/${provider}`;
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Thông báo lỗi */}
-      {(validationError || error) && (
-        <p
-          role="alert"
-          aria-live="polite"
-          className="rounded-md bg-red-50 p-3 text-xs font-medium text-red-600 border border-red-200"
-        >
-          {validationError || error}
-        </p>
-      )}
+      <div aria-live="polite" className="empty:hidden">
+        {(validationError || error) && (
+          <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+            {validationError || error}
+          </p>
+        )}
+      </div>
 
       {/* Form đăng ký */}
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
-          <label htmlFor="register-name" className="mb-1 block text-sm font-medium text-gray-700">
-            Họ và tên
-          </label>
+          <label htmlFor="register-name" className={labelClass}>Họ và tên</label>
           <input
             id="register-name"
             name="fullName"
@@ -99,15 +93,13 @@ export default function RegisterForm() {
             maxLength={100}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-black focus:ring-1 focus:ring-black"
+            className={inputClass}
             placeholder="Nguyễn Văn A"
           />
         </div>
 
         <div>
-          <label htmlFor="register-email" className="mb-1 block text-sm font-medium text-gray-700">
-            Email
-          </label>
+          <label htmlFor="register-email" className={labelClass}>Email</label>
           <input
             id="register-email"
             name="email"
@@ -117,15 +109,13 @@ export default function RegisterForm() {
             maxLength={254}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-black focus:ring-1 focus:ring-black"
-            placeholder="you@example.com"
+            className={inputClass}
+            placeholder="ban@example.com"
           />
         </div>
 
         <div>
-          <label htmlFor="register-phone" className="mb-1 block text-sm font-medium text-gray-700">
-            Số điện thoại
-          </label>
+          <label htmlFor="register-phone" className={labelClass}>Số điện thoại</label>
           <input
             id="register-phone"
             name="phone"
@@ -134,15 +124,13 @@ export default function RegisterForm() {
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-black focus:ring-1 focus:ring-black"
+            className={inputClass}
             placeholder="0900123456"
           />
         </div>
 
         <div>
-          <label htmlFor="register-password" className="mb-1 block text-sm font-medium text-gray-700">
-            Mật khẩu
-          </label>
+          <label htmlFor="register-password" className={labelClass}>Mật khẩu</label>
           <div className="relative">
             <input
               id="register-password"
@@ -153,14 +141,14 @@ export default function RegisterForm() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-gray-300 py-2 pl-3 pr-10 text-sm text-gray-900 outline-none transition focus:border-black focus:ring-1 focus:ring-black"
+              className={passwordInputClass}
               placeholder="Ít nhất 8 ký tự"
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-gray-700"
+              className="absolute inset-y-0 right-0 flex items-center px-3 text-stone-400 hover:text-stone-700"
             >
               {showPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
             </button>
@@ -168,9 +156,7 @@ export default function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor="confirm-password" className="mb-1 block text-sm font-medium text-gray-700">
-            Xác nhận mật khẩu
-          </label>
+          <label htmlFor="confirm-password" className={labelClass}>Nhập lại mật khẩu</label>
           <div className="relative">
             <input
               id="confirm-password"
@@ -181,14 +167,14 @@ export default function RegisterForm() {
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-md border border-gray-300 py-2 pl-3 pr-10 text-sm text-gray-900 outline-none transition focus:border-black focus:ring-1 focus:ring-black"
+              className={passwordInputClass}
               placeholder="Nhập lại mật khẩu"
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword((prev) => !prev)}
-              aria-label={showConfirmPassword ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'}
-              className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-gray-700"
+              aria-label={showConfirmPassword ? 'Ẩn mật khẩu nhập lại' : 'Hiện mật khẩu nhập lại'}
+              className="absolute inset-y-0 right-0 flex items-center px-3 text-stone-400 hover:text-stone-700"
             >
               {showConfirmPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
             </button>
@@ -198,43 +184,41 @@ export default function RegisterForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-md bg-black px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'Đang tạo tài khoản...' : 'Đăng ký'}
         </button>
       </form>
 
-      {/* Đường phân cách */}
+      {/* Phân cách */}
       <div className="relative flex items-center justify-center">
-        <div className="w-full border-t border-gray-200" />
-        <span className="absolute bg-white px-3 text-xs text-gray-400 uppercase">Hoặc</span>
+        <div className="w-full border-t border-stone-200" />
+        <span className="absolute bg-white px-3 text-xs text-stone-400">hoặc</span>
       </div>
 
-      {/* Đăng ký nhanh với Google & Facebook */}
+      {/* Đăng ký bằng mạng xã hội */}
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
           onClick={() => handleOAuthLogin('google')}
-          className="flex items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none"
+          className="flex items-center justify-center gap-2 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
         >
           <GoogleIcon />
           <span>Google</span>
         </button>
-
         <button
           type="button"
           onClick={() => handleOAuthLogin('facebook')}
-          className="flex items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none"
+          className="flex items-center justify-center gap-2 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
         >
           <FacebookIcon />
           <span>Facebook</span>
         </button>
       </div>
 
-      {/* Chuyển hướng trang Đăng nhập */}
-      <p className="text-center text-sm text-gray-600">
+      <p className="text-center text-sm text-stone-600">
         Đã có tài khoản?{' '}
-        <Link href="/login" className="font-semibold text-black hover:underline">
+        <Link href="/login" className="font-semibold text-stone-900 hover:underline">
           Đăng nhập
         </Link>
       </p>

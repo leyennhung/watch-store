@@ -5,26 +5,23 @@ import LoginForm from '@/features/auth/components/LoginForm';
 import { allProducts } from '@/lib/products';
 import { mainImage } from '@/lib/format';
 
-export const metadata: Metadata = { title: 'Đăng nhập — HORLOGE Geneve' };
+export const metadata: Metadata = { title: 'Đăng nhập — HORLOGE' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ registered?: string }> }) {
-  const { registered } = await searchParams;
+export default function LoginPage() {
   const hero = allProducts[0];
   return (
-    <main className="min-h-screen bg-[#fbf8f2] px-4 py-8 md:px-10 md:py-12">
-      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-2xl bg-white shadow-2xl md:grid-cols-[5fr_7fr]">
+    <main className="min-h-screen bg-stone-50 px-4 py-8 md:px-10 md:py-12">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-xl border border-stone-200 bg-white md:grid-cols-[5fr_6fr]">
         <LoginAside image={mainImage(hero)} alt={hero.name} />
         <section className="p-8 md:p-12">
           <AuthTabs active="login" variant="pill" />
-          {registered && (
-            <p role="status" className="mt-6 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Tài khoản đã được tạo. Vui lòng đăng nhập để tiếp tục .</p>
-          )}
-          <p className="mt-8 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">Espace prive ● Geneve</p>
-          <h1 className="mt-2 font-display text-4xl text-[#0f1f3d] md:text-5xl">Đăng Nhập</h1>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-stone-600">
-            Vui lòng nhập thông tin tài khoản để mua hàng của quý khách.
+          <h1 className="mt-8 text-3xl font-semibold text-stone-900">Đăng nhập</h1>
+          <p className="mt-2 text-sm text-stone-600">
+            Nhập email và mật khẩu để tiếp tục mua sắm.
           </p>
-          <LoginForm />
+          <div className="mt-6">
+            <LoginForm />
+          </div>
         </section>
       </div>
     </main>

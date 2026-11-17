@@ -2,19 +2,17 @@ import { Metadata } from 'next';
 import AuthTabs from '@/features/auth/components/AuthTabs';
 import LoginAside from '@/features/auth/components/LoginAside';
 import LoginForm from '@/features/auth/components/LoginForm';
-import { allProducts } from '@/lib/products';
-import { mainImage } from '@/lib/format';
+import { AUTH_IMAGE } from '@/features/auth/constants/constants';
 
 export const metadata: Metadata = { title: 'Đăng nhập — HORLOGE Geneve' };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ registered?: string }> }) {
   const { registered } = await searchParams;
-  const hero = allProducts[0];
 
   return (
     <main className="min-h-screen bg-[#fbf8f2] px-4 py-8 md:px-10 md:py-12">
       <div className="mx-auto grid max-w-6xl overflow-hidden rounded-2xl bg-white shadow-2xl md:grid-cols-[5fr_7fr]">
-        <LoginAside image={mainImage(hero)} alt={hero.name} />
+        <LoginAside image={AUTH_IMAGE.src} alt={AUTH_IMAGE.alt} />
         <section className="p-8 md:p-12">
           <AuthTabs active="login" variant="pill" />
           {registered && (
