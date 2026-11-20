@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -49,6 +50,31 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiResponse<Object>> handleResponseStatusException(
+            ResponseStatusException e
+    ) {
+        // Giữ nguyên HTTP status gốc: 400, 403, 404...
+        int status = e.getStatusCode().value();
+
+        // Lấy thông báo lỗi nghiệp vụ
+        String message = e.getReason() != null
+                ? e.getReason()
+                : "Yêu cầu không hợp lệ.";
+
+        // Lỗi dự kiến không cần ghi stack trace ở mức ERROR
+        log.warn("HTTP {}: {}", status, message);
+
+        ApiResponse<Object> response = ApiResponse.error(
+                status,
+                message
+        );
+
+        return ResponseEntity
+                .status(e.getStatusCode())
+                .body(response);
     }
 
     // 3. Xử lý tất cả các ngoại lệ hệ thống chưa được phân loại (500 Internal Server Error)

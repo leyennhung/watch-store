@@ -10,6 +10,7 @@ import com.watchstore.common.exception.AppException;
 import com.watchstore.common.exception.ErrorCode;
 import com.watchstore.security.entity.SecurityEvent;
 import com.watchstore.security.jwt.JwtService;
+import com.watchstore.security.service.AuthCacheService;
 import com.watchstore.user.entity.*;
 import com.watchstore.role.entity.*;
 import com.watchstore.role.repository.RoleRepository;
@@ -42,6 +43,7 @@ public class AuthService {
     private final SecurityAuditService securityAuditService;
     private final EmailService emailService;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final AuthCacheService authCacheService;
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
 
@@ -197,6 +199,10 @@ public class AuthService {
 
         refreshTokenRepository.save(refreshTokenEntity);
 
+        // Cache session status và user profile vào Redis để JwtFilter không query MySQL
+        authCacheService.cacheSessionStatus(savedSession.getId(), SessionStatus.ACTIVE);
+        authCacheService.cacheUser(user);
+
         // 7. Cập nhật thông tin đăng nhập thành công của User
         securityAuditService.logSecurityEvent(user, "LOGIN_SUCCESS", "SUCCESS", "Đăng nhập thành công từ IP: " + clientIp);
 
@@ -275,6 +281,8 @@ public class AuthService {
 
         // Cập nhật thời gian hoạt động gần nhất của Session
         session.setLastUsedAt(now);
+        authCacheService.cacheSessionStatus(session.getId(), SessionStatus.ACTIVE);
+        authCacheService.cacheUser(user);
         userSessionRepository.save(session);
 
         // 7. Trả về LoginResponse chứa AccessToken & RefreshToken mới
@@ -352,7 +360,9 @@ public class AuthService {
         refreshTokenRepository.saveAll(tokens);
 
         // 3. Vô hiệu hóa Session liên kết với Refresh Token này
+        session.setStatus(SessionStatus.REVOKED);
         userSessionRepository.save(session);
+        authCacheService.revokeSession(session.getId());
         securityAuditService.logSecurityEvent(refreshToken.getUser(), "LOGOUT", "SUCCESS", "Đăng xuất thành công");
     }
 
@@ -360,6 +370,7 @@ public class AuthService {
     @Transactional
     public void logoutAll(User user) {
         securityAuditService.revokeAllSessions(user);
+        authCacheService.evictUser(user.getEmail());
         securityAuditService.logSecurityEvent(user, "LOGOUT_ALL", "SUCCESS", "Đã hủy toàn bộ phiên đăng nhập trên tất cả thiết bị");
     }
 
@@ -479,6 +490,10 @@ public class AuthService {
             session.setRevokedAt(now);
         }
         userSessionRepository.saveAll(activeSessions);
+        for (UserSession s : activeSessions) {
+            authCacheService.revokeSession(s.getId());
+        }
+        authCacheService.evictUser(user.getEmail());
 
         securityAuditService.logSecurityEvent(user, "PASSWORD_RESET_SUCCESS", "SUCCESS", "Đặt lại mật khẩu thành công qua OTP");
     }
