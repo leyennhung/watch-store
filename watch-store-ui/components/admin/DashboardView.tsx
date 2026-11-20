@@ -34,7 +34,7 @@ export default function DashboardView() {
         <div className="mx-auto max-w-7xl space-y-6">
             {/* Banner vận hành */}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-[11px] text-stone-600">
-                <b className="text-[10px] uppercase tracking-wider text-[#9a7b3c]">Bán hàng trực tuyến · Horloge E-commerce Store</b>
+                <b className="text-[10px] uppercase tracking-wider text-[#9a7b3c]">Trực tuyến · Horloge E-commerce Store</b>
                 <span><b className={pending ? 'text-amber-700' : 'text-emerald-700'}>{pending}</b> đơn đang chờ duyệt</span>
                 <span>Tỷ lệ giao đúng hạn 98,2%</span>
                 <span className="text-stone-400 sm:ml-auto">Cập nhật: 2 phút trước</span>
@@ -43,8 +43,8 @@ export default function DashboardView() {
             {/* Tiêu đề */}
             <section className="flex flex-wrap items-end justify-between gap-6">
                 <div className="max-w-xl">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">Kênh bán hàng trực tuyến</p>
-                    <h1 className="mt-2 font-display text-3xl leading-tight text-[#0f1f3d] md:text-4xl">Bảng Điều Khiển Bán Hàng Trực Tuyến</h1>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">Website bán hàng trực tuyến</p>
+                    <h1 className="mt-2 font-display text-3xl leading-tight text-[#0f1f3d] md:text-4xl">Tổng Quan Bán Hàng</h1>
                     <p className="mt-2 text-sm text-stone-600">Theo dõi doanh thu bán hàng trực tuyến, nội dung đơn đặt hàng và lưu lượng gian hàng theo từng kỳ.</p>
                 </div>
                 <div className="flex flex-wrap gap-2 text-[11px] font-medium uppercase tracking-wider">
@@ -60,7 +60,7 @@ export default function DashboardView() {
                             className={`rounded px-3 py-1.5 ${range === r.id ? 'bg-[#0f1f3d] font-semibold text-white' : 'text-stone-600 hover:bg-stone-100'}`}>{r.label}</button>
                     ))}
                 </div>
-                <p className="text-[11px] text-stone-500">Kết nối webstore: <b className="text-emerald-700">Hoạt động ổn định</b></p>
+                {/* <p className="text-[11px] text-stone-500">Kết nối webstore: <b className="text-emerald-700">Hoạt động ổn định</b></p> */}
             </div>
 
             <KpiCards k={k} />

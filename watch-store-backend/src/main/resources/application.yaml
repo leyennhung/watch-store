@@ -2,9 +2,13 @@
 spring:
   application:
     name: watch-store-backend
+  config:
+    import: optional:file:.env[.properties]
   profiles:
     # Mặc định chạy profile 'dev' nếu không truyền SPRING_PROFILES_ACTIVE
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  jackson:
+    time-zone: Asia/Ho_Chi_Minh
 
 server:
   port: ${SERVER_PORT:8080}
@@ -14,6 +18,11 @@ jwt:
   secret: ${JWT_SECRET:}
   access-expiration: ${JWT_ACCESS_EXPIRATION:900000} # 15 phút
   refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000} # 7 ngày
+
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
 
 management:
   endpoints:

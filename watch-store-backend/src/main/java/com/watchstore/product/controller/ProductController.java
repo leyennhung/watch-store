@@ -1,17 +1,23 @@
 package com.watchstore.product.controller;
 
-import com.watchstore.product.dto.response.ProductHomeResponse;
-import com.watchstore.product.enums.Gender;
+import com.watchstore.common.response.ApiResponse;
+import com.watchstore.media.dto.MediaUploadResponse;
+import com.watchstore.media.enums.MediaPurpose;
+import com.watchstore.media.service.CloudinaryMediaService;
+import com.watchstore.product.dto.request.ProductCreateRequest;
+import com.watchstore.product.dto.request.ProductFilterRequest;
+import com.watchstore.product.dto.response.PageResponse;
+import com.watchstore.product.dto.response.ProductDetailResponse;
+import com.watchstore.product.dto.response.ProductResponse;
 import com.watchstore.product.service.ProductService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/products")
@@ -19,54 +25,17 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+    private final CloudinaryMediaService cloudinaryMediaService;
 
-    /**
-     * GET /api/v1/products/new-arrivals?page=0&size=8
-     */
-    @GetMapping("/new-arrivals")
-    public ResponseEntity<List<ProductHomeResponse>> getNewArrivals(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "8") int size) {
-        return ResponseEntity.ok(productService.getNewArrivals(PageRequest.of(page, size)));
+    @GetMapping("/{slug}")
+    public ResponseEntity<ProductDetailResponse> getProductDetail(@PathVariable String slug) {
+        return ResponseEntity.ok(productService.getCustomerProductDetail(slug));
     }
 
-    /**
-     * GET /api/v1/products/hot-deals?page=0&size=8
-     */
-    @GetMapping("/hot-deals")
-    public ResponseEntity<List<ProductHomeResponse>> getHotDeals(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "8") int size) {
-        return ResponseEntity.ok(productService.getHotDeals(PageRequest.of(page, size)));
-    }
-
-    /**
-     * GET /api/v1/products/popular?page=0&size=8
-     */
-    @GetMapping("/popular")
-    public ResponseEntity<List<ProductHomeResponse>> getPopularProducts(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "8") int size) {
-        return ResponseEntity.ok(productService.getPopularProducts(PageRequest.of(page, size)));
-    }
-
-    /**
-     * GET /api/v1/products/by-gender?gender=MEN&page=0&size=8
-     */
-    @GetMapping("/by-gender")
-    public ResponseEntity<List<ProductHomeResponse>> getProductsByGender(
-            @RequestParam Gender gender,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "8") int size) {
-        return ResponseEntity.ok(productService.getProductsByGender(gender, PageRequest.of(page, size)));
-    }
-
-    /**
-     * GET /api/v1/products/configurator
-     * Trả về 1 sản phẩm duy nhất dành riêng cho khối Configurator trên trang chủ
-     */
-    @GetMapping("/configurator")
-    public ResponseEntity<ProductHomeResponse> getConfiguratorProduct() {
-        return ResponseEntity.ok(productService.getConfiguratorProduct());
+    // Danh sách sản phẩm
+    @GetMapping
+    public ResponseEntity<PageResponse<ProductResponse>> getProducts(
+            @Valid @ModelAttribute ProductFilterRequest request) {
+        return ResponseEntity.ok(productService.getCustomerProducts(request));
     }
 }
