@@ -1,5 +1,5 @@
 'use client';
-import { useStore } from './StoreProvider';
+import { useStore } from '../StoreProvider';
 
 // Nút tim dùng lại nhiều nơi (thẻ sản phẩm, trang chi tiết, ...)
 export default function WishlistButton({ id, className = '' }: { id: string; className?: string }) {

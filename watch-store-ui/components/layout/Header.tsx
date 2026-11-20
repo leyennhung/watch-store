@@ -57,14 +57,19 @@ export default function Header() {
     logout();
   };
 
-  const handleSearch = (e: React.FormEvent) => {
+  // Tìm kiếm sản phẩm và chuyển đến trang danh sách
+  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchOpen(false);
-    }
-  };
 
+    const keyword = searchQuery.trim();
+    if (!keyword) return;
+
+    const params = new URLSearchParams({ keyword });
+
+    router.push(`/products?${params.toString()}`);
+    setSearchOpen(false);
+    setSearchQuery('');
+  };
   const actionBtnCls =
     'relative flex h-10 w-10 items-center justify-center rounded-full border border-stone-300/80 bg-white text-stone-700 shadow-sm transition hover:border-[#9a7b3c] hover:text-[#9a7b3c] hover:shadow-md';
 
