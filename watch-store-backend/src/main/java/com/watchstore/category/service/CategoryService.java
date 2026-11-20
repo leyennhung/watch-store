@@ -1,8 +1,8 @@
 package com.watchstore.category.service;
 
-
 import com.watchstore.category.dto.response.CategoryResponse;
 import com.watchstore.category.entity.Category;
+import com.watchstore.category.entity.CategoryStatus;
 import com.watchstore.category.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,46 +16,48 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
 
-    /**
-     * Lấy danh sách Danh mục dưới dạng cây Cấu trúc (Tree: Cha -> Các con)
-     * Thích hợp render Header Navbar
-     */
-    public List<CategoryResponse> getCategoryTree() {
-        // Chỉ lấy các danh mục gốc (không có parent_id)
-        List<Category> rootCategories = categoryRepository.findByParentIsNullAndStatus("ACTIVE");
-        return rootCategories.stream()
-                .map(this::mapToCategoryTreeResponse)
+     //Danh sách category đang ACTIVE.
+    public List<CategoryResponse> getCategories() {
+        return categoryRepository
+                .findByStatus(CategoryStatus.ACTIVE)
+                .stream()
+                .map(this::toResponse)
                 .toList();
     }
 
-    /**
-     * Lấy danh sách phẳng (Flat list) phục vụ cho Filter Sidebar
-     */
-    public List<CategoryResponse> getAllActiveCategories() {
-        return categoryRepository.findByStatus("ACTIVE").stream()
-                .map(c -> CategoryResponse.builder()
-                        .id(c.getId())
-                        .name(c.getName())
-                        .slug(c.getSlug())
-                        .description(c.getDescription())
-                        .parentId(c.getParent() != null ? c.getParent().getId() : null)
-                        .build())
+     // Danh sách category (Admin)
+    public List<CategoryResponse> getAll() {
+
+        return categoryRepository.findAll()
+                .stream()
+                .map(this::toResponse)
                 .toList();
     }
 
-    private CategoryResponse mapToCategoryTreeResponse(Category category) {
-        List<CategoryResponse> children = category.getChildren().stream()
-                .filter(c -> "ACTIVE".equals(c.getStatus()))
-                .map(this::mapToCategoryTreeResponse)
-                .toList();
+    //Lấy category theo ID.
+    public CategoryResponse getById(Long id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Không tìm thấy category với ID: " + id));
+        return toResponse(category);
+    }
+
+     // Mapping Category entity sang CategoryResponse.
+    private CategoryResponse toResponse(Category category) {
 
         return CategoryResponse.builder()
                 .id(category.getId())
                 .name(category.getName())
                 .slug(category.getSlug())
                 .description(category.getDescription())
-                .parentId(category.getParent() != null ? category.getParent().getId() : null)
-                .children(children)
+                .status(category.getStatus() != null
+                                ? category.getStatus().name()
+                                : null
+                )
+                .parentId(category.getParent() != null
+                                ? category.getParent().getId()
+                                : null
+                )
                 .build();
     }
 }

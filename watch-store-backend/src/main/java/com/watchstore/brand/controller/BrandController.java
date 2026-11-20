@@ -15,9 +15,14 @@ public class BrandController {
 
     private final BrandService brandService;
 
-    @GetMapping
-    public ResponseEntity<List<BrandResponse>> getAllBrands() {
+    @GetMapping("/active")
+    public ResponseEntity<List<BrandResponse>> getBrands() {
         return ResponseEntity.ok(brandService.getAllActiveBrands());
+    }
+
+    @GetMapping
+    public ResponseEntity<List<BrandResponse>> getAll() {
+        return ResponseEntity.ok(brandService.getAllBrands());
     }
 
     @GetMapping("/{slug}")

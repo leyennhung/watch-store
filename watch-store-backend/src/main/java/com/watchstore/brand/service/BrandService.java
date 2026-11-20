@@ -2,6 +2,7 @@ package com.watchstore.brand.service;
 
 import com.watchstore.brand.dto.response.BrandResponse;
 import com.watchstore.brand.entity.Brand;
+import com.watchstore.brand.entity.BrandStatus;
 import com.watchstore.brand.repository.BrandRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,18 +17,21 @@ public class BrandService {
 
     private final BrandRepository brandRepository;
 
-    /**
-     * Lấy toàn bộ danh sách Thương hiệu đang hoạt động
-     */
+     // Lấy toàn bộ danh sách Thương hiệu đang hoạt động
     public List<BrandResponse> getAllActiveBrands() {
-        return brandRepository.findByStatus("ACTIVE").stream()
+        return brandRepository.findByStatus(BrandStatus.ACTIVE).stream()
                 .map(this::mapToBrandResponse)
                 .toList();
     }
 
-    /**
-     * Lấy chi tiết Thương hiệu theo Slug
-     */
+    // Lấy danh sách tất cả brand (Admin)
+    public  List<BrandResponse> getAllBrands() {
+        return brandRepository.findAll().stream()
+                .map(this::mapToBrandResponse)
+                .toList();
+    }
+
+     // Lấy chi tiết Thương hiệu theo Slug
     public BrandResponse getBrandBySlug(String slug) {
         Brand brand = brandRepository.findBySlug(slug)
                 .orElseThrow(() -> new RuntimeException("Brand not found with slug: " + slug));
@@ -42,7 +46,10 @@ public class BrandService {
                 .logo(brand.getLogo())
                 .country(brand.getCountry())
                 .description(brand.getDescription())
-                .status(brand.getStatus())
+               .status(brand.getStatus() != null
+                                ? brand.getStatus().name()
+                                : null
+                )
                 .build();
     }
 }

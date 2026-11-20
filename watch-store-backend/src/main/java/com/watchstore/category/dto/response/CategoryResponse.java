@@ -16,6 +16,7 @@ public class CategoryResponse {
     private String name;
     private String slug;
     private String description;
+    private String status;
     private Long parentId;
-    private List<CategoryResponse> children; // Phục vụ Menu thả xuống (Dropdown Header)
+    private List<CategoryResponse> children;
 }
