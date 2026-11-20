@@ -19,13 +19,13 @@ public class ProductImage {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "variant_id")
-    private ProductVariant variant;
+    @Setter(AccessLevel.NONE)
+    @Column(name = "variant_id")
+    private Long variantId;
 
     @Column(nullable = false, length = 500)
     private String url;
@@ -37,4 +37,19 @@ public class ProductImage {
 
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder;
+
+    public void assignVariantId(Long variantId) {
+        this.variantId = variantId;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (type == null) {
+            type = ImageType.DETAIL;
+        }
+
+        if (sortOrder == null) {
+            sortOrder = 0;
+        }
+    }
 }

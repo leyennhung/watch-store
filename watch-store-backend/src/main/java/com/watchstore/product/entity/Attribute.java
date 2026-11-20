@@ -23,15 +23,31 @@ public class Attribute {
     @Column(nullable = false, length = 100)
     private String name;
 
-    @OneToMany(mappedBy = "attribute", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "attribute")
     @Builder.Default
     private Set<AttributeValue> values = new HashSet<>();
+
+    @ManyToMany(mappedBy = "variantAttributes")
+    @Builder.Default
+    private Set<Product> products = new HashSet<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
+
+    public void addValue(AttributeValue value) {
+        values.add(value);
+        value.setAttribute(this);
+    }
+
+    public void removeValue(AttributeValue value) {
+        values.remove(value);
+        value.setAttribute(null);
     }
 }

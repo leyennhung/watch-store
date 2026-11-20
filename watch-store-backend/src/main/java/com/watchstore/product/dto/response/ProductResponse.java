@@ -11,13 +11,15 @@ import java.math.BigDecimal;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ProductHomeResponse {
+public class ProductResponse {
 
     private Long id;
     private String name;
     private String slug;
     private String brandName;
     private String brandSlug;
+    private String categoryName;
+    private String categorySlug;
 
     // Lấy ảnh MAIN hoặc ảnh đầu tiên
     private String mainImageUrl;

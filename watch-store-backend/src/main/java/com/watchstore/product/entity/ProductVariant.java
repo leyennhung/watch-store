@@ -1,5 +1,6 @@
 package com.watchstore.product.entity;
 
+import com.watchstore.inventory.entity.InventoryTransaction;
 import com.watchstore.product.enums.ProductStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -24,12 +25,15 @@ public class ProductVariant {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
     @Column(nullable = false, unique = true, length = 100)
     private String sku;
+
+    @Column(name = "combination_key", nullable = false, length = 500)
+    private String combinationKey;
 
     @Column(name = "original_price", nullable = false, precision = 15, scale = 2)
     private BigDecimal originalPrice;
@@ -48,14 +52,17 @@ public class ProductVariant {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     private ProductStatus status;
 
-    @ManyToMany
-    @JoinTable(
-            name = "variant_attribute_values",
-            joinColumns = @JoinColumn(name = "variant_id"),
-            inverseJoinColumns = @JoinColumn(name = "attribute_value_id")
-    )
+    @OneToMany(mappedBy = "variant", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private Set<AttributeValue> attributeValues = new HashSet<>();
+    private Set<VariantAttributeValue> attributeAssignments = new HashSet<>();
+
+    @OneToMany(mappedBy = "variant")
+    @Builder.Default
+    private Set<SerialNumber> serialNumbers = new HashSet<>();
+
+    @OneToMany(mappedBy = "variant")
+    @Builder.Default
+    private Set<InventoryTransaction> inventoryTransactions = new HashSet<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -76,4 +83,19 @@ public class ProductVariant {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+    public void addAttributeAssignment(
+            VariantAttributeValue assignment
+    ) {
+        attributeAssignments.add(assignment);
+        assignment.setVariant(this);
+    }
+
+    public void removeAttributeAssignment(
+            VariantAttributeValue assignment
+    ) {
+        attributeAssignments.remove(assignment);
+        assignment.setVariant(null);
+    }
+
 }
