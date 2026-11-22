@@ -10,6 +10,15 @@ import java.util.Optional;
 
 @Repository
 public interface BrandRepository extends JpaRepository<Brand, Long> {
+    // Danh sách brand ACTIVE
     List<Brand> findByStatus(BrandStatus status);
+
+    // Tìm brand theo slug
     Optional<Brand> findBySlug(String slug);
+
+    // Kiểm tra slug khi thêm
+    boolean existsBySlug(String slug);
+
+    // Kiểm tra slug khi sửa (loại trừ chính brand đang sửa)
+    boolean existsBySlugAndIdNot(String slug, Long id);
 }
