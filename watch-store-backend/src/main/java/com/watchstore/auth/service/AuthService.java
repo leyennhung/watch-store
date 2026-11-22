@@ -2,6 +2,7 @@ package com.watchstore.auth.service;
 
 import com.watchstore.auth.dto.request.*;
 import com.watchstore.auth.dto.response.LoginResponse;
+import com.watchstore.auth.dto.response.RefreshRotationResult;
 import com.watchstore.auth.dto.response.RegisterResponse;
 import com.watchstore.auth.dto.response.VerifyOtpResponse;
 import com.watchstore.auth.entity.*;
@@ -44,6 +45,7 @@ public class AuthService {
     private final EmailService emailService;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final AuthCacheService authCacheService;
+    private final RefreshTokenRotationService refreshTokenRotationService;
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
 
@@ -223,82 +225,31 @@ public class AuthService {
     }
 
     //mức cách ly Giao dịch READ_COMMITTED hoặc REPEATABLE_READ cho hàm refresh. Khi phát hiện token đã USED hoặc REVOKED, ngay lập tức hủy toàn bộ Token Family, vô hiệu hóa Session và ghi Security Event.
-    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LoginResponse refresh(RefreshRequest request) {
-        String rawRefreshToken = request.getRefreshToken();
-        String tokenHash = hashSha256(rawRefreshToken);
+        // 1. Hash refresh token
+        String tokenHash = hashSha256(request.getRefreshToken());
 
-        // 1. Tìm Refresh Token trong Database theo Token Hash
-        RefreshToken currentToken = refreshTokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_TOKEN, "Refresh Token không tồn tại"));
+        // 2. Rotation trong transaction riêng
+        RefreshRotationResult result = refreshTokenRotationService.rotate(tokenHash);
 
-        UserSession session = currentToken.getSession();
-        User user = currentToken.getUser();
-        LocalDateTime now = LocalDateTime.now();
+        // 3. Replay Attack
+        if (result.isReplayDetected()) {
+            UUID sessionId = securityAuditService.handleReplayAttack(result.getTokenFamilyId());
+            // Database đã commit trước khi cập nhật Redis
+            if (sessionId != null) {
+                authCacheService.revokeSession(sessionId);
+            }
 
-        // 2. CẢNH BÁO BẢO MẬT: Kiểm tra nếu Refresh Token đã bị lộ ( dùng lại) / dùng lại (Replay Attack)
-        if (currentToken.getStatus() == RefreshTokenStatus.USED || currentToken.getStatus() == RefreshTokenStatus.REVOKED) {
-            securityAuditService.handleReplayAttack(currentToken);
             throw new AppException(ErrorCode.TOKEN_REPLAY_DETECTED);
         }
 
-        // 3. Kiểm tra hạn sử dụng và trạng thái Session
-        if (currentToken.getExpiresAt().isBefore(now) || currentToken.getStatus() == RefreshTokenStatus.EXPIRED) {
-            currentToken.setStatus(RefreshTokenStatus.EXPIRED);
-            refreshTokenRepository.save(currentToken);
+        // 4. Token hết hạn
+        if (result.isExpired()) {
             throw new AppException(ErrorCode.EXPIRED_TOKEN, "Refresh Token đã hết hạn");
         }
 
-        if (session.getStatus() != SessionStatus.ACTIVE || session.getExpiresAt().isBefore(now)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Phiên đăng nhập không còn hoạt động");
-        }
-
-        // 4. ROTATION: Đánh dấu Refresh Token cũ là USED
-        currentToken.setStatus(RefreshTokenStatus.USED);
-        currentToken.setUsedAt(now);
-
-        // 5. Sinh cặp Access Token và Refresh Token mới
-        String newAccessToken = jwtService.generateAccessToken(user, session.getId());
-        String newRawRefreshToken = jwtService.generateRefreshToken(user, currentToken.getTokenFamilyId().toString());
-        String newRefreshTokenHash = hashSha256(newRawRefreshToken);
-
-        // 6. Tạo Entity Refresh Token mới và thiết lập liên kết `replacedBy`
-        RefreshToken newRefreshTokenEntity = RefreshToken.builder()
-                .user(user)
-                .session(session)
-                .tokenFamilyId(currentToken.getTokenFamilyId())
-                .tokenHash(newRefreshTokenHash)
-                .status(RefreshTokenStatus.ACTIVE)
-                .createdAt(now)
-                .expiresAt(now.plusDays(7))
-                .build();
-
-        RefreshToken savedNewToken = refreshTokenRepository.save(newRefreshTokenEntity);
-
-        // Cập nhật con trỏ replacedBy ở token cũ
-        currentToken.setReplacedBy(savedNewToken);
-        refreshTokenRepository.save(currentToken);
-
-        // Cập nhật thời gian hoạt động gần nhất của Session
-        session.setLastUsedAt(now);
-        authCacheService.cacheSessionStatus(session.getId(), SessionStatus.ACTIVE);
-        authCacheService.cacheUser(user);
-        userSessionRepository.save(session);
-
-        // 7. Trả về LoginResponse chứa AccessToken & RefreshToken mới
-        Set<String> roles = getUserRoles(user);
-        Set<String> permissions = getUserPermissions(user);
-
-        return LoginResponse.builder()
-                .accessToken(newAccessToken)
-                .refreshToken(newRawRefreshToken)
-                .tokenType("Bearer")
-                .userId(user.getId())
-                .email(user.getEmail())
-                .fullName(user.getFullName())
-                .roles(roles)
-                .permissions(permissions)
-                .build();
+        // 5. Thành công
+        return result.getResponse();
     }
 
     @Transactional

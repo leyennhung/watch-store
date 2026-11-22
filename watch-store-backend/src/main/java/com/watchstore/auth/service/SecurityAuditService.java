@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -51,28 +52,63 @@ public class SecurityAuditService {
         logEventInternal(user, eventType, status, details);
     }
 
-    // Thu hồi toàn bộ Session và Token Family khi phát hiện Replay Attack (Commit ngay không bị Rollback)
-//    @Async
+    // Thu hồi toàn bộ Token Family và Session khi phát hiện Replay Attack
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void handleReplayAttack(RefreshToken currentToken) {
-        LocalDateTime now = LocalDateTime.now();
-        User user = currentToken.getUser();
-        UserSession session = currentToken.getSession();
+    public UUID handleReplayAttack(UUID tokenFamilyId) {
 
-        List<RefreshToken> familyTokens = refreshTokenRepository.findByTokenFamilyId(currentToken.getTokenFamilyId());
-        for (RefreshToken token : familyTokens) {
-            token.setStatus(RefreshTokenStatus.REVOKED);
-            token.setRevokedAt(now);
+        LocalDateTime now = LocalDateTime.now();
+
+        // 1. Tìm token để xác định Session ID
+        List<UUID> sessionIds = refreshTokenRepository.findSessionIdsByTokenFamilyId(tokenFamilyId);
+
+        if (sessionIds.size() != 1) {
+            throw new IllegalStateException(
+                    "Token Family không tồn tại hoặc không thuộc duy nhất một Session: "
+                            + tokenFamilyId
+            );
         }
+
+        UUID sessionId = sessionIds.get(0);
+
+        // 2. Khóa Session trước khi thu hồi
+        UserSession session =
+                userSessionRepository.findByIdWithLock(sessionId)
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Không tìm thấy Session: " + sessionId
+                        ));
+
+        // 3. Đọc lại danh sách token sau khi khóa Session
+        List<RefreshToken> familyTokens = refreshTokenRepository.findByTokenFamilyId(tokenFamilyId);
+
+        // 4. Thu hồi các Refresh Token còn ACTIVE
+        for (RefreshToken token : familyTokens) {
+            if (token.getStatus() == RefreshTokenStatus.ACTIVE) {
+                token.setStatus(RefreshTokenStatus.REVOKED);
+                token.setRevokedAt(now);
+            }
+        }
+
         refreshTokenRepository.saveAll(familyTokens);
 
-        if (session != null) {
-            session.setStatus(SessionStatus.REVOKED);
-            session.setRevokedAt(now);
-            userSessionRepository.save(session);
-        }
+        // 5. Thu hồi Session
+        session.setStatus(SessionStatus.REVOKED);
+        session.setRevokedAt(now);
 
-        logEventInternal(user, "REPLAY_ATTACK_DETECTED", "ALERT", "Phát hiện dùng lại Refresh Token đã hết hạn/thu hồi ID: " + currentToken.getId());
+        userSessionRepository.save(session);
+
+        // 6. Ghi Security Event
+        User user = session.getUser();
+
+        logEventInternal(
+                user,
+                "REPLAY_ATTACK_DETECTED",
+                "ALERT",
+                "Phát hiện sử dụng lại Refresh Token thuộc family: "
+                        + tokenFamilyId
+        );
+
+        // 7. Trả Session ID để cập nhật Redis sau khi DB commit
+        return sessionId;
     }
 
     private void logEventInternal(User user, String eventType, String status, String details) {

@@ -56,16 +56,21 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // Nếu access token hết hạn nhưng còn refresh token: cho phép đi tiếp để HTTP Client Client-side refresh
-    if (isTokenExpired && refreshToken) {
-      const refreshUrl = new URL('/session/refresh', request.url);
+    // Access token hết hạn cần refresh hoặc đăng nhập lại.
+    if (isTokenExpired) {
+      if (refreshToken) {
+        const refreshUrl = new URL('/session/refresh', request.url);
+        refreshUrl.searchParams.set(
+          'next',
+          pathname + request.nextUrl.search,
+        );
+        return NextResponse.redirect(refreshUrl);
+      }
 
-      refreshUrl.searchParams.set(
-        'next',
-        pathname + request.nextUrl.search,
-      );
-
-      return NextResponse.redirect(refreshUrl);
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('expired', '1');
+      loginUrl.searchParams.set('next', pathname + request.nextUrl.search);
+      return NextResponse.redirect(loginUrl);
     }
 
     // Nếu token hoàn toàn không hợp lệ
@@ -113,13 +118,25 @@ export function middleware(request: NextRequest) {
 
   // 2. NẾU ĐÃ ĐĂNG NHẬP MÀ TRUY CẬP /login HOẶC /register
   if (pathname === '/login' || pathname === '/register') {
-    if (isAuthenticated && payload) {
-      const roles = payload.roles ?? [];
-      if (roles.includes('ADMIN') || roles.includes('STAFF')) {
-        return NextResponse.redirect(new URL('/admin/dashboard', request.url));
+    const hasAuthUser = !!request.cookies.get('auth_user')?.value;
+
+    // Logout cũ chỉ xóa cookie phía client, không xóa được token HttpOnly.
+    // Cho phép mở form và dọn các token còn sót thay vì chuyển ngược về trang chủ.
+    if (!isAuthenticated || !payload || !hasAuthUser) {
+      const response = NextResponse.next();
+      response.cookies.set('access_token', '', { path: '/', maxAge: 0 });
+      response.cookies.set('refresh_token', '', { path: '/', maxAge: 0 });
+      if (hasAuthUser) {
+        response.cookies.set('auth_user', '', { path: '/', maxAge: 0 });
       }
-      return NextResponse.redirect(new URL('/', request.url));
+      return response;
     }
+
+    const roles = payload.roles ?? [];
+    if (roles.includes('ADMIN') || roles.includes('STAFF')) {
+      return NextResponse.redirect(new URL('/admin/dashboard', request.url));
+    }
+    return NextResponse.redirect(new URL('/', request.url));
   }
 
   return NextResponse.next();

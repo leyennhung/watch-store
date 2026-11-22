@@ -10,7 +10,7 @@ import type {
   RegisterRequest,
 } from '@/features/auth/types/auth.type';
 
-import { setAuthUser, clearAuthUser } from '@/lib/auth/user-storage';
+import { setAuthUser } from '@/lib/auth/user-storage';
 import { getLoginRedirect } from '@/features/auth/utils/login-redirect';
 
 function getErrorMessage(error: unknown): string {
@@ -76,12 +76,22 @@ export function useAuth() {
     }
   }
 
-  function handleLogout() {
-    authService.logout();
-    clearAuthUser();
+  async function handleLogout() {
+    try {
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        cache: 'no-store',
+      });
 
-    router.replace('/login');
-    router.refresh();
+      if (!response.ok) {
+        console.error('Không thể thu hồi phiên đăng nhập trên máy chủ.');
+      }
+    } catch (err) {
+      console.error('Không thể kết nối để thu hồi phiên đăng nhập:', err);
+    } finally {
+      authService.logout();
+      window.location.replace('/login');
+    }
   }
 
   function clearMessages() {

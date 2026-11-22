@@ -69,7 +69,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // 6. Nếu email hợp lệ và chưa có Authentication trong SecurityContext
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 // KIỂM TRA TRẠNG THÁI SESSION TRONG REDIS (O(1) trong RAM, tránh nghẽn MySQL)
-                if (sessionIdStr != null) {
+                // Access Token bắt buộc phải có Session ID
+                if (sessionIdStr == null || sessionIdStr.isBlank()) {
+                    log.warn("Access Token không có Session ID");
+
+                    filterChain.doFilter(request, response);
+                    return;
+                }
                     UUID sessionId = UUID.fromString(sessionIdStr);
                     SessionStatus sessionStatus = authCacheService.getSessionStatus(sessionId);
 
@@ -78,7 +84,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         filterChain.doFilter(request, response);
                         return;
                     }
-                }
 
                 // LẤY USER TỪ REDIS CACHE (Tránh câu query findByEmail lặp đi lặp lại)
                 User user = authCacheService.getUser(userEmail);
