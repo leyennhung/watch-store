@@ -15,14 +15,12 @@ import com.watchstore.product.dto.request.*;
 import com.watchstore.product.dto.response.PageResponse;
 import com.watchstore.product.dto.response.ProductDetailResponse;
 import com.watchstore.product.dto.response.ProductResponse;
+import com.watchstore.product.dto.response.ProductStatsResponse;
 import com.watchstore.product.entity.*;
 import com.watchstore.product.enums.ProductStatus;
 import com.watchstore.product.enums.SpecificationDataType;
 import com.watchstore.product.mapper.ProductDetailMapper;
-import com.watchstore.product.repository.AttributeRepository;
-import com.watchstore.product.repository.AttributeValueRepository;
-import com.watchstore.product.repository.ProductRepository;
-import com.watchstore.product.repository.SpecificationRepository;
+import com.watchstore.product.repository.*;
 import com.watchstore.security.constant.PermissionConstants;
 import com.watchstore.security.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -35,14 +33,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.watchstore.product.specification.ProductSpecification;
-import org.springframework.data.domain.Sort;
 import jakarta.persistence.criteria.*;
 import java.math.BigDecimal;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -59,7 +54,7 @@ public class ProductService {
     private final AttributeRepository attributeRepository;
     private final AttributeValueRepository attributeValueRepository;
     private final SpecificationRepository specificationRepository;
-
+    private final ProductVariantRepository  productVariantRepository;
     // Detail
     @Transactional(readOnly = true)
     public ProductDetailResponse getCustomerProductDetail(String slug) {
@@ -70,10 +65,11 @@ public class ProductService {
     }
 
     // Chi tiết sản phẩm theo ID
+    @Transactional(readOnly = true)
     public ProductDetailResponse getProductDetailById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
-        return productDetailMapper.toResponse(product);
+        return productDetailMapper.toAdminResponse(product);
     }
 
     // Danh sách sản phẩm dành cho khách hàng
@@ -101,6 +97,31 @@ public class ProductService {
         Page<Product> products = productRepository.findAll(spec, buildPageable(request));
         return buildPageResponse(products);
     }
+
+    // Thống kê sản phẩm theo trạng thái
+    @Transactional(readOnly = true)
+    public ProductStatsResponse getProductStats() {
+        List<Object[]> results = productRepository.countProductsByStatus();
+        long active = 0, inactive = 0, draft = 0, outOfStock = 0;
+        for (Object[] row : results) {
+            ProductStatus status = (ProductStatus) row[0];
+            long count = ((Number) row[1]).longValue();
+            if (status == null) continue;
+            switch (status) {
+                case ACTIVE -> active = count;
+                case INACTIVE -> inactive = count;
+                case DRAFT -> draft = count;
+                case OUT_OF_STOCK -> outOfStock = count;
+            }
+        }
+
+        return new ProductStatsResponse(
+                active + inactive + draft + outOfStock,
+                active, inactive, draft, outOfStock
+        );
+    }
+
+    // CREATE
     @Transactional
     public ProductDetailResponse createProduct(ProductCreateRequest request) {
 //        Kiển tra quyền
@@ -159,35 +180,68 @@ public class ProductService {
         // Tạo các biến thể và thuộc tính biến thể.
         List<ProductVariant> createdVariants = new ArrayList<>();
 
+        Set<String> usedCombinationKeys = new HashSet<>();
+        Set<String> usedSkus = new HashSet<>();
+
         for (ProductVariantRequest variantRequest : request.getVariants()) {
             ProductVariant variant = buildVariant(product, variantRequest, attributes);
-
+            String sku = variant.getSku().trim().toUpperCase(Locale.ROOT);
+            // Kiểm tra SKU trùng trong request hiện tại
+            if (!usedSkus.add(sku)) {
+                throw badRequest("Duplicate variant SKU: " + sku);
+            }
+            // Kiểm tra SKU đã tồn tại trong db
+            if (productVariantRepository.existsBySkuIgnoreCase(sku)) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Variant SKU already exists: " + sku
+                );
+            }
+            //Tạo combinationKey từ các thuộc tính thực tế
+            String key = variant.getAttributeAssignments().stream()
+                    .map(a -> a.getAttribute().getId()
+                            + ":" + a.getAttributeValue().getId())
+                    .sorted(Comparator.comparingLong(
+                            s -> Long.parseLong(s.substring(0, s.indexOf(':')))
+                    ))
+                    .collect(Collectors.joining("|"));
+            // Kiểm tra tổ hợp trùng
+            if (!usedCombinationKeys.add(key)) {
+                throw badRequest("Duplicate variant combination: " + key);
+            }
+            variant.setCombinationKey(key);
             product.addVariant(variant);
             createdVariants.add(variant);
         }
 
         // Tạo thông số kỹ thuật.
-        Set<Long> usedSpecificationIds = new HashSet<>();
         if (request.getSpecifications() != null) {
-            for (ProductSpecificationRequest specRequest : request.getSpecifications()) {
-                if (!usedSpecificationIds.add(specRequest.getSpecificationId())) {
-                    throw badRequest("Duplicate specification ID");
-                }
+            Set<Long> usedIds = new HashSet<>();
 
-                Specification specification = specificationRepository.findById(
-                        specRequest.getSpecificationId()).orElseThrow(() -> notFound("Specification not found"));
+            for (ProductSpecificationRequest req : request.getSpecifications()) {
+                String name = req.getName().trim();
 
-                validateSpecificationValue(specification, specRequest);
+                Specification specification = specificationRepository
+                        .findByNameIgnoreCase(name)
+                        .orElseGet(() -> specificationRepository.save(
+                                Specification.builder()
+                                        .name(name)
+                                        .unit(req.getUnit())
+                                        .dataType(req.getDataType())
+                                        .build()
+                        ));
 
-                ProductSpecificationValue value =
-                        ProductSpecificationValue.builder()
-                                .product(product)
-                                .specification(specification)
-                                .valueText(specRequest.getValueText())
-                                .valueNumber(specRequest.getValueNumber())
-                                .build();
+                if (!usedIds.add(specification.getId()))
+                    throw badRequest("Thông số kỹ thuật bị trùng: " + name);
 
-                product.addSpecificationValue(value);
+                validateSpecificationValue(specification, req);
+
+                product.addSpecificationValue(ProductSpecificationValue.builder()
+                        .product(product)
+                        .specification(specification)
+                        .valueText(req.getValueText())
+                        .valueNumber(req.getValueNumber())
+                        .build());
             }
         }
 
@@ -218,6 +272,7 @@ public class ProductService {
                 ProductImage image = ProductImage.builder()
                         .product(product)
                         .url(imageRequest.getUrl())
+                        .publicId(imageRequest.getPublicId())
                         .type(imageRequest.getType())
                         .sortOrder(imageRequest.getSortOrder())
                         .build();
@@ -249,6 +304,87 @@ public class ProductService {
         productRepository.flush();
 
         return productDetailMapper.toResponse(product);
+    }
+
+    // UPDATE
+    @Transactional
+    public ProductDetailResponse updateProduct(Long id, ProductUpdateRequest request) {
+        validatePermission(PermissionConstants.PRODUCT_MANAGE, "You do not have permission to update products");
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> notFound("Product not found"));
+
+        String slug = request.getSlug().trim();
+
+        if (productRepository.existsBySlugAndIdNot(slug, id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Product slug already exists");
+        }
+
+        Brand brand = brandRepository.findById(request.getBrandId())
+                .orElseThrow(() -> notFound("Brand not found"));
+
+        if (brand.getStatus() != BrandStatus.ACTIVE) {
+            throw badRequest("Brand is inactive");
+        }
+
+        Collection collection = null;
+        if (request.getCollectionId() != null) {
+            collection = collectionRepository
+                    .findById(request.getCollectionId())
+                    .orElseThrow(() -> notFound("Collection not found"));
+
+            if (collection.getStatus() != CollectionStatus.ACTIVE) {
+                throw badRequest("Collection is inactive");
+            }
+
+            if (!collection.getBrand().getId().equals(brand.getId())) {
+                throw badRequest("Collection does not belong to selected brand");
+            }
+        }
+
+        Movement movement = null;
+        if (request.getMovementId() != null) {
+            movement = movementRepository
+                    .findById(request.getMovementId())
+                    .orElseThrow(() -> notFound("Movement not found"));
+        }
+
+        Set<Category> categories = loadCategories(request.getCategoryIds());
+
+        Set<Attribute> attributes = loadAttributes(request.getVariantAttributeIds());
+
+        product.setName(request.getName().trim());
+        product.setSlug(slug);
+        product.setBrand(brand);
+        product.setCollection(collection);
+        product.setMovement(movement);
+        product.setGender(request.getGender() == null
+                        ? com.watchstore.product.enums.Gender.UNISEX
+                        : request.getGender()
+        );
+        product.setShortDescription(request.getShortDescription());
+        product.setDescription(request.getDescription());
+
+        if (request.getStatus() != null) {
+            product.setStatus(request.getStatus());
+        }
+
+        syncCategories(product, categories);
+        syncVariantAttributes(product, attributes);
+
+        List<ProductVariant> orderedVariants = syncVariants(product, request.getVariants(), attributes);
+
+        syncSpecifications(product, request.getSpecifications());
+        syncWarranty(product, request.getWarranty());
+
+        // Lưu trước để sinh ID cho Variant mới
+        productRepository.saveAndFlush(product);
+        // Đồng bộ ảnh theo Variant ID
+        syncImages(product, request.getImages(), orderedVariants);
+
+        productRepository.flush();
+
+        return productDetailMapper.toAdminResponse(product);
     }
 
     // DELETE
@@ -436,12 +572,16 @@ public class ProductService {
 
     // Phân trang và sắp xếp
     private Pageable buildPageable(ProductFilterRequest request) {
-        String sort = request.getSort() == null ? "newest" : request.getSort();
+        String sort = request.getSort() == null ? "default" : request.getSort();
 
         Sort sorting = switch (sort) {
-            case "name-asc" -> Sort.by("name").ascending().and(Sort.by("id").ascending());
+            case "default" -> Sort.by("id").ascending();
+            case "newest" -> Sort.by("createdAt").descending()
+                    .and(Sort.by("id").descending());
+            case "name-asc" -> Sort.by("name").ascending()
+                    .and(Sort.by("id").ascending());
             case "price-asc", "price-desc" -> Sort.unsorted();
-            default -> Sort.by("createdAt").descending().and(Sort.by("id").descending());
+            default -> Sort.by("id").ascending();
         };
 
         return PageRequest.of(request.getPage(), request.getSize(), sorting);
@@ -517,5 +657,391 @@ public class ProductService {
         ).contains(sort)) {
             throw badRequest("Invalid product sort");
         }
+    }
+
+//    Hàm đồng bộ dữ liệu cho update
+    private void syncCategories(Product product, Set<Category> categories) {
+        // Cần cập nhật cả hai phía nếu quan hệ bidirectional.
+        product.getCategories().clear();
+        categories.forEach(product::addCategory);
+    }
+
+    private void syncVariantAttributes(Product product, Set<Attribute> attributes) {
+        product.getVariantAttributes().clear();
+        product.getVariantAttributes().addAll(attributes);
+    }
+    private List<ProductVariant> syncVariants(
+            Product product,
+            List<ProductUpdateRequest.VariantUpdate> requests,
+            Set<Attribute> allowedAttributes
+    ) {
+        Map<Long, ProductVariant> existing =
+                product.getVariants().stream()
+                        .collect(Collectors.toMap(
+                                ProductVariant::getId,
+                                v -> v
+                        ));
+
+        Set<Long> usedIds = new HashSet<>();
+        Set<String> usedSkus = new HashSet<>();
+        Set<String> usedKeys = new HashSet<>();
+
+        List<ProductVariant> result = new ArrayList<>();
+
+        for (var req : requests) {
+            ProductVariant variant;
+
+            // Tạo combinationKey từ các thuộc tính trong request
+            String key = req.getAttributes().stream()
+                    .map(a -> a.getAttributeId() + ":" + a.getAttributeValueId())
+                    .sorted(Comparator.comparingLong(
+                            s -> Long.parseLong(
+                                    s.substring(0, s.indexOf(':'))
+                            )
+                    ))
+                    .collect(Collectors.joining("|"));
+
+            if (req.getId() == null) {
+                // Variant mới
+                variant = buildVariant(product, req, allowedAttributes);
+
+            } else {
+                // Variant đã tồn tại
+                if (!usedIds.add(req.getId())) {
+                    throw badRequest("Duplicate variant ID");
+                }
+
+                variant = existing.get(req.getId());
+
+                if (variant == null) {
+                    throw badRequest("Variant does not belong to product");
+                }
+
+                // Không cho thay đổi tổ hợp thuộc tính nếu đã có lịch sử tồn kho
+                String oldKey = variant.getCombinationKey();
+
+                if (!Objects.equals(oldKey, key)) {
+                    boolean hasHistory =
+                            !variant.getSerialNumbers().isEmpty()
+                                    || !variant.getInventoryTransactions().isEmpty()
+                                    || (variant.getStockQuantity() != null
+                                    && variant.getStockQuantity() > 0)
+                                    || (variant.getReservedQuantity() != null
+                                    && variant.getReservedQuantity() > 0);
+
+                    if (hasHistory) {
+                        throw badRequest(
+                                "Cannot change attributes of a variant with inventory history"
+                        );
+                    }
+                }
+
+                // Kiểm tra giá và thuộc tính
+                ProductVariant validated =
+                        buildVariant(product, req, allowedAttributes);
+
+                variant.setOriginalPrice(validated.getOriginalPrice());
+                variant.setSalePrice(validated.getSalePrice());
+
+                // Đồng bộ thuộc tính
+                syncAssignments(
+                        variant,
+                        req.getAttributes(),
+                        allowedAttributes
+                );
+            }
+
+            // Chuẩn hóa SKU
+            String sku = req.getSku().trim().toUpperCase(Locale.ROOT);
+
+            if (!usedSkus.add(sku)) {
+                throw badRequest("Duplicate SKU: " + sku);
+            }
+
+            // Kiểm tra SKU đã tồn tại trong database
+            boolean skuExists = variant.getId() == null
+                    ? productVariantRepository.existsBySkuIgnoreCase(sku)
+                    : productVariantRepository.existsBySkuIgnoreCaseAndIdNot(
+                    sku, variant.getId()
+            );
+
+            if (skuExists) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Variant SKU already exists: " + sku
+                );
+            }
+
+            // Kiểm tra tổ hợp thuộc tính trùng trong request
+            if (!usedKeys.add(key)) {
+                throw badRequest("Duplicate combination: " + key);
+            }
+
+            // Cập nhật thông tin Variant
+            variant.setSku(sku);
+            variant.setCombinationKey(key);
+
+            variant.setStatus(
+                    req.getStatus() == null
+                            ? ProductStatus.ACTIVE
+                            : req.getStatus()
+            );
+
+            // Chỉ thêm vào Product nếu là Variant mới
+            if (req.getId() == null) {
+                product.addVariant(variant);
+            }
+
+            result.add(variant);
+        }
+
+        // Không cho phép xóa Variant đã tồn tại
+        if (!usedIds.containsAll(existing.keySet())) {
+            throw badRequest(
+                    "Cannot remove existing variants. Set status to INACTIVE instead."
+            );
+        }
+
+        return result;
+    }
+
+    private void syncAssignments(
+            ProductVariant variant,
+            List<VariantAttributeRequest> requests,
+            Set<Attribute> allowedAttributes
+    ) {
+        if (requests == null) {
+            throw badRequest("Variant attributes are required");
+        }
+
+        Map<Long, Attribute> allowed = allowedAttributes.stream()
+                .collect(Collectors.toMap(Attribute::getId, a -> a));
+
+        Map<Long, AttributeValue> desired = new HashMap<>();
+
+        for (var req : requests) {
+            Attribute attribute = allowed.get(req.getAttributeId());
+
+            if (attribute == null) {
+                throw badRequest("Attribute is not declared by product");
+            }
+
+            AttributeValue value = attributeValueRepository
+                    .findById(req.getAttributeValueId())
+                    .orElseThrow(() -> notFound("Attribute value not found"));
+
+            if (!value.getAttribute().getId().equals(attribute.getId())) {
+                throw badRequest("Attribute value does not belong to attribute");
+            }
+
+            if (desired.putIfAbsent(attribute.getId(), value) != null) {
+                throw badRequest("Duplicate variant attribute");
+            }
+        }
+
+        if (desired.size() != allowed.size()) {
+            throw badRequest("Every variant must contain all product attributes");
+        }
+
+        Iterator<VariantAttributeValue> iterator =
+                variant.getAttributeAssignments().iterator();
+
+        while (iterator.hasNext()) {
+            VariantAttributeValue assignment = iterator.next();
+
+            AttributeValue expected =
+                    desired.get(assignment.getAttribute().getId());
+
+            if (expected == null ||
+                    !Objects.equals(
+                            assignment.getAttributeValue().getId(),
+                            expected.getId()
+                    )) {
+                iterator.remove();
+                assignment.setVariant(null);
+            }
+        }
+
+        for (var entry : desired.entrySet()) {
+            boolean exists = variant.getAttributeAssignments().stream()
+                    .anyMatch(a ->
+                            a.getAttribute().getId().equals(entry.getKey())
+                    );
+
+            if (!exists) {
+                variant.addAttributeAssignment(
+                        VariantAttributeValue.builder()
+                                .attribute(allowed.get(entry.getKey()))
+                                .attributeValue(entry.getValue())
+                                .build()
+                );
+            }
+        }
+    }
+
+    private void syncImages(
+            Product product,
+            List<ProductUpdateRequest.ImageUpdate> requests,
+            List<ProductVariant> orderedVariants
+    ) {
+        if (requests == null) return;
+
+        Map<Long, ProductImage> existing =
+                product.getImages().stream()
+                        .collect(Collectors.toMap(
+                                ProductImage::getId,
+                                image -> image
+                        ));
+
+        Set<Long> retainedIds = new HashSet<>();
+        int mainCount = 0;
+
+        for (var req : requests) {
+            if (req.getUrl() == null || req.getUrl().isBlank()) {
+                throw badRequest("Image URL is required");
+            }
+
+            ProductImage image;
+
+            if (req.getId() != null) {
+                if (!retainedIds.add(req.getId())) {
+                    throw badRequest("Duplicate image ID");
+                }
+
+                image = existing.get(req.getId());
+
+                if (image == null) {
+                    throw badRequest("Image does not belong to product");
+                }
+            } else {
+                image = ProductImage.builder().build();
+                product.addImage(image);
+            }
+
+            image.setUrl(req.getUrl());
+            image.setPublicId(req.getPublicId());
+            image.setType(
+                    req.getType() == null
+                            ? com.watchstore.product.enums.ImageType.DETAIL
+                            : req.getType()
+            );
+            image.setSortOrder(
+                    req.getSortOrder() == null ? 0 : req.getSortOrder()
+            );
+
+            if (image.getType() ==
+                    com.watchstore.product.enums.ImageType.MAIN) {
+                mainCount++;
+            }
+
+            Integer index = req.getVariantIndex();
+
+            if (index == null) {
+                image.assignVariantId(null);
+            } else {
+                if (index < 0 || index >= orderedVariants.size()) {
+                    throw badRequest("Invalid image variantIndex");
+                }
+
+                Long variantId = orderedVariants.get(index).getId();
+
+                if (variantId == null) {
+                    throw badRequest("Variant ID has not been generated");
+                }
+
+                image.assignVariantId(variantId);
+            }
+        }
+
+        if (mainCount != 1) {
+            throw badRequest("Exactly one MAIN image is required");
+        }
+
+        for (ProductImage image : new ArrayList<>(product.getImages())) {
+            if (image.getId() != null &&
+                    !retainedIds.contains(image.getId())) {
+                product.removeImage(image);
+            }
+        }
+    }
+
+    private void syncSpecifications(
+            Product product,
+            List<ProductSpecificationRequest> requests
+    ) {
+        if (requests == null) return;
+
+        Map<Long, ProductSpecificationValue> existing =
+                product.getSpecificationValues().stream()
+                        .collect(Collectors.toMap(
+                                v -> v.getSpecification().getId(),
+                                v -> v
+                        ));
+
+        Set<Long> retainedIds = new HashSet<>();
+
+        for (var req : requests) {
+            String name = req.getName().trim();
+
+            Specification specification = specificationRepository
+                    .findByNameIgnoreCase(name)
+                    .orElseGet(() -> specificationRepository.save(
+                            Specification.builder()
+                                    .name(name)
+                                    .unit(req.getUnit())
+                                    .dataType(req.getDataType())
+                                    .build()
+                    ));
+
+            if (!retainedIds.add(specification.getId())) {
+                throw badRequest("Duplicate specification: " + name);
+            }
+
+            validateSpecificationValue(specification, req);
+
+            ProductSpecificationValue value =
+                    existing.get(specification.getId());
+
+            if (value == null) {
+                value = ProductSpecificationValue.builder()
+                        .specification(specification)
+                        .build();
+
+                product.addSpecificationValue(value);
+            }
+
+            value.setValueText(req.getValueText());
+            value.setValueNumber(req.getValueNumber());
+        }
+
+        for (var value :
+                new ArrayList<>(product.getSpecificationValues())) {
+            if (!retainedIds.contains(
+                    value.getSpecification().getId()
+            )) {
+                product.removeSpecificationValue(value);
+            }
+        }
+    }
+
+    private void syncWarranty(
+            Product product,
+            ProductWarrantyRequest request
+    ) {
+        if (request == null) {
+//            product.setWarrantyPolicy(null);
+            return;
+        }
+
+        WarrantyPolicy warranty = product.getWarrantyPolicy();
+
+        if (warranty == null) {
+            warranty = WarrantyPolicy.builder().build();
+            product.setWarrantyPolicy(warranty);
+        }
+
+        warranty.setDuration(request.getDuration());
+        warranty.setUnit(request.getUnit());
+        warranty.setDescription(request.getDescription());
     }
 }

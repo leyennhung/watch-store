@@ -15,6 +15,9 @@ public class ProductImageRequest {
     @Size(max = 500)
     private String url;
 
+    @Size(max = 255)
+    private String publicId;
+
     private ImageType type;
 
     private Integer sortOrder;

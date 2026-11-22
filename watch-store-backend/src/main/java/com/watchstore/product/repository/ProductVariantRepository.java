@@ -100,4 +100,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     Page<InventoryProductProjection> findInventoryProducts(@Param("mainType") com.watchstore.product.enums.ImageType mainType, Pageable pageable);
 
     List<ProductVariant> findAllByProduct_IdOrderByIdAsc(Long productId);
+
+    boolean existsBySkuIgnoreCase(String sku);
+    boolean existsBySkuIgnoreCaseAndIdNot(String sku, Long id);
 }

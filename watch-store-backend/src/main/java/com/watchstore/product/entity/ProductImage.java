@@ -30,6 +30,9 @@ public class ProductImage {
     @Column(nullable = false, length = 500)
     private String url;
 
+    @Column(name = "public_id", length = 255)
+    private String publicId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @JdbcTypeCode(SqlTypes.VARCHAR)

@@ -1,5 +1,6 @@
 package com.watchstore.product.dto.request;
 
+import com.watchstore.product.enums.ProductStatus;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -33,5 +34,6 @@ public class ProductFilterRequest {
     BigDecimal maxPrice;
     Boolean discount;
     Boolean inStock;
-    String sort = "newest";
+    String sort = "default";
+    ProductStatus status;
 }

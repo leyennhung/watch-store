@@ -42,4 +42,12 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     // Kiểm tra slug
     boolean existsBySlug(String slug);
     boolean existsBySlugAndIdNot(String slug, Long id);
+
+    // Tính tổng sản phẩm và theo status
+    @Query("""
+    SELECT p.status, COUNT(p)
+    FROM Product p
+    GROUP BY p.status
+    """)
+    List<Object[]> countProductsByStatus();
 }

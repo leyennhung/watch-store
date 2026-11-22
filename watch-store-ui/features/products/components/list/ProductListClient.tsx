@@ -174,7 +174,7 @@ export default function ProductListClient({ initialData, initialFilters }: Produ
             </div>
           )}
 
-          {/* PHÂN TRANG BACKEND */}
+          {/* PHÂN TRANG */}
           {totalPages > 1 && (
             <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-stone-200 bg-white px-4 py-3">
               <span className="text-xs text-stone-500">

@@ -98,6 +98,7 @@ public class ProductDetailResponse {
     public static class ProductImageResponse {
         private Long id;
         private String url;
+        private String publicId;
         private String type;
         private Integer sortOrder;
         private Long variantId;

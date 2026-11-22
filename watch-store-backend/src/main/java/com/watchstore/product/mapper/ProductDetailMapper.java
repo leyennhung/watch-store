@@ -70,8 +70,15 @@ public class ProductDetailMapper {
                 .build();
     }
 
-
     public ProductDetailResponse toResponse(Product product) {
+        return toResponse(product, false);
+    }
+
+    public ProductDetailResponse toAdminResponse(Product product) {
+        return toResponse(product, true);
+    }
+
+    public ProductDetailResponse toResponse(Product product, boolean includeInactiveVariants) {
 
         List<ProductDetailResponse.ProductImageResponse> images =
                 product.getImages().stream()
@@ -84,11 +91,10 @@ public class ProductDetailMapper {
 
         List<ProductDetailResponse.ProductVariantResponse> variants =
                 product.getVariants().stream()
-                        .filter(variant ->
-                                variant.getStatus() == ProductStatus.ACTIVE
-                        )
+                        .filter(v -> includeInactiveVariants
+                                || v.getStatus() == ProductStatus.ACTIVE)
                         .sorted(Comparator.comparing(ProductVariant::getId))
-                        .map(variant -> toVariantResponse(variant, product))
+                        .map(v -> toVariantResponse(v, product))
                         .toList();
 
         List<ProductDetailResponse.ProductSpecificationResponse> specifications =
@@ -204,6 +210,7 @@ public class ProductDetailMapper {
         return ProductDetailResponse.ProductImageResponse.builder()
                 .id(image.getId())
                 .url(image.getUrl())
+                .publicId(image.getPublicId())
                 .type(image.getType() != null
                         ? image.getType().name() : null)
                 .sortOrder(image.getSortOrder())

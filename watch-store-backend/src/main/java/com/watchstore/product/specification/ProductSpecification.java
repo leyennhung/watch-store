@@ -37,6 +37,12 @@ public final class ProductSpecification {
             List<Predicate> predicates = new ArrayList<>();
 
             addCommonFilters(f, root, query, cb, predicates);
+
+            // Admin được lọc theo tất cả trạng thái sản phẩm
+            if (f.getStatus() != null) {
+                predicates.add(cb.equal(root.get("status"), f.getStatus()));
+            }
+
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }
