@@ -1,5 +1,6 @@
 package com.watchstore.category.service;
 
+import com.watchstore.category.dto.request.CategoryRequest;
 import com.watchstore.category.dto.response.CategoryResponse;
 import com.watchstore.category.entity.Category;
 import com.watchstore.category.entity.CategoryStatus;
@@ -40,6 +41,89 @@ public class CategoryService {
                 .orElseThrow(() ->
                         new RuntimeException("Không tìm thấy category với ID: " + id));
         return toResponse(category);
+    }
+
+    // CREATE
+    @Transactional
+    public CategoryResponse create(CategoryRequest request) {
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new IllegalArgumentException("Tên danh mục không được để trống");
+        }
+        if (request.getSlug() == null || request.getSlug().isBlank()) {
+            throw new IllegalArgumentException("Slug không được để trống");
+        }
+        if (categoryRepository.existsBySlug(request.getSlug())) {
+            throw new IllegalArgumentException("Slug đã tồn tại");
+        }
+        Category parent = null;
+        if (request.getParentId() != null) {
+            parent = categoryRepository.findById(request.getParentId())
+                    .orElseThrow(() -> new IllegalArgumentException("Danh mục cha không tồn tại"));
+        }
+        Category category = Category.builder()
+                .name(request.getName())
+                .slug(request.getSlug())
+                .description(request.getDescription())
+                .status(request.getStatus() != null ? request.getStatus() : CategoryStatus.ACTIVE)
+                .parent(parent)
+                .build();
+        Category saved = categoryRepository.save(category);
+        return toResponse(saved);
+    }
+
+    // UPDATE
+    @Transactional
+    public CategoryResponse update(Long id, CategoryRequest request) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy danh mục ID: " + id));
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new IllegalArgumentException("Tên danh mục không được để trống");
+        }
+
+        if (request.getSlug() == null || request.getSlug().isBlank()) {
+            throw new IllegalArgumentException("Slug không được để trống");
+        }
+
+        if (categoryRepository.existsBySlugAndIdNot(request.getSlug(), id)) {
+            throw new IllegalArgumentException("Slug đã tồn tại");
+        }
+        Category parent = null;
+        if (request.getParentId() != null) {
+            if (request.getParentId().equals(id)) {
+                throw new IllegalArgumentException("Danh mục không thể là cha của chính nó");
+            }
+
+            parent = categoryRepository.findById(request.getParentId())
+                    .orElseThrow(() -> new IllegalArgumentException("Danh mục cha không tồn tại"));
+
+            // Không cho phép chọn danh mục con/cháu làm cha.
+            Category ancestor = parent;
+
+            while (ancestor != null) {
+                if (ancestor.getId().equals(id)) {
+                    throw new IllegalArgumentException("Không thể tạo vòng lặp danh mục cha-con");
+                }
+                ancestor = ancestor.getParent();
+            }
+        }
+        category.setName(request.getName());
+        category.setSlug(request.getSlug());
+        category.setDescription(request.getDescription());
+        category.setParent(parent);
+        if (request.getStatus() != null) {
+            category.setStatus(request.getStatus());
+        }
+        Category updated = categoryRepository.save(category);
+        return toResponse(updated);
+    }
+
+    // DELETE
+    @Transactional
+    public void delete(Long id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy danh mục ID: " + id));
+        category.setStatus(CategoryStatus.INACTIVE);
+        categoryRepository.save(category);
     }
 
      // Mapping Category entity sang CategoryResponse.
