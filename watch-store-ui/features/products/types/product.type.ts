@@ -1,4 +1,4 @@
-export type Gender = 'MALE' | 'FEMALE' | 'UNISEX';
+export type Gender = 'MEN' | 'WOMEN' | 'UNISEX';
 
 export type ProductStatus =
   | 'ACTIVE'
@@ -15,6 +15,8 @@ export type ImageType = 'MAIN' | 'DETAIL';
 export type WarrantyUnit = 'MONTH' | 'YEAR';
 
 export type SpecificationDataType = 'TEXT' | 'NUMBER';
+
+export type BrandStatus = 'ACTIVE' | 'INACTIVE';
 
 export interface Brand {
   id: number;
@@ -33,10 +35,23 @@ export interface ProductCollection {
   image: string | null;
 }
 
+export type MovementType =
+  | 'QUARTZ'
+  | 'SOLAR'
+  | 'AUTOMATIC'
+  | 'MANUAL'
+  | 'KINETIC'
+  | 'SPRING_DRIVE';
+
 export interface Movement {
   id: number;
   name: string;
-  type: string;
+  type: MovementType;
+  manufacturer: string | null;
+  powerReserve: number | null;
+  jewelCount: number | null;
+  frequency: number | null;
+  description: string | null;
 }
 
 export interface Category {
@@ -53,17 +68,11 @@ export interface ProductAttribute {
   name: string;
 }
 
-export interface VariantAttributeValue {
-  attributeId: number;
-  attributeName: string;
-  attributeValueId: number;
-  value: string;
-  colorCode: string | null;
-}
-
 export interface ProductImage {
   id: number;
   url: string;
+  publicId: string | null;
+  productId?: string | null;
   variantId: number | null;
   type: ImageType | null;
   sortOrder: number;
@@ -183,5 +192,5 @@ export const DEFAULT_FILTERS: ProductFilters = {
   keyword: "",
   discount: false,
   inStock: false,
-  sort: "newest",
+  sort: "default",
 };

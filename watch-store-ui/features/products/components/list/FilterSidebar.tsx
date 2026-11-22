@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatVND } from "@/lib/format";
 import { categoryService } from "@/features/products/services/category/category.service";
 import { brandService } from "@/features/products/services/brand/brand.service";
-import { movementCategory } from "@/features/products/services/movement/movement.service";
+import { movementService } from "@/features/products/services/movement/movement.service";
 import type { Category, Brand, Movement } from "@/features/products/types/product.type";
 import type { ProductFilters } from "../../types/product.type";
 import PriceRangeSlider from "./PriceRangeSlider";
@@ -48,7 +48,7 @@ export default function FilterSidebar({ filters: f, update, reset }: Props) {
         const [categoryData, brandData, movementData] = await Promise.all([
           categoryService.getCategories(),
           brandService.getBrands(),
-          movementCategory.getMovements(),
+          movementService.getMovements(),
         ]);
 
         if (!active) return;

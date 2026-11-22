@@ -14,7 +14,7 @@ export const productServerService = {
   // Lấy chi tiết sản phẩm theo ID 
   getById: (id: number) =>
     serverGet<ProductDetail>(
-      `/mgmt/products/${id}`,
+      `/products/${id}`,
     ),
 
 };
@@ -82,4 +82,6 @@ export async function getProducts(params: ProductListParams = {},): Promise<Prod
   return serverGet<ProductListResponse>(
     search ? `/products?${search}` : "/products",
   );
+
+  
 }

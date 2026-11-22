@@ -1,13 +1,21 @@
-import type { Product } from '@/types/watch';
-import { formatVND, mainImage } from '@/lib/format';
+import Link from 'next/link';
 
 const trust = [
-  { t: 'Chất liệu cao cấp', d: 'Thép 316L · Vàng 18K' },
-  { t: 'Độ chính xác cao', d: 'Đạt chứng nhận COSC' },
-  { t: 'Bảo hành dài hạn', d: 'Bảo hành 2 năm' },
+  {
+    title: '100% Chính hãng',
+    description: 'Cam kết sản phẩm chính hãng, nguồn gốc rõ ràng',
+  },
+  {
+    title: 'Miễn phí vận chuyển',
+    description: 'Giao hàng miễn phí trên toàn quốc',
+  },
+  {
+    title: 'Bảo hành uy tín',
+    description: 'Chính sách bảo hành rõ ràng, an tâm sử dụng',
+  },
 ];
 
-export default function Hero({ hero, cheapest }: { hero: Product; cheapest: Product }) {
+export default function Hero() {
   return (
     <section className="bg-gradient-to-b from-[#fbf8f2] to-[#f3eee3]">
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-16 md:grid-cols-2">
@@ -19,39 +27,38 @@ export default function Hero({ hero, cheapest }: { hero: Product; cheapest: Prod
             Đồng hồ cao cấp, <em className="text-[#9a7b3c]">Theo phong cách</em> Cho Riêng Bạn.
           </h1>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-stone-600">
-            Kết hợp thiết kế cổ điển của Thụy Sĩ với phong cách hiện đại.
-            Bạn có thể lựa chọn mẫu đồng hồ phù hợp với sở thích của mình.
+            Khám phá bộ sưu tập đồng hồ với thiết kế tinh tế,
+            kết hợp phong cách cổ điển và hiện đại.
+            Tìm kiếm chiếc đồng hồ phù hợp với cá tính của bạn.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3 text-xs">
-            <a href="#collection" className="rounded bg-[#9a7b3c] px-5 py-3 font-medium text-white">Khám phá sản phẩm</a>
-            {/* <a href="#atelier" className="rounded border border-stone-300 px-5 py-3 font-medium">Khám phá Calibre H-101</a> */}
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link
+              href="/products"
+              className="rounded bg-[#9a7b3c] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#80632c]"
+            >
+              Xem danh sách sản phẩm
+            </Link>
           </div>
-          <p className="mt-6 text-xs text-stone-500">Chỉ từ {formatVND(cheapest.original_price)}</p>
         </div>
 
         <div className="relative">
-          <span className="absolute -top-3 left-4 z-10 rounded bg-white px-3 py-1 text-[10px] font-medium shadow">
-            {hero.movement?.name} · {hero.movement?.jewel_count} chân kính
-          </span>
           <div className="aspect-[4/3] overflow-hidden rounded-xl bg-stone-200 shadow-xl">
-            <img src={mainImage(hero)} alt={hero.name} className="h-full w-full object-cover" />
+            <img src="https://image.donghohaitrieu.com/wp-content/uploads/2026/04/banner-bo-suu-tap-mathey-tissot-monsoon-square.jpg"
+                  alt="Hero Image" className="h-full w-full object-cover" />
           </div>
-          <span className="absolute -bottom-3 right-4 rounded bg-[#0f1f3d] px-3 py-1 text-[10px] text-white shadow">
-            {hero.specification?.case_diameter_mm}mm · {hero.specification?.crystal}
-          </span>
         </div>
       </div>
 
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 border-t border-stone-200 px-6 py-6 sm:grid-cols-3">
         {trust.map((x) => (
           <div
-            key={x.t}
+            key={x.title}
             className="rounded-xl bg-white p-5 shadow-sm"
           >
             <p className="font-semibold uppercase tracking-wider text-[#0f1f3d]">
-              {x.t}
+              {x.title}
             </p>
-            <p className="mt-1 text-stone-500">{x.d}</p>
+            <p className="mt-1 text-stone-500">{x.description}</p>
           </div>
         ))}
       </div>
