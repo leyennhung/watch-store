@@ -28,33 +28,8 @@ public class MovementController {
 
     // DETAIL ID
     @GetMapping("/{id}")
-    public ResponseEntity<MovementResponse> getMovementById(
-            @PathVariable Long id
-    ) {
-        return ResponseEntity.ok(
-                movementService.getMovementById(id)
-        );
+    public ResponseEntity<MovementResponse> getMovementById(@PathVariable Long id) {
+        return ResponseEntity.ok(movementService.getMovementById(id));
     }
 
-    // CREATE
-    @PostMapping
-    public ResponseEntity<MovementResponse> create(@Valid @RequestBody MovementRequest request) {
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(movementService.create(request));
-    }
-
-    // UPDATE
-    @PutMapping("/{id}")
-    public ResponseEntity<MovementResponse> update(@PathVariable Long id, @Valid @RequestBody MovementRequest request) {
-        return ResponseEntity.ok(movementService.update(id, request));
-    }
-
-    //DELETE
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        movementService.delete(id);
-        return ResponseEntity.noContent().build();
-    }
 }

@@ -1,6 +1,5 @@
 import { http } from '@/lib/http/http-client';
-import { Movement } from '../../types/product.type';
-import { AdminMovement, MovementRequest } from '../../types/product-admin.type';
+import { AdminMovement, Movement, MovementRequest } from '../types/movement.type';
 
 export const movementService = {
   getMovements: () =>
@@ -15,13 +14,13 @@ export const movementService = {
 
   // POST /api/v1/movements
   createMovement: (payload: MovementRequest) =>
-    http.post<AdminMovement>('/movements', payload),
+    http.post<AdminMovement>('/mgmt/movements', payload),
 
   // PUT /api/v1/movements/{id}
   updateMovement: (id: number, payload: MovementRequest) =>
-    http.put<AdminMovement>(`/movements/${id}`, payload),
+    http.put<AdminMovement>(`/mgmt/movements/${id}`, payload),
 
   // DELETE /api/v1/movements/{id}
   deleteMovement: (id: number) =>
-    http.delete<void>(`/movements/${id}`),
+    http.delete<void>(`/mgmt/movements/${id}`),
 };
