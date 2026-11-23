@@ -9,10 +9,13 @@ import com.watchstore.collection.entity.Collection;
 import com.watchstore.collection.entity.CollectionStatus;
 import com.watchstore.collection.repository.CollectionRepository;
 
+import com.watchstore.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -23,6 +26,7 @@ public class CollectionService {
 
     private final CollectionRepository collectionRepository;
     private final BrandRepository brandRepository;
+    private final ProductRepository productRepository;
 
     // 1. Danh sách collection ACTIVE - Customer
     public List<CollectionResponse> getActiveCollections() {
@@ -49,7 +53,7 @@ public class CollectionService {
         return toResponse(collection);
     }
 
-    // 4. Thêm collection
+    // 4. Create collection
     @Transactional
     public CollectionResponse create(CollectionRequest request) {
         // Kiểm tra slug
@@ -65,6 +69,7 @@ public class CollectionService {
                 .slug(request.getSlug())
                 .description(request.getDescription())
                 .image(request.getImage())
+                .publicId(request.getPublicId())
                 .status(
                         request.getStatus() != null
                                 ? request.getStatus()
@@ -96,6 +101,7 @@ public class CollectionService {
         collection.setSlug(request.getSlug());
         collection.setDescription(request.getDescription());
         collection.setImage(request.getImage());
+        collection.setPublicId(request.getPublicId());
         if (request.getStatus() != null) {
             collection.setStatus(request.getStatus());
         }
@@ -107,10 +113,21 @@ public class CollectionService {
     @Transactional
     public void delete(Long id) {
         Collection collection = collectionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bộ sưu tập ID: " + id));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Không tìm thấy bộ sưu tập ID: " + id
+                ));
 
-        collection.setStatus(CollectionStatus.INACTIVE);
-        collectionRepository.save(collection);
+        // Không cho xóa nếu bộ sưu tập đang có sản phẩm
+        if (productRepository.existsByCollection_Id(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể xóa bộ sưu tập vì đang có sản phẩm sử dụng."
+            );
+        }
+
+        // Xóa vĩnh viễn
+        collectionRepository.delete(collection);
     }
 
     // Mapping Entity -> Response
@@ -123,6 +140,7 @@ public class CollectionService {
                 .slug(collection.getSlug())
                 .description(collection.getDescription())
                 .image(collection.getImage())
+                .publicId(collection.getPublicId())
                 .status(
                         collection.getStatus() != null
                                 ? collection.getStatus().name()

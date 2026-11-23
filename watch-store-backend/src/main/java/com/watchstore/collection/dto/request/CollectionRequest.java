@@ -25,5 +25,8 @@ public class CollectionRequest {
     @Size(max = 500, message = "Đường dẫn ảnh tối đa 500 ký tự")
     private String image;
 
+    @Size(max = 255)
+    private String publicId;
+
     private CollectionStatus status;
 }

@@ -40,6 +40,9 @@ public class Collection {
     @Column(length = 500)
     private String image;
 
+    @Column(name = "public_id", length = 255)
+    private String publicId;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 20)

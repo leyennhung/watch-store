@@ -1,5 +1,6 @@
 package com.watchstore.collection.dto.response;
 
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,6 +20,7 @@ public class CollectionResponse {
     private String slug;
     private String description;
     private String image;
+    private String publicId;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -1,6 +1,5 @@
 import { http } from "@/lib/http/http-client";
-import { Collection } from "@/types/watch";
-import { AdminCollection, AdminCollectionRequest } from "../../types/product-admin.type";
+import { AdminCollection, AdminCollectionRequest, AdminMediaUploadResponse, Collection } from "../types/collection.type";
 
 export const collectionService = {
   getCollections: () =>
@@ -23,4 +22,12 @@ export const collectionService = {
   // DELETE /api/v1/collections/{id}
   deleteCollection: (id: number) =>
     http.delete<void>(`/collections/${id}`),
+
+  // UPLOAD CLOUDINARY
+    uploadImage: ( file: File): Promise<AdminMediaUploadResponse> => {
+      const formData = new FormData();
+      formData.append("file", file);
+      return http.post<AdminMediaUploadResponse>(
+        `/collections/upload`, formData);
+    },
 };

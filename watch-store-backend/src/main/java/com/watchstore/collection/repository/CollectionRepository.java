@@ -33,4 +33,7 @@ public interface CollectionRepository extends JpaRepository<Collection, Long> {
 
     // Kiểm tra slug khi sửa
     boolean existsBySlugAndIdNot(String slug, Long id);
+
+    // Kiêm tra có brand nào liên quan đến collection
+    boolean existsByBrandId(Long brandId);
 }
