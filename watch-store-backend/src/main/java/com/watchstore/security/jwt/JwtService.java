@@ -5,6 +5,7 @@ import com.watchstore.common.exception.ErrorCode;
 import com.watchstore.role.entity.Permission;
 import com.watchstore.role.entity.Role;
 import com.watchstore.user.entity.User;
+import com.watchstore.user.entity.UserStatus;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
@@ -124,6 +125,7 @@ public class JwtService {
 //                    && (tokenAuthVersion != null && tokenAuthVersion.equals(user.getAuthVersion()));
             return "ACCESS".equals(type)
                     && user.getEmail().equals(username)
+                    && user.getStatus() == UserStatus.ACTIVE
                     && tokenAuthVersion != null
                     && tokenAuthVersion.equals(user.getAuthVersion())
                     && claims.getExpiration().after(new Date());

@@ -14,6 +14,7 @@ import com.watchstore.role.entity.Permission;
 import com.watchstore.role.entity.Role;
 import com.watchstore.security.jwt.JwtService;
 import com.watchstore.user.entity.User;
+import com.watchstore.user.entity.UserStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -65,6 +66,13 @@ public class RefreshTokenRotationService {
 
         User user = currentToken.getUser();
         LocalDateTime now = LocalDateTime.now();
+
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AppException(
+                    ErrorCode.ACCOUNT_NOT_ACTIVE,
+                    "Tài khoản không còn được phép đăng nhập"
+            );
+        }
 
         // 2. Phát hiện Replay Attack
         if (currentToken.getStatus() == RefreshTokenStatus.USED

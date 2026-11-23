@@ -1,5 +1,7 @@
 package com.watchstore.auth.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.watchstore.auth.entity.RefreshToken;
 import com.watchstore.auth.entity.RefreshTokenStatus;
 import com.watchstore.auth.entity.SessionStatus;
@@ -9,6 +11,7 @@ import com.watchstore.auth.repository.SecurityEventRepository;
 import com.watchstore.auth.repository.UserSessionRepository;
 import com.watchstore.security.entity.SecurityEvent;
 import com.watchstore.user.entity.User;
+import com.watchstore.user.entity.UserStatus;
 import com.watchstore.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
@@ -19,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -29,6 +33,7 @@ public class SecurityAuditService {
     private final SecurityEventRepository securityEventRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserSessionRepository userSessionRepository;
+    private final ObjectMapper objectMapper;
 
     // REQUIRES_NEW giúp commit độc lập lượt đếm và Lockout kể cả khi throw Exception
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -112,18 +117,26 @@ public class SecurityAuditService {
     }
 
     private void logEventInternal(User user, String eventType, String status, String details) {
+        String metadata;
+        try {
+            metadata = objectMapper.writeValueAsString(Map.of("status", status, "details", details));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Không thể tạo metadata SecurityEvent", e);
+        }
+
         SecurityEvent event = SecurityEvent.builder()
                 .user(user)
                 .eventType(eventType)
-                .metadata("{\"status\":\"" + status + "\", \"details\":\"" + details + "\"}")
+                .metadata(metadata)
                 .createdAt(LocalDateTime.now())
                 .build();
+
         securityEventRepository.save(event);
     }
 
     // Thu hồi toàn bộ session và refresh token của một user
     @Transactional(propagation = Propagation.MANDATORY)
-    public void revokeAllSessions(User user) {
+    public void revokeAllSessions(User user, String reason) {
         LocalDateTime now = LocalDateTime.now();
         // 1. Tăng authVersion để vô hiệu hóa Access Token cũ
         user.setAuthVersion(user.getAuthVersion() + 1L);
@@ -156,8 +169,14 @@ public class SecurityAuditService {
                 user,
                 "SESSIONS_REVOKED",
                 "SUCCESS",
-                "Thu hồi toàn bộ session do thay đổi role hoặc permission"
+                reason
         );
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void revokeAllSessions(User user) {
+        revokeAllSessions(user,
+                "Thu hồi toàn bộ session do thay đổi thông tin bảo mật");
     }
 
 
@@ -168,6 +187,33 @@ public class SecurityAuditService {
         for (User user : users) {
             revokeAllSessions(user);
         }
+    }
+
+    // Ghi log
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordAdminStatusChange(
+            User targetUser,
+            User admin,
+            UserStatus oldStatus,
+            UserStatus newStatus,
+            String reason
+    ) {
+        String eventType = newStatus == UserStatus.LOCKED
+                ? "ADMIN_ACCOUNT_LOCKED"
+                : "ADMIN_ACCOUNT_UNLOCKED";
+
+        String details =
+                "Admin ID: " + admin.getId()
+                        + "; Trạng thái cũ: " + oldStatus
+                        + "; Trạng thái mới: " + newStatus
+                        + "; Lý do: " + reason;
+
+        logEventInternal(
+                targetUser,
+                eventType,
+                "SUCCESS",
+                details
+        );
     }
 
 }

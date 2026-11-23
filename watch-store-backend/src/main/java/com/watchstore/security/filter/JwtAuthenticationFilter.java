@@ -4,6 +4,7 @@ import com.watchstore.auth.entity.SessionStatus;
 import com.watchstore.security.jwt.JwtService;
 import com.watchstore.security.service.AuthCacheService;
 import com.watchstore.user.entity.User;
+import com.watchstore.user.entity.UserStatus;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -89,7 +90,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 User user = authCacheService.getUser(userEmail);
 
                 // isTokenValid kiểm tra cả Expiration lẫn auth_version
-                if (user != null && jwtService.isTokenValid(jwt, user)) {
+                if (user != null && user.getStatus() == UserStatus.ACTIVE && jwtService.isTokenValid(jwt, user)) {
                     // Lấy danh sách Roles và permission/Authorities của User từ JWT Claims
                     Set<SimpleGrantedAuthority> authorities = new HashSet<>();
 
