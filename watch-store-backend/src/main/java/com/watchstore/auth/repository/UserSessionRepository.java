@@ -22,4 +22,7 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
     Optional<UserSession> findByIdWithLock(
             @Param("sessionId") UUID sessionId
     );
+
+    // 10 phiên đăng nhập gần nhất
+    List<UserSession> findTop10ByUser_IdOrderByCreatedAtDesc(UUID userId);
 }
