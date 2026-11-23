@@ -6,9 +6,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { adminProductService } from '@/features/products/services/products/admin-product.service';
 import { attributeService } from '@/features/products/services/attributes/attribute.service';
 import { brandService } from '@/features/products/services/brand/brand.service';
-import { categoryService } from '@/features/products/services/category/category.service';
-import { collectionService } from '@/features/products/services/collection/collection.service';
-import { movementService } from '@/features/products/services/movement/movement.service';
+import { categoryService } from '@/features/categories/services/category.service';
+import { collectionService } from '@/features/collection/services/collection.service';
+import { movementService } from '@/features/movement/services/movement.service';
 import type { Brand } from '@/features/products/types/product.type';
 import type {
   AdminAttribute, AdminCategory, AdminCollection, AdminMovement,

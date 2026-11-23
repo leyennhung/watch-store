@@ -35,6 +35,9 @@ const ROUTE_PERMISSIONS: Record<string, string[]> = {
   '/admin/categories/create': ['PRODUCT_MANAGE'],
   '/admin/inventory': ['INVENTORY_READ', 'INVENTORY_MANAGE'],
   '/admin/orders': ['ORDER_READ', 'ORDER_MANAGE'],
+  '/admin/collections': ['PRODUCT_READ', 'PRODUCT_MANAGE'],
+  '/admin/brands': ['PRODUCT_READ', 'PRODUCT_MANAGE'],
+  '/admin/movements': ['PRODUCT_READ', 'PRODUCT_MANAGE'],
 };
 
 export function middleware(request: NextRequest) {

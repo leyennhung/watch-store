@@ -5,9 +5,13 @@ import com.watchstore.brand.dto.response.BrandResponse;
 import com.watchstore.brand.entity.Brand;
 import com.watchstore.brand.entity.BrandStatus;
 import com.watchstore.brand.repository.BrandRepository;
+import com.watchstore.collection.repository.CollectionRepository;
+import com.watchstore.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -17,6 +21,8 @@ import java.util.List;
 public class BrandService {
 
     private final BrandRepository brandRepository;
+    private final ProductRepository productRepository;
+    private final CollectionRepository collectionRepository;
 
      // Lấy toàn bộ danh sách Thương hiệu đang hoạt động
     public List<BrandResponse> getAllActiveBrands() {
@@ -52,6 +58,7 @@ public class BrandService {
                 .slug(request.getSlug())
                 .country(request.getCountry())
                 .logo(request.getLogo())
+                .publicId(request.getPublicId())
                 .description(request.getDescription())
                 .status(request.getStatus() != null
                                 ? request.getStatus()
@@ -76,6 +83,7 @@ public class BrandService {
         brand.setSlug(request.getSlug());
         brand.setCountry(request.getCountry());
         brand.setLogo(request.getLogo());
+        brand.setPublicId(request.getPublicId());
         brand.setDescription(request.getDescription());
 
         // Chỉ cập nhật status nếu request có truyền
@@ -90,9 +98,27 @@ public class BrandService {
     @Transactional
     public void delete(Long id) {
         Brand brand = brandRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thương hiệu ID: " + id));
-        brand.setStatus(BrandStatus.INACTIVE);
-        brandRepository.save(brand);
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Không tìm thấy thương hiệu ID: " + id
+                ));
+
+        if (productRepository.existsByBrandId(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể xóa thương hiệu vì đang có sản phẩm liên kết."
+            );
+        }
+
+        if (collectionRepository.existsByBrandId(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể xóa thương hiệu vì đang có bộ sưu tập liên kết."
+            );
+        }
+
+        brandRepository.delete(brand);
+        brandRepository.flush();
     }
 
     private BrandResponse mapToBrandResponse(Brand brand) {
@@ -101,6 +127,7 @@ public class BrandService {
                 .name(brand.getName())
                 .slug(brand.getSlug())
                 .logo(brand.getLogo())
+                .publicId(brand.getPublicId())
                 .country(brand.getCountry())
                 .description(brand.getDescription())
                .status(brand.getStatus() != null

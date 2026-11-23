@@ -14,6 +14,7 @@ public class BrandResponse {
     private String name;
     private String slug;
     private String logo;
+    private String publicId;
     private String country;
     private String description;
     private String status;

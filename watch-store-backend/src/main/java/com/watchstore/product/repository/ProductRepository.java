@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -50,4 +51,19 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     GROUP BY p.status
     """)
     List<Object[]> countProductsByStatus();
+
+    // Product vpwos category
+    @Query("""
+    SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END
+    FROM Product p
+    JOIN p.categories c
+    WHERE c.id = :categoryId
+    """)
+    boolean existsByCategoryId(@Param("categoryId") Long categoryId);
+
+    // Kiểm tra có sản phẩm nào liên quan đến collection
+    boolean existsByCollection_Id(Long collectionId);
+
+    // Kiểm tra có sản phẩm liên quan đến brand
+    boolean existsByBrandId(Long brandId);
 }

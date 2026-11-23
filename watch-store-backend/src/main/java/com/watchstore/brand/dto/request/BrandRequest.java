@@ -20,6 +20,8 @@ public class BrandRequest {
 
     private String logo;
 
+    private String publicId;
+
     private String description;
 
     private BrandStatus status;

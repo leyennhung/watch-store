@@ -34,6 +34,9 @@ public class Brand {
 
     private String logo;
 
+    @Column(name = "public_id", length = 255)
+    private String publicId;
+
     @Column(columnDefinition = "TEXT")
     private String description;
 
