@@ -1,6 +1,6 @@
 import { http } from '@/lib/http/http-client';
-import { Category } from '../../types/product.type';
-import { AdminCategory, AdminCategoryRequest } from '../../types/product-admin.type';
+import { Category } from '../../products/types/product.type';
+import { AdminCategory, AdminCategoryRequest } from '../types/category.type';
 
 export const categoryService = {
   // List (customer)

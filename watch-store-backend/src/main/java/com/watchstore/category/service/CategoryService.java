@@ -5,9 +5,13 @@ import com.watchstore.category.dto.response.CategoryResponse;
 import com.watchstore.category.entity.Category;
 import com.watchstore.category.entity.CategoryStatus;
 import com.watchstore.category.repository.CategoryRepository;
+import com.watchstore.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.util.List;
 
 @Service
@@ -16,6 +20,7 @@ import java.util.List;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
 
      //Danh sách category đang ACTIVE.
     public List<CategoryResponse> getCategories() {
@@ -121,9 +126,26 @@ public class CategoryService {
     @Transactional
     public void delete(Long id) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy danh mục ID: " + id));
-        category.setStatus(CategoryStatus.INACTIVE);
-        categoryRepository.save(category);
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Không tìm thấy danh mục ID: " + id
+                ));
+
+        if (categoryRepository.existsByParent_Id(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể xóa danh mục vì đang có danh mục con"
+            );
+        }
+
+        if (productRepository.existsByCategoryId(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể xóa danh mục vì đang có sản phẩm sử dụng"
+            );
+        }
+
+        categoryRepository.delete(category);
     }
 
      // Mapping Category entity sang CategoryResponse.

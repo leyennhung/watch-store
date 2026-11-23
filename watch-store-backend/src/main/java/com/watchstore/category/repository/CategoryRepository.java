@@ -9,10 +9,10 @@ import java.util.Optional;
 
 @Repository
 public interface CategoryRepository extends JpaRepository<Category, Long> {
-    List<Category> findByStatus(String status);
     List<Category> findByParentIsNullAndStatus(CategoryStatus status);
     Optional<Category> findBySlug(String slug);
     List<Category> findByStatus(CategoryStatus status);
     boolean existsBySlug(String slug);
     boolean existsBySlugAndIdNot(String slug, Long id);
+    boolean existsByParent_Id(Long parentId);
 }
