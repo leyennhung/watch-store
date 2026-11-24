@@ -8,6 +8,8 @@ public enum ErrorCode {
 
     // Common Lỗi Dữ Liệu
     INVALID_INPUT("COMMON_400", "Dữ liệu đầu vào không hợp lệ", HttpStatus.BAD_REQUEST),
+    RESOURCE_NOT_FOUND("COMMON_404", "Không tìm thấy dữ liệu yêu cầu", HttpStatus.NOT_FOUND),
+    RESOURCE_CONFLICT("COMMON_409", "Xung đột dữ liệu hoặc thao tác đồng thời", HttpStatus.CONFLICT),
     INTERNAL_SERVER_ERROR("COMMON_500", "Lỗi hệ thống nội bộ", HttpStatus.INTERNAL_SERVER_ERROR),
     TOO_MANY_REQUESTS("COMMON_429", "Thao tác quá nhanh, vui lòng thử lại sau", HttpStatus.TOO_MANY_REQUESTS),
 

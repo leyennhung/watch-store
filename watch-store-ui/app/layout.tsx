@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import StoreProvider from '@/components/StoreProvider';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import CustomerChatWidget from '@/features/chat/components/CustomerChatWidget';
 import './globals.css';
 
 const display = Playfair_Display({ subsets: ['latin', 'vietnamese'], variable: '--font-playfair' });
@@ -16,6 +17,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
   // Danh sách các trang KHÔNG muốn hiện Header/Footer chung (Ví dụ: login, register)
   const isAuthPage = pathname === '/login' || pathname === '/register';
+  const isAdminPage = pathname.startsWith('/admin');
+  const showCustomerChat = !isAuthPage && !isAdminPage;
 
   return (
     <html lang="vi" className={`${display.variable} ${sans.variable}`}>
@@ -28,6 +31,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
           {/* Chỉ hiển thị Footer nếu không phải trang Auth */}
           {!isAuthPage && <Footer />}
+
+          {/* Widget chat hỗ trợ trực tuyến cho khách hàng */}
+          {showCustomerChat && <CustomerChatWidget />}
         </StoreProvider>
       </body>
     </html>

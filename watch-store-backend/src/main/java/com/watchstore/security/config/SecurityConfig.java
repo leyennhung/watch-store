@@ -48,6 +48,15 @@ public class SecurityConfig {
                 // 3. Phân quyền Request
                 .authorizeHttpRequests(auth -> auth
                         // Cho phép TẤT CẢ các request Preflight (OPTIONS) đi qua mà không cần xác thực
+                        .requestMatchers(
+                                "/api/v1/ws/**",
+                                "/api/v1/ws-raw/**",
+                                "/ws/**",
+                                "/ws-raw/**"
+                        ).permitAll()
+                        .requestMatchers("/api/v1/chat/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/chat/staff/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_STAFF", "CUSTOMER_SUPPORT")
+                        .requestMatchers("/api/v1/chat/**").authenticated()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Công khai các endpoint Auth
