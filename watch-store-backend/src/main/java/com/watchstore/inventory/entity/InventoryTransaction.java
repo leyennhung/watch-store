@@ -38,6 +38,10 @@ public class InventoryTransaction {
     @Column(name = "created_by")
     private Long createdBy;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "receipt_id")
+    private StockReceipt receipt;
+
     @Column(name = "created_at",
             nullable = false,
             updatable = false)

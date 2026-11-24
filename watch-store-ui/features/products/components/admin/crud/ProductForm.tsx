@@ -5,13 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { adminProductService } from '@/features/products/services/products/admin-product.service';
 import { attributeService } from '@/features/products/services/attributes/attribute.service';
-import { brandService } from '@/features/products/services/brand/brand.service';
 import { categoryService } from '@/features/categories/services/category.service';
 import { collectionService } from '@/features/collection/services/collection.service';
 import { movementService } from '@/features/movement/services/movement.service';
-import type { Brand } from '@/features/products/types/product.type';
 import type {
-  AdminAttribute, AdminCategory, AdminCollection, AdminMovement,
+  AdminAttribute,
   AdminProductCreateRequest, AdminProductDetail, AdminProductUpdateRequest,
   AdminProductImageUpdateRequest, AdminProductVariantUpdateRequest,
   AdminProductVariantRequest, ProductFormValues,
@@ -22,6 +20,11 @@ import AttributesVariantsSection from './AttributesVariantsSection';
 import ProductImagesSection from './ProductImagesSection';
 import ProductSidebar from './ProductSidebar';
 import { getSelectedValues, mapProductDetailToForm } from '@/features/products/utils/product-form.mapper';
+import { brandService } from '@/features/brand/services/brand.service';
+import { Brand } from '@/features/brand/types/brand.type';
+import { AdminMovement } from '@/features/movement/types/movement.type';
+import { AdminCategory } from '@/features/categories/types/category.type';
+import { AdminCollection } from '@/features/collection/types/collection.type';
 
 const slugify = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const combinationKey = (attrs: AdminProductVariantRequest['attributes']) => [...attrs].sort((a, b) => a.attributeId - b.attributeId).map(a => `${a.attributeId}:${a.attributeValueId}`).join('|');

@@ -1,5 +1,6 @@
 package com.watchstore.inventory.service;
 
+import com.watchstore.category.dto.response.CategoryResponse;
 import com.watchstore.inventory.dto.request.StockReceiptRequest;
 import com.watchstore.inventory.dto.request.StockReceiptVariantRequest;
 import com.watchstore.inventory.dto.response.InventoryProductDetailResponse;
@@ -8,6 +9,7 @@ import com.watchstore.inventory.dto.response.InventoryVariantResponse;
 import com.watchstore.inventory.entity.InventoryTransaction;
 import com.watchstore.inventory.entity.InventoryTransactionType;
 import com.watchstore.inventory.repository.InventoryProductProjection;
+import com.watchstore.inventory.repository.InventoryQueryRepository;
 import com.watchstore.inventory.repository.InventoryTransactionRepository;
 import com.watchstore.product.dto.response.PageResponse;
 import com.watchstore.product.dto.response.VariantAttributeResponse;
@@ -27,9 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +39,7 @@ public class InventoryService {
         private final SerialNumberRepository serialNumberRepository;
         private final InventoryTransactionRepository inventoryTransactionRepository;
         private final ProductRepository productRepository;
+        private final InventoryQueryRepository inventoryQueryRepository;
 
         @Transactional
         public void receiveStock(StockReceiptRequest request) {
@@ -108,38 +109,81 @@ public class InventoryService {
         }
 
         // Danh sách sản phẩm trong kho
-        public PageResponse<InventoryProductResponse> getInventoryProducts(Pageable pageable) {
-            Page<InventoryProductProjection> page =
-                    productVariantRepository.findInventoryProducts(ImageType.MAIN, pageable);
 
-            List<InventoryProductResponse> content = page.getContent()
-                    .stream()
-                    .map(item -> InventoryProductResponse.builder()
-                            .id(item.getId())
-                            .name(item.getName())
-                            .slug(item.getSlug())
-                            .brandName(item.getBrandName())
-                            .brandSlug(item.getBrandSlug())
-                            .categoryName(item.getCategoryName())
-                            .categorySlug(item.getCategorySlug())
-                            .imageUrl(item.getImageUrl())
-                            .minOriginalPrice(item.getMinOriginalPrice())
-                            .minSalePrice(item.getMinSalePrice())
-                            .status(item.getStatus())
-                            .totalVariants(item.getTotalVariants())
-                            .totalStock(item.getTotalStock())
-                            .totalReserved(item.getTotalReserved())
-                            .totalAvailable(item.getTotalAvailable())
-                            .build())
-                    .toList();
+    @Transactional(readOnly = true)
+    public PageResponse<InventoryProductResponse> getInventoryProducts(
+            Pageable pageable
+    ) {
+        Page<InventoryProductProjection> page =
+                productVariantRepository.findInventoryProducts(
+                        ImageType.MAIN,
+                        pageable
+                );
 
-            return PageResponse.<InventoryProductResponse>builder()
-                    .data(content)
-                    .page(page.getNumber())
-                    .size(page.getSize())
-                    .totalElements(page.getTotalElements())
-                    .build();
+        // Lấy ID các sản phẩm trong trang hiện tại
+        List<Long> productIds = page.getContent()
+                .stream()
+                .map(InventoryProductProjection::getId)
+                .toList();
+
+        // Lấy danh sách category theo productId
+        Map<Long, List<CategoryResponse>> categoriesByProduct =
+                new HashMap<>();
+
+        if (!productIds.isEmpty()) {
+            List<Product> products =
+                    inventoryQueryRepository.findProductsWithCategories(
+                            productIds
+                    );
+
+            for (Product product : products) {
+                List<CategoryResponse> categories = product.getCategories()
+                        .stream()
+                        .map(category -> CategoryResponse.builder()
+                                .id(category.getId())
+                                .name(category.getName())
+                                .slug(category.getSlug())
+                                .build())
+                        .toList();
+
+                categoriesByProduct.put(product.getId(), categories);
+            }
         }
+
+        // Mapping response
+        List<InventoryProductResponse> content = page.getContent()
+                .stream()
+                .map(item -> InventoryProductResponse.builder()
+                        .id(item.getId())
+                        .name(item.getName())
+                        .slug(item.getSlug())
+                        .brandName(item.getBrandName())
+                        .brandSlug(item.getBrandSlug())
+                        .categories(
+                                categoriesByProduct.getOrDefault(
+                                        item.getId(),
+                                        List.of()
+                                )
+                        )
+                        .imageUrl(item.getImageUrl())
+                        .minOriginalPrice(item.getMinOriginalPrice())
+                        .minSalePrice(item.getMinSalePrice())
+                        .status(item.getStatus())
+                        .totalVariants(item.getTotalVariants())
+                        .totalStock(item.getTotalStock())
+                        .totalReserved(item.getTotalReserved())
+                        .totalAvailable(item.getTotalAvailable())
+                        .build())
+                .toList();
+
+        return PageResponse.<InventoryProductResponse>builder()
+                .data(content)
+                .page(page.getNumber())
+                .size(page.getSize())
+                .totalElements(page.getTotalElements())
+                .build();
+    }
+
 
     @Transactional(readOnly = true)
     public InventoryProductDetailResponse getProductInventory(Long productId) {
@@ -173,7 +217,7 @@ public class InventoryService {
                             .stockQuantity(stock)
                             .reservedQuantity(reserved)
                             .availableQuantity(stock - reserved)
-                            .status(variant.getStatus())
+                            .status(variant.getStatus() == null ? null : variant.getStatus().name())
                             .attributes(mapVariantAttributes(variant))
                             .build();
                 })

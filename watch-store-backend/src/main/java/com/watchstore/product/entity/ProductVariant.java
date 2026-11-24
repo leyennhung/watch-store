@@ -52,6 +52,25 @@ public class ProductVariant {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     private ProductStatus status;
 
+    @Column(name = "min_stock", nullable = false)
+    @Builder.Default
+    private Integer minStock = 5;
+
+    @Column(name = "location", length = 100)
+    private String location;
+
+    @Column(
+            name = "average_cost",
+            nullable = false,
+            precision = 15,
+            scale = 2
+    )
+    @Builder.Default
+    private BigDecimal averageCost = BigDecimal.ZERO;
+
+    @Version
+    private Long version;
+
     @OneToMany(mappedBy = "variant", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private Set<VariantAttributeValue> attributeAssignments = new HashSet<>();
@@ -77,6 +96,8 @@ public class ProductVariant {
         if (stockQuantity == null) stockQuantity = 0;
         if (reservedQuantity == null) reservedQuantity = 0;
         if (status == null) status = ProductStatus.ACTIVE;
+        if (minStock == null) minStock = 5;
+        if (averageCost == null) averageCost = BigDecimal.ZERO;
     }
 
     @PreUpdate

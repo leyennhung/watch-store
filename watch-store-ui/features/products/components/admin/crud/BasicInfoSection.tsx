@@ -1,5 +1,9 @@
-import type { Brand, Gender } from '@/features/products/types/product.type';
-import type { AdminCategory, AdminCollection, AdminMovement, ProductFormValues } from '@/features/products/types/product-admin.type';
+import type { Gender } from '@/features/products/types/product.type';
+import type { ProductFormValues } from '@/features/products/types/product-admin.type';
+import { Brand } from '@/features/brand/types/brand.type';
+import { AdminMovement } from '@/features/movement/types/movement.type';
+import { AdminCategory } from '@/features/categories/types/category.type';
+import { AdminCollection } from '@/features/collection/types/collection.type';
 
 const input = 'w-full rounded-lg border border-stone-200 bg-[#f6f2e9] px-3 py-2.5 text-sm text-[#0f1f3d] outline-none focus:border-[#9a7b3c] disabled:opacity-60';
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) =>

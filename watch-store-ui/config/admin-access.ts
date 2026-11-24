@@ -33,14 +33,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       {
         href: '/admin/dashboard',
         label: 'Tổng quan',
-        permissions: [
-          'DASHBOARD_READ',
-        ],
+        permissions: ['DASHBOARD_READ'],
       },
     ],
   },
   {
-    group: 'Sản phẩm & tồn kho',
+    group: 'Sản phẩm & danh mục',
     items: [
       {
         href: '/admin/products',
@@ -48,59 +46,34 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         permissions: ['PRODUCT_READ'],
       },
       {
-        href: '/admin/inventory',
-        label: 'Quản lý kho',
-        permissions: ['INVENTORY_READ'],
-      },
-      {
         href: '/admin/categories',
         label: 'Quản lý danh mục',
         permissions: ['PRODUCT_READ'],
       },
-    ],
-  },
-  {
-    group: 'Nghiệp vụ & khách hàng',
-    items: [
       {
-        href: '/admin/orders',
-        label: 'Quản lý đơn hàng',
-        permissions: ['ORDER_READ', 'ORDER_MANAGE'],
+        href: '/admin/brands',
+        label: 'Thương hiệu',
+        permissions: ['PRODUCT_READ', 'PRODUCT_MANAGE'],
       },
       {
-        href: '/admin/customers',
-        label: 'Khách hàng',
-        permissions: [
-          'CUSTOMER_READ',
-          'CUSTOMER_MANAGE',
-        ],
+        href: '/admin/collections',
+        label: 'Bộ sưu tập',
+        permissions: ['PRODUCT_READ', 'PRODUCT_MANAGE'],
       },
       {
-        href: '/admin/consultants',
-        label: 'Trò chuyện',
-        // permissions: ['CUSTOMER_SUPPORT'],
-      },
-      {
-        href: '/admin/reports',
-        label: 'Báo cáo doanh thu',
-        permissions: [
-          'REPORT_READ',
-        ],
+        href: '/admin/movements',
+        label: 'Bộ máy đồng hồ',
+        permissions: ['PRODUCT_READ', 'PRODUCT_MANAGE'],
       },
     ],
   },
   {
-    group: 'Quản trị',
+    group: 'Kho & cung ứng',
     items: [
       {
-        href: '/admin/banner',
-        label: 'Quản lý banner',
-        adminOnly: true,
-      },
-      {
-        href: '/admin/staff',
-        label: 'Quản lý nhân viên',
-        adminOnly: true,
+        href: '/admin/inventory',
+        label: 'Quản lý kho',
+        permissions: ['INVENTORY_READ'],
       },
       {
         href: '/admin/provider',
@@ -110,15 +83,62 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ],
   },
   {
-    group: 'Marketing',
+    group: 'Bán hàng',
     items: [
       {
-        href: '/admin/promotions',
-        label: 'Quản lý khuyến mãi',
-        permissions: [
-          'PROMOTION_READ',
-          'PROMOTION_MANAGE',
-        ],
+        href: '/admin/orders',
+        label: 'Quản lý đơn hàng',
+        permissions: ['ORDER_READ', 'ORDER_MANAGE'],
+      },
+    ],
+  },
+  {
+    group: 'Khách hàng & hỗ trợ',
+    items: [
+      {
+        href: '/admin/customers',
+        label: 'Khách hàng',
+        permissions: ['CUSTOMER_READ', 'CUSTOMER_MANAGE'],
+      },
+      {
+        href: '/admin/consultants',
+        label: 'Trò chuyện',
+        // permissions: ['CUSTOMER_SUPPORT'],
+      },
+    ],
+  },
+  // {
+  //   group: 'Marketing & nội dung',
+  //   items: [
+  //     {
+  //       href: '/admin/promotions',
+  //       label: 'Quản lý khuyến mãi',
+  //       permissions: ['PROMOTION_READ', 'PROMOTION_MANAGE'],
+  //     },
+  //     {
+  //       href: '/admin/banner',
+  //       label: 'Quản lý banner',
+  //       adminOnly: true,
+  //     },
+  //   ],
+  // },
+  {
+    group: 'Báo cáo & thống kê',
+    items: [
+      {
+        href: '/admin/reports',
+        label: 'Báo cáo doanh thu',
+        permissions: ['REPORT_READ'],
+      },
+    ],
+  },
+  {
+    group: 'Quản trị hệ thống',
+    items: [
+      {
+        href: '/admin/staff',
+        label: 'Quản lý nhân viên',
+        adminOnly: true,
       },
     ],
   },

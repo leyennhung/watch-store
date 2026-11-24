@@ -1,6 +1,6 @@
 
 import type {
-    BrandStatus,
+  BrandStatus,
   Gender,
   ImageType,
   MovementType,

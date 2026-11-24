@@ -1,15 +1,12 @@
 'use client';
-
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeftRight, Lock, LockOpen } from 'lucide-react';
-
 import { adminUserService } from '@/features/user/services/admin-user.service';
 import type { AdminCustomerDetail, UserRole, UserStatus } from '@/features/user/types/admin-user.type';
 import type { CustomerNote, CustomerStats } from '@/lib/admin-customers';
 import type { Order } from '@/lib/admin-orders';
-
 import StatCard from '@/components/admin/StatCard';
 import RoleChangeDialog from './RoleChangeDialog';
 import CustomerProfileCard from './CustomerProfileCard';
@@ -38,7 +35,7 @@ const EMPTY_STATS: CustomerStats = {
   orders: 0,
   spent: 0,
   aov: 0,
-  last: null,
+  last: undefined,
   closed: 0,
 };
 
@@ -55,7 +52,6 @@ const initials = (name: string | null) =>
 
 export default function CustomerDetailView({ customerId }: Props) {
   const router = useRouter();
-
   const [customer, setCustomer] = useState<AdminCustomerDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -63,7 +59,6 @@ export default function CustomerDetailView({ customerId }: Props) {
   const [roleOpen, setRoleOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState<AdminCustomerDetail | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-
   // Chưa kết nối API đơn hàng và ghi chú
   const [orders] = useState<Order[]>([]);
   const [notes] = useState<CustomerNote[]>([]);

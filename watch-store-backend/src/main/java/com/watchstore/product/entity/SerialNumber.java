@@ -1,5 +1,6 @@
 package com.watchstore.product.entity;
 
+import com.watchstore.inventory.entity.StockReceiptLine;
 import com.watchstore.product.enums.SerialNumberStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -49,6 +50,10 @@ public class SerialNumber {
 
     @Column(name = "warranty_end_date")
     private LocalDate warrantyEndDate;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "receipt_line_id")
+    private StockReceiptLine receiptLine;
 
     @Column(name = "created_at",
             nullable = false,
