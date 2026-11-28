@@ -9,8 +9,8 @@ export default function Reviews() {
   return (
     <section className="border-y border-stone-200 bg-white py-16">
       <div className="mx-auto max-w-6xl px-6">
-        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">Tiếng nói chuyên môn</p>
-        <h2 className="mt-2 text-center font-display text-3xl text-[#0f1f3d]">Đánh Giá Của Giới Chuyên Môn</h2>
+        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">Review</p>
+        <h2 className="mt-2 text-center font-display text-3xl text-[#0f1f3d]">Đánh Giá Của Khách hàng</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {reviews.map((r) => (
             <figure key={r.by} className="rounded-lg border border-stone-200 p-5">

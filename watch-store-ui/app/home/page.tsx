@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { homeService } from '@/features/home/services/homeService';
 import type { BrandHomeResponse, CategoryHomeResponse} from '@/features/home/types/home.type';
-import Hero from '@/components/Hero';
-import Heritage from '@/components/Heritage';
-import Booking from '@/components/Booking';
+import Hero from '@/features/home/components/Hero';
+import Heritage from '@/features/home/components/Heritage';
+import Booking from '@/features/home/components/Booking';
 import CategorySection from '@/features/home/components/CategorySection';
 import BrandSection from '@/features/home/components/BrandSection';
 import ProductSection from '@/features/home/components/ProductSection';

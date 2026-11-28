@@ -1,8 +1,9 @@
 'use client';
 import { useCallback, useState } from 'react';
-import type {ProductDetail, ProductVariant,} from '@/features/products/types/product.type';
-import Gallery from '@/components/detail/Gallery';
-import BuyBox from '@/components/detail/BuyBox';
+import { ProductDetail, ProductVariant } from '../../types/product.type';
+import Gallery from './Gallery';
+import BuyBox from './BuyBox';
+
 
 type Props = {
   product: ProductDetail;

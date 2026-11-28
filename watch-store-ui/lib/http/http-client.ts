@@ -2,6 +2,8 @@
 // Gửi request, gắn token, xử lý response
 import { env } from '@/lib/http/env';
 import { tokenStorage } from '@/lib/http/token';
+import { clearAuthUser } from '@/lib/auth/user-storage';
+import { authSession } from '@/lib/auth/auth-session';
 
 export const API_BASE_URL = env.apiBaseUrl;
 
@@ -48,6 +50,28 @@ function redirectToLogin(): void {
   if (!isBrowser()) return;
   if (window.location.pathname !== '/login') {
     window.location.href = '/login?expired=true';
+  }
+}
+
+function expireSession(sessionVersion: number): void {
+  // Không được xóa Token của một phiên đăng nhập mới
+  if (!authSession.isCurrent(sessionVersion)) {
+    return;
+  }
+  authSession.invalidate();
+  tokenStorage.clear();
+  clearAuthUser();
+  redirectToLogin();
+}
+
+function assertCurrentSession(
+  sessionVersion: number,
+): void {
+  if (!authSession.isCurrent(sessionVersion)) {
+    throw new ApiError(
+      'Phiên đăng nhập không còn hợp lệ.',
+      401,
+    );
   }
 }
 
@@ -127,52 +151,226 @@ async function parseResponse<T>(response: Response): Promise<T> {
  * Chỉ tạo một refresh request tại một thời điểm.
  * Những request khác đang nhận 401 sẽ dùng chung kết quả.
  */
-let refreshPromise: Promise<boolean> | null = null;
+// let refreshPromise: Promise<boolean> | null = null;
 
-async function performRefresh(): Promise<boolean> {
+// async function performRefresh(): Promise<boolean> {
+//   const refreshToken = tokenStorage.getRefreshToken();
+//   if (!refreshToken) return false;
+//   try {
+//     const response = await fetch(buildApiUrl('/auth/refresh'), {
+//       method: 'POST',
+//       headers: {
+//         Accept: 'application/json',
+//         'Content-Type': 'application/json',
+//       },
+//       body: JSON.stringify({ refreshToken }),
+//     });
+//     if (!response.ok) return false;
+//     const body = await readBody(response);
+
+//     // Controller Spring Boot của bạn có thể trả LoginResponse trực tiếp,
+//     // trong khi API khác có thể trả { code, message, data }.
+//     const envelope = getEnvelope<RefreshResponse>(body);
+//         if (envelope && (envelope.code < 200 || envelope.code >= 300)) {
+//           return false;
+//         }
+//     const result = envelope ? envelope.data : body as RefreshResponse;
+
+//     if (!result || typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string') {
+//       return false;
+//     }
+//     tokenStorage.setTokens(result.accessToken, result.refreshToken);
+//     return true;
+//   } catch {
+//     return false;
+//   }
+// }
+
+// function refreshAccessToken(): Promise<boolean> {
+//   if (!refreshPromise) {
+//     refreshPromise = performRefresh().finally(() => {
+//       refreshPromise = null;
+//     });
+//   }
+
+//   return refreshPromise;
+// }
+type RefreshTask = {
+  sessionVersion: number;
+  promise: Promise<boolean>;
+};
+
+let refreshTask: RefreshTask | null = null;
+
+async function performRefresh(
+  sessionVersion: number,
+): Promise<boolean> {
+  if (!authSession.isCurrent(sessionVersion)) {
+    return false;
+  }
+
   const refreshToken = tokenStorage.getRefreshToken();
+
   if (!refreshToken) return false;
+
   try {
-    const response = await fetch(buildApiUrl('/auth/refresh'), {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
+    const response = await fetch(
+      buildApiUrl('/auth/refresh'),
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ refreshToken }),
       },
-      body: JSON.stringify({ refreshToken }),
-    });
+    );
+
     if (!response.ok) return false;
+
     const body = await readBody(response);
 
-    // Controller Spring Boot của bạn có thể trả LoginResponse trực tiếp,
-    // trong khi API khác có thể trả { code, message, data }.
     const envelope = getEnvelope<RefreshResponse>(body);
-        if (envelope && (envelope.code < 200 || envelope.code >= 300)) {
-          return false;
-        }
-    const result = envelope ? envelope.data : body as RefreshResponse;
 
-    if (!result || typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string') {
+    if (
+      envelope &&
+      (envelope.code < 200 || envelope.code >= 300)
+    ) {
       return false;
     }
-    tokenStorage.setTokens(result.accessToken, result.refreshToken);
+
+    const result = envelope
+      ? envelope.data
+      : (body as RefreshResponse);
+
+    if (
+      !result ||
+      typeof result.accessToken !== 'string' ||
+      typeof result.refreshToken !== 'string' ||
+      !result.accessToken ||
+      !result.refreshToken
+    ) {
+      return false;
+    }
+
+    // Kiểm tra phiên trước khi lưu Token mới
+    if (!authSession.isCurrent(sessionVersion)) {
+      return false;
+    }
+
+    // Đảm bảo Refresh Token chưa bị thay thế
+    if (tokenStorage.getRefreshToken() !== refreshToken) {
+      return false;
+    }
+
+    tokenStorage.setTokens(
+      result.accessToken,
+      result.refreshToken,
+    );
+
     return true;
   } catch {
     return false;
   }
 }
 
-function refreshAccessToken(): Promise<boolean> {
-  if (!refreshPromise) {
-    refreshPromise = performRefresh().finally(() => {
-      refreshPromise = null;
-    });
+function refreshAccessToken(
+  sessionVersion: number,
+): Promise<boolean> {
+  if (!authSession.isCurrent(sessionVersion)) {
+    return Promise.resolve(false);
   }
 
-  return refreshPromise;
-}
+  // Chỉ dùng chung refresh request trong cùng phiên
+  if (refreshTask?.sessionVersion === sessionVersion) {
+    return refreshTask.promise;
+  }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const promise = performRefresh(sessionVersion)
+    .finally(() => {
+      // Không xóa refresh task của phiên mới
+      if (refreshTask?.promise === promise) {
+        refreshTask = null;
+      }
+    });
+
+  refreshTask = {
+    sessionVersion,
+    promise,
+  };
+
+  return promise;
+}
+// async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+//   const {
+//     body,
+//     skipAuth = false,
+//     skipRefresh = false,
+//     headers: customHeaders,
+//     ...rest
+//   } = options;
+
+//   const headers = new Headers(customHeaders);
+//   headers.set('Accept', 'application/json');
+//   if (body !== undefined && !isFormData(body)) {
+//     headers.set('Content-Type', 'application/json');
+//   }
+//   if (!skipAuth) {
+//     const accessToken = tokenStorage.getAccessToken();
+//     if (accessToken) {
+//       headers.set('Authorization', `Bearer ${accessToken}`);
+//     }
+//   }
+//   const init: RequestInit = { ...rest, headers,};
+//   if (body !== undefined) {init.body = isFormData(body) ? body : JSON.stringify(body);}
+//   let response: Response;
+//   try {
+//     response = await fetch(buildApiUrl(path), init);
+//   } catch {
+//     throw new ApiError('Không thể kết nối đến máy chủ. Hãy kiểm tra backend và CORS.', 0);
+//   }
+
+//   if (response.status === 401 && !skipAuth && !skipRefresh && isBrowser()) {
+//     const refreshed = await refreshAccessToken();
+//     if (!refreshed) {
+//       tokenStorage.clear();
+//       redirectToLogin();
+
+//       throw new ApiError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401);
+//     }
+
+//     // Gửi lại request với access token mới.
+//     const retryHeaders = new Headers(headers);
+//     const newToken = tokenStorage.getAccessToken();
+//     if (newToken) {
+//       retryHeaders.set('Authorization', `Bearer ${newToken}`);
+//     }
+//     try {
+//       response = await fetch(buildApiUrl(path), {
+//         ...init,
+//         headers: retryHeaders,
+//       });
+//     } catch {
+//       throw new ApiError('Không thể kết nối đến máy chủ.', 0);
+//     }
+
+//     // Không thử refresh lần thứ hai trong cùng request.
+//     if (response.status === 401) {
+//       tokenStorage.clear();
+//       redirectToLogin();
+
+//       throw new ApiError(
+//         'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.',
+//         401,
+//       );
+//     }
+//   }
+//   return parseResponse<T>(response);
+// }
+async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const {
     body,
     skipAuth = false,
@@ -181,54 +379,132 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     ...rest
   } = options;
 
+  const sessionVersion = authSession.getVersion();
+
+  const trackSession = !skipAuth && isBrowser();
+
+  if (trackSession) {
+    assertCurrentSession(sessionVersion);
+  }
+
   const headers = new Headers(customHeaders);
+
   headers.set('Accept', 'application/json');
+
   if (body !== undefined && !isFormData(body)) {
     headers.set('Content-Type', 'application/json');
   }
-  if (!skipAuth) {
-    const accessToken = tokenStorage.getAccessToken();
-    if (accessToken) {
-      headers.set('Authorization', `Bearer ${accessToken}`);
-    }
+
+  const accessToken = !skipAuth
+    ? tokenStorage.getAccessToken()
+    : null;
+
+  if (accessToken) {
+    headers.set(
+      'Authorization',
+      `Bearer ${accessToken}`,
+    );
   }
-  const init: RequestInit = { ...rest, headers,};
-  if (body !== undefined) {init.body = isFormData(body) ? body : JSON.stringify(body);}
+
+  const init: RequestInit = {
+    ...rest,
+    headers,
+  };
+
+  if (body !== undefined) {
+    init.body = isFormData(body)
+      ? body
+      : JSON.stringify(body);
+  }
+
   let response: Response;
+
   try {
     response = await fetch(buildApiUrl(path), init);
-  } catch {
-    throw new ApiError('Không thể kết nối đến máy chủ. Hãy kiểm tra backend và CORS.', 0);
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw error;
+    }
+
+    throw new ApiError(
+      'Không thể kết nối đến máy chủ. Hãy kiểm tra backend và CORS.',
+      0,
+    );
   }
 
-  if (response.status === 401 && !skipAuth && !skipRefresh && isBrowser()) {
-    const refreshed = await refreshAccessToken();
+  // Không tiếp tục xử lý request của phiên cũ
+  if (trackSession) {
+    assertCurrentSession(sessionVersion);
+  }
+
+  if (
+    response.status === 401 &&
+    !skipAuth &&
+    !skipRefresh &&
+    isBrowser()
+  ) {
+    const currentToken = tokenStorage.getAccessToken();
+
+    // Request khác có thể đã refresh Token thành công
+    const tokenAlreadyRefreshed =
+      Boolean(currentToken) &&
+      currentToken !== accessToken;
+
+    const refreshed =
+      tokenAlreadyRefreshed ||
+      await refreshAccessToken(sessionVersion);
+
+    // Có thể người dùng đã logout trong lúc refresh
+    assertCurrentSession(sessionVersion);
+
     if (!refreshed) {
-      tokenStorage.clear();
-      redirectToLogin();
+      expireSession(sessionVersion);
 
-      throw new ApiError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401);
+      throw new ApiError(
+        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        401,
+      );
     }
 
-    // Gửi lại request với access token mới.
-    const retryHeaders = new Headers(headers);
     const newToken = tokenStorage.getAccessToken();
-    if (newToken) {
-      retryHeaders.set('Authorization', `Bearer ${newToken}`);
+
+    if (!newToken) {
+      expireSession(sessionVersion);
+
+      throw new ApiError(
+        'Không tìm thấy Access Token hợp lệ.',
+        401,
+      );
     }
+
+    const retryHeaders = new Headers(headers);
+
+    retryHeaders.set(
+      'Authorization',
+      `Bearer ${newToken}`,
+    );
+
     try {
       response = await fetch(buildApiUrl(path), {
         ...init,
         headers: retryHeaders,
       });
-    } catch {
-      throw new ApiError('Không thể kết nối đến máy chủ.', 0);
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw error;
+      }
+
+      throw new ApiError(
+        'Không thể kết nối đến máy chủ.',
+        0,
+      );
     }
 
-    // Không thử refresh lần thứ hai trong cùng request.
+    assertCurrentSession(sessionVersion);
+
+    // Không refresh lần thứ hai trong cùng request
     if (response.status === 401) {
-      tokenStorage.clear();
-      redirectToLogin();
+      expireSession(sessionVersion);
 
       throw new ApiError(
         'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.',
@@ -236,7 +512,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       );
     }
   }
-  return parseResponse<T>(response);
+
+  const data = await parseResponse<T>(response);
+
+  // Kiểm tra lần cuối sau khi đọc response body
+  if (trackSession) {
+    assertCurrentSession(sessionVersion);
+  }
+
+  return data;
 }
 
 export const http = {

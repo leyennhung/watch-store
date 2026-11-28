@@ -23,6 +23,19 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
             @Param("sessionId") UUID sessionId
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT s
+        FROM UserSession s
+        WHERE s.user.id = :userId
+          AND s.status = :status
+        ORDER BY s.id ASC
+        """)
+    List<UserSession> findByUserIdAndStatusWithLock(
+            @Param("userId") UUID userId,
+            @Param("status") SessionStatus status
+    );
+
     // 10 phiên đăng nhập gần nhất
     List<UserSession> findTop10ByUser_IdOrderByCreatedAtDesc(UUID userId);
 }

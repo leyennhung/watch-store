@@ -2,10 +2,12 @@ package com.watchstore.user.repository;
 
 import com.watchstore.user.entity.User;
 import com.watchstore.user.entity.UserStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -95,4 +97,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("SELECT u FROM User u WHERE u.id = :id")
     Optional<User> findDetailById(@Param("id") UUID id);
 
+    // giỏ hàng
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT u FROM User u
+        WHERE u.id = :id
+    """)
+    Optional<User> findByIdForUpdate(@Param("id") UUID id);
 }

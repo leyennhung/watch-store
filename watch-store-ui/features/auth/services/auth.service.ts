@@ -8,6 +8,7 @@ import type {
   RegisterResponse,
 } from '@/features/auth/types/auth.type';
 import { clearAuthUser, setAuthUser } from '@/lib/auth/user-storage';
+import { authSession } from '@/lib/auth/auth-session';
 
 export const authService = {
   async register(payload: RegisterRequest,): Promise<RegisterResponse> {
@@ -43,6 +44,10 @@ export const authService = {
   },
 
   logout(): void {
+    // Vô hiệu hóa các request thuộc phiên cũ
+    authSession.invalidate();
+    
+    // Xóa thông tin xác thực
     tokenStorage.clear();
     clearAuthUser();
   },

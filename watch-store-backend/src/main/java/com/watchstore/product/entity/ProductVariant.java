@@ -119,4 +119,23 @@ public class ProductVariant {
         assignment.setVariant(null);
     }
 
+    // Giá bán thực tế của phiên bản
+    @Transient
+    public BigDecimal getEffectivePrice() {
+        return salePrice != null
+                ? salePrice
+                : originalPrice;
+    }
+
+    // Số lượng sản phẩm có thể bán
+    @Transient
+    public int getAvailableQuantity() {
+        int stock = stockQuantity != null
+                ? stockQuantity : 0;
+
+        int reserved = reservedQuantity != null
+                ? reservedQuantity : 0;
+
+        return Math.max(stock - reserved, 0);
+    }
 }

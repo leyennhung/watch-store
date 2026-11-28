@@ -19,6 +19,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import com.watchstore.security.service.AuthCacheService;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -36,6 +39,8 @@ public class RefreshTokenRotationService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserSessionRepository userSessionRepository;
     private final JwtService jwtService;
+    private final SecurityAuditService securityAuditService;
+    private final AuthCacheService authCacheService;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RefreshRotationResult rotate(String tokenHash) {
@@ -67,6 +72,7 @@ public class RefreshTokenRotationService {
         User user = currentToken.getUser();
         LocalDateTime now = LocalDateTime.now();
 
+// 1. Kiểm tra trạng thái User
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new AppException(
                     ErrorCode.ACCOUNT_NOT_ACTIVE,
@@ -74,16 +80,39 @@ public class RefreshTokenRotationService {
             );
         }
 
-        // 2. Phát hiện Replay Attack
+// 2. Kiểm tra Session
+        if (session.getStatus() != SessionStatus.ACTIVE
+                || !session.getExpiresAt().isAfter(now)) {
+
+            throw new AppException(
+                    ErrorCode.UNAUTHORIZED,
+                    "Phiên đăng nhập không còn hoạt động"
+            );
+        }
+
+// 3. Phát hiện Replay Attack
         if (currentToken.getStatus() == RefreshTokenStatus.USED
                 || currentToken.getStatus() == RefreshTokenStatus.REVOKED) {
+
+            // Thu hồi ngay trong transaction đang giữ khóa Session
+            securityAuditService.handleReplayAttack(session);
+
+            // Cập nhật Redis sau khi database commit
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            authCacheService.revokeSession(sessionId);
+                        }
+                    }
+            );
 
             return RefreshRotationResult.replay(
                     currentToken.getTokenFamilyId()
             );
         }
 
-        // 3. Kiểm tra token hết hạn
+// 4. Kiểm tra Refresh Token hết hạn
         if (currentToken.getStatus() == RefreshTokenStatus.EXPIRED
                 || !currentToken.getExpiresAt().isAfter(now)) {
 
@@ -92,14 +121,11 @@ public class RefreshTokenRotationService {
             return RefreshRotationResult.expiredResult();
         }
 
-        // 4. Kiểm tra session
-        if (session == null
-                || session.getStatus() != SessionStatus.ACTIVE
-                || !session.getExpiresAt().isAfter(now)) {
-
+// 5. Chỉ cho phép Token ACTIVE thực hiện rotation
+        if (currentToken.getStatus() != RefreshTokenStatus.ACTIVE) {
             throw new AppException(
-                    ErrorCode.UNAUTHORIZED,
-                    "Phiên đăng nhập không còn hoạt động"
+                    ErrorCode.INVALID_TOKEN,
+                    "Refresh Token không còn hợp lệ"
             );
         }
 

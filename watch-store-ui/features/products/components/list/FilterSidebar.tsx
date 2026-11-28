@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatVND } from "@/lib/format";
 import { categoryService } from "@/features/categories/services/category.service";
-import { brandService } from "@/features/products/services/brand/brand.service";
 import { movementService } from "@/features/movement/services/movement.service";
 import type { Category, Brand, Movement } from "@/features/products/types/product.type";
 import type { ProductFilters } from "../../types/product.type";
 import PriceRangeSlider from "./PriceRangeSlider";
+import { brandService } from "@/features/brand/services/brand.service";
 
 interface Props {
   filters: ProductFilters;

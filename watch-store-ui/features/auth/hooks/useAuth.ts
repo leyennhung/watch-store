@@ -3,16 +3,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-
 import { authService } from '@/features/auth/services/auth.service';
-import type {
-  LoginRequest,
-  RegisterRequest,
-} from '@/features/auth/types/auth.type';
-
+import type {LoginRequest, RegisterRequest} from '@/features/auth/types/auth.type';
 import { setAuthUser } from '@/lib/auth/user-storage';
 import { getLoginRedirect } from '@/features/auth/utils/login-redirect';
-
+import { useQueryClient } from '@tanstack/react-query';
+import { authSession } from '@/lib/auth/auth-session';
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'Đã xảy ra lỗi. Vui lòng thử lại.';
@@ -20,7 +16,7 @@ function getErrorMessage(error: unknown): string {
 
 export function useAuth() {
   const router = useRouter();
-
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -76,7 +72,17 @@ export function useAuth() {
     }
   }
 
-  async function handleLogout() {
+  async function handleLogout(): Promise<void> {
+    // Ngăn gọi logout nhiều lần
+    if (authSession.isLoggingOut()) return;
+
+    // Ngăn request cũ cập nhật dữ liệu
+    authSession.beginLogout();
+
+    setLoading(true);
+    setError('');
+    setNotice('');
+
     try {
       const response = await fetch('/api/auth/logout', {
         method: 'POST',
@@ -84,13 +90,35 @@ export function useAuth() {
       });
 
       if (!response.ok) {
-        console.error('Không thể thu hồi phiên đăng nhập trên máy chủ.');
+        console.error(
+          'Không thể thu hồi phiên đăng nhập trên máy chủ.',
+        );
       }
     } catch (err) {
-      console.error('Không thể kết nối để thu hồi phiên đăng nhập:', err);
+      console.error(
+        'Không thể kết nối để thu hồi phiên đăng nhập:',
+        err,
+      );
     } finally {
-      authService.logout();
-      window.location.replace('/login');
+      try {
+        // Xóa Token và Cookie User
+        authService.logout();
+
+        // Hủy các Cart query đang thực hiện
+        await queryClient.cancelQueries({
+          queryKey: ['cart'],
+        });
+
+        // Xóa toàn bộ Cart cache
+        queryClient.removeQueries({
+          queryKey: ['cart'],
+        });
+      } finally {
+        setLoading(false);
+
+        // Tải lại ứng dụng
+        window.location.replace('/login');
+      }
     }
   }
 

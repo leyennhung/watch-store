@@ -276,7 +276,7 @@ public class ProductDetailMapper {
                 .salePrice(variant.getSalePrice())
                 .stockQuantity(stock)
                 .reservedQuantity(reserved)
-                .availableQuantity(Math.max(stock - reserved, 0))
+                .availableQuantity(variant.getAvailableQuantity())
                 .status(variant.getStatus() != null
                         ? variant.getStatus().name() : null)
                 .attributes(attributes)

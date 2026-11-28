@@ -1,14 +1,13 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import MovementSection from '@/components/detail/MovementSection';
-import Reviews from '@/components/detail/Reviews';
 
 import { productServerService } from '@/features/products/services/products/product.server.service';
 import { ApiError } from '@/lib/http/http-client';
-import ProductDetailClient from '@/components/detail/ProductDetailClient';
-import ProductDescription from '@/components/detail/ProductDescription';
+import ProductDetailClient from '@/features/products/components/detail/ProductDetailClient';
+import ProductDescription from '@/features/products/components/detail/ProductDescription';
 import Related from '../../../features/products/components/detail/Related';
+import Reviews from '@/features/products/components/detail/Reviews';
 
 type PageProps = {
   params: Promise<{ slug: string }>;
