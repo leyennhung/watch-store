@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Field, IconInput, inputCls } from '../auth/Field';
-import { useStore } from '../StoreProvider';
+import { useStore } from '../../features/home/components/StoreProvider';
 import CheckoutSteps from './CheckoutSteps';
 import ShippingMethods from './ShippingMethods';
 import PaymentMethods from './PaymentMethods';

@@ -42,7 +42,7 @@ public class CartMapper {
                 .build();
     }
 
-    private CartItemResponse toItemResponse(CartItem item) {
+    public CartItemResponse toItemResponse(CartItem item) {
 
         ProductVariant variant = item.getVariant();
         Product product = variant.getProduct();
