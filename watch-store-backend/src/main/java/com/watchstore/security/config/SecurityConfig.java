@@ -77,6 +77,22 @@ public class SecurityConfig {
 
                         // Client / Member APIs
                         .requestMatchers("/api/v1/users/me").authenticated()
+
+                                // Giỏ hàng, checkout, vận chuyển và đặt hàng.
+                        .requestMatchers(
+                                        "/api/v1/cart/**",
+                                        "/api/v1/checkout/**",
+                                        "/api/v1/shipping/ghn/**",
+                                        "/api/v1/orders/**"
+                                ).hasRole("CUSTOMER")
+
+                                // VNPay gọi IPN và chuyển hướng khách hàng về hệ thống.
+                        .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/payments/vnpay/ipn",
+                                        "/api/v1/payments/vnpay/return"
+                                ).permitAll()
+
                         // Dashboard
 //                        .requestMatchers("/api/v1/dashboard/full/**").hasAnyAuthority("DASHBOARD_FULL_READ", "ROLE_ADMIN")
 //                        .requestMatchers("/api/v1/dashboard/limited/**").hasAnyAuthority("DASHBOARD_FULL_READ", "ROLE_ADMIN")
@@ -277,6 +293,15 @@ public class SecurityConfig {
                                 .requestMatchers("/api/v1/admin/roles/**").hasRole("ADMIN")
                                 .requestMatchers("/api/v1/admin/permissions/**").hasRole("ADMIN")
 
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/v1/payments/vnpay/ipn",
+                                        "/api/v1/payments/vnpay/return"
+                                ).permitAll()
+
+                                .requestMatchers("/api/v1/orders/**")
+                                .hasRole("CUSTOMER")
+
                                 // Các API admin chưa khai báo phía trên chỉ ADMIN được truy cập
                                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 
@@ -307,6 +332,7 @@ public class SecurityConfig {
                 "Content-Type",
                 "X-Requested-With",
                 "Accept",
+                "Idempotency-Key",
                 "Origin",
                 "Access-Control-Request-Method",
                 "Access-Control-Request-Headers"

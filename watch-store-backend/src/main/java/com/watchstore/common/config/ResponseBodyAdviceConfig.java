@@ -13,7 +13,7 @@ import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.http.server.ServletServerHttpResponse;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
-
+import com.watchstore.payment.dto.response.VnpayIpnResponse;
 @RestControllerAdvice
 @RequiredArgsConstructor
 public class ResponseBodyAdviceConfig implements ResponseBodyAdvice<Object> {
@@ -37,7 +37,7 @@ public class ResponseBodyAdviceConfig implements ResponseBodyAdvice<Object> {
             ServerHttpResponse response
     ) {
         // 1. Nếu Body đã là ApiResponse (VD: do GlobalExceptionHandler trả về) thì giữ nguyên
-        if (body instanceof ApiResponse) {
+        if (body instanceof ApiResponse || body instanceof VnpayIpnResponse) {
             return body;
         }
 
