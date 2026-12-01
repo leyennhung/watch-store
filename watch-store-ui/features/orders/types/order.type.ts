@@ -2,6 +2,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from '@/features/payment/types/payment.type';
+import { OrderSerialResponse } from './order-serial.type';
 
 // Trạng thái đơn hàng.
 export type OrderStatus =
@@ -75,6 +76,8 @@ export interface OrderItemResponse {
   warrantyDuration?: number | null;
   warrantyUnit?: WarrantyUnit | null;
   warrantyDescription?: string | null;
+
+  serials?: OrderSerialResponse[];
 }
 
 // list

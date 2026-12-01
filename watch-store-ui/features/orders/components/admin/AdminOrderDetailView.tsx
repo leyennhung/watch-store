@@ -110,7 +110,7 @@ export default function AdminOrderDetailView({ userId, orderId, canManage }: Pro
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           <AdminOrderProcess order={order} />
-          <AdminOrderItems order={order} />
+          <AdminOrderItems userId={userId} order={order} canManage={canManage} />
           <AdminOrderCosts order={order} />
           <AdminOrderAudit histories={order.statusHistory} isFetching={isFetching} onRefresh={() => void refetch()} />
         </div>

@@ -5,6 +5,7 @@ import com.watchstore.order.dto.response.*;
 import com.watchstore.order.entity.Order;
 import com.watchstore.order.entity.OrderItem;
 import com.watchstore.order.mapper.OrderMapper;
+import com.watchstore.order.mapper.OrderSerialDetailMapper;
 import com.watchstore.order.repository.OrderRepository;
 import com.watchstore.order.repository.OrderItemRepository;
 import com.watchstore.order.repository.OrderStatusHistoryRepository;
@@ -40,6 +41,7 @@ public class OrderQueryService {
     private final PaymentRepository paymentRepository;
     private final ShipmentRepository shipmentRepository;
     private final OrderMapper orderMapper;
+    private final OrderSerialDetailMapper orderSerialDetailMapper;
 
     // Lấy danh sách đơn hàng của khách hàng hiện tại.
     public PageResponse<OrderListResponse> getOrders(UUID userId, OrderFilterRequest filter) {
@@ -94,8 +96,14 @@ public class OrderQueryService {
         var histories = orderStatusHistoryRepository
                 .findByOrder_IdOrderByCreatedAtAscIdAsc(orderId);
 
-        // 3. Tổng hợp dữ liệu chi tiết đơn hàng.
-        return orderMapper.toDetailResponse(order, items, payments, shipments, histories);
+        // Mapping thông tin chi tiết đơn hàng.
+        OrderDetailResponse detail = orderMapper.toDetailResponse(
+                order, items, payments, shipments, histories);
+
+// Chỉ bổ sung serial khi Customer đủ điều kiện xem.
+        orderSerialDetailMapper.enrichSerials(order, detail.getItems(), false);
+
+        return detail;
     }
 
     // Xây dựng điều kiện lọc đơn hàng của khách hàng.

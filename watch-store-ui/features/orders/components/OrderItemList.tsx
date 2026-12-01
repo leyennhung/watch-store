@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ImageOff, ShieldCheck, Package } from 'lucide-react';
 import type { OrderItemResponse } from '../types/order.type';
 import { formatOrderPrice, formatOrderAttributes } from '../utils/order-format';
-
+import { Barcode } from 'lucide-react';
 type Props = {
   items: OrderItemResponse[];
   showWarranty?: boolean;
@@ -106,6 +106,35 @@ export default function OrderItemList({ items, showWarranty = false }: Props) {
                   <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-gray-500">
                     {item.warrantyDescription}
                   </p>
+                )}
+
+                {/* Hiển thị serial sản phẩm khi Backend cho phép */}
+                {Boolean(item.serials?.length) && (
+                <div className="mt-3 space-y-2 rounded-lg border border-[#e9e4da] bg-[#faf8f3] p-3">
+
+                    <div className="flex items-center gap-2">
+                    <Barcode size={16} className="text-[#9a7b3c]" />
+
+                    <p className="text-xs font-semibold text-[#0f1f3d]">
+                        Số serial sản phẩm
+                    </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                    {item.serials?.map(serial => (
+                        <span
+                        key={serial.serialId}
+                        className="break-all rounded-md border border-[#e9e4da] bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700"
+                        >
+                        {serial.serialNumber}
+                        </span>
+                    ))}
+                    </div>
+
+                    <p className="text-[11px] leading-relaxed text-gray-500">
+                    Sử dụng số serial khi cần hỗ trợ bảo hành sản phẩm.
+                    </p>
+                </div>
                 )}
               </div>
 

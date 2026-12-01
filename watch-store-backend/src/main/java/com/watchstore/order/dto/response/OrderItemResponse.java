@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Builder
@@ -30,4 +31,7 @@ public class OrderItemResponse {
     private Integer warrantyDuration;
     private WarrantyUnit warrantyUnit;
     private String warrantyDescription;
+
+    @Builder.Default
+    private List<OrderSerialResponse> serials = List.of();
 }

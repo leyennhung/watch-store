@@ -18,6 +18,7 @@ import com.watchstore.order.enums.OrderStatus;
 import com.watchstore.order.repository.OrderRepository;
 import com.watchstore.order.repository.OrderItemRepository;
 import com.watchstore.order.repository.OrderItemSerialRepository;
+import com.watchstore.order.service.OrderSerialPolicy;
 import com.watchstore.product.dto.response.PageResponse;
 import com.watchstore.product.dto.response.VariantAttributeResponse;
 import com.watchstore.product.entity.Product;
@@ -53,6 +54,7 @@ public class InventoryService {
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final OrderItemSerialRepository orderItemSerialRepository;
+    private final OrderSerialPolicy orderSerialPolicy;
 
     // NHẬP KHO
     @Transactional
@@ -229,50 +231,60 @@ public class InventoryService {
 
     @Transactional
     public void assignSerials(Long orderItemId, List<Long> serialIds, User actor) {
-        // 1. Khóa đơn và variant; chỉ gán serial cho đơn đã xác nhận.
+        // 1. Chuẩn hóa ID và khóa đơn hàng trước khi phân bổ serial.
         List<Long> ids = normalizeSerialIds(serialIds);
         OrderItem item = getOrderItem(orderItemId);
         Order order = lockOrder(item.getOrder().getId());
 
-        validateOrderStatus(order, OrderStatus.CONFIRMED);
+        orderSerialPolicy.validateOrder(order);
+        orderSerialPolicy.validatePayment(order);
+        orderSerialPolicy.validateOrderItem(order.getId(), item);
 
+        // 2. Khóa variant và kiểm tra số lượng giữ hàng của chính đơn.
         Long variantId = item.getVariant().getId();
-        lockVariant(variantId);
+        ProductVariant variant = lockVariant(variantId);
+        validateStockState(variant.getStockQuantity(), variant.getReservedQuantity());
 
-        if (getStockBalance(order.getId(), variantId).remainingReserved() != item.getQuantity()) {
-            throw conflict("Order item does not have sufficient reserved stock");
+        StockBalance balance = getStockBalance(order.getId(), variantId);
+
+        if (balance.reserved() != item.getQuantity() ||
+                balance.remainingReserved() != item.getQuantity() ||
+                balance.released() != 0 || balance.sold() != 0 ||
+                balance.returned() != 0 ||
+                variant.getReservedQuantity() < item.getQuantity()) {
+            throw conflict("Invalid order item reservation");
         }
 
-        // 2. Loại serial đã gán cho chính dòng hàng và kiểm tra giới hạn số lượng.
+        // 3. Lấy serial đang gán và loại bỏ các ID đã thuộc dòng hàng.
         Map<Long, OrderItemSerial> active = assignmentMap(
-                orderItemSerialRepository.findByOrderItem_IdAndReleasedAtIsNull(orderItemId)
-        );
+                orderItemSerialRepository.findByOrderItem_IdAndReleasedAtIsNull(orderItemId));
 
         List<Long> newIds = ids.stream()
-                .filter(id -> !active.containsKey(id))
-                .toList();
+                .filter(id -> !active.containsKey(id)).toList();
 
-        if (active.size() + newIds.size() > item.getQuantity()) {
-            throw conflict("Assigned serial quantity exceeds order item quantity");
-        }
+        orderSerialPolicy.validateAssignmentQuantity(item, active.size(), newIds.size());
 
-        // 3. Khóa serial, kiểm tra đúng variant và khả năng sử dụng.
-        for (Long id : newIds) {
+        // 4. Khóa và kiểm tra toàn bộ serial được yêu cầu.
+        Map<Long, SerialNumber> lockedSerials = new LinkedHashMap<>();
+
+        for (Long id : ids) {
             SerialNumber serial = lockSerial(id);
 
-            if (!Objects.equals(serial.getVariant().getId(), variantId)) {
-                throw badRequest("Serial does not belong to the order variant");
-            }
+            if (active.containsKey(id)) {
+                orderSerialPolicy.validateReleasableSerial(item, serial);
+            } else {
+                boolean assigned = orderItemSerialRepository
+                        .existsBySerialNumber_IdAndReleasedAtIsNull(id);
 
-            if (serial.getStatus() != SerialNumberStatus.IN_STOCK ||
-                    orderItemSerialRepository.existsBySerialNumber_IdAndReleasedAtIsNull(id)) {
-                throw conflict("Serial is unavailable: " + serial.getSerialNumber());
+                orderSerialPolicy.validateAssignableSerial(item, serial, assigned);
+                lockedSerials.put(id, serial);
             }
+        }
 
-            // 4. Chuyển trạng thái serial sang RESERVED.
+        // 5. Gán serial mới, giữ nguyên số lượng stock và reserved.
+        for (SerialNumber serial : lockedSerials.values()) {
             serial.setStatus(SerialNumberStatus.RESERVED);
 
-            // 5. Tạo liên kết với OrderItem và lưu người thực hiện gán.
             orderItemSerialRepository.save(OrderItemSerial.builder()
                     .orderItem(item)
                     .serialNumber(serial)
@@ -284,22 +296,55 @@ public class InventoryService {
 
     @Transactional
     public void releaseSerials(Long orderItemId, List<Long> serialIds, User actor, String reason) {
-        // 1. Kiểm tra đơn còn ở giai đoạn chuẩn bị hàng.
+        // 1. Chuẩn hóa dữ liệu và khóa đơn hàng.
         List<Long> ids = normalizeSerialIds(serialIds);
         String normalized = normalizeReason(reason);
+
         OrderItem item = getOrderItem(orderItemId);
         Order order = lockOrder(item.getOrder().getId());
-        validateOrderStatus(order, OrderStatus.CONFIRMED);
+
+        orderSerialPolicy.validateOrder(order);
+        orderSerialPolicy.validateOrderItem(order.getId(), item);
+
+        // 2. Khóa variant trước khi thao tác serial.
         lockVariant(item.getVariant().getId());
 
-        // 2. Bỏ liên kết serial đang gán, không giải phóng số lượng giữ của đơn.
-        Map<Long, OrderItemSerial> active = assignmentMap(orderItemSerialRepository.findByOrderItem_IdAndReleasedAtIsNull(orderItemId));
+        Map<Long, OrderItemSerial> active = assignmentMap(
+                orderItemSerialRepository.findByOrderItem_IdAndReleasedAtIsNull(orderItemId));
+
+        Map<Long, SerialNumber> lockedSerials = new LinkedHashMap<>();
+
+        // 3. Kiểm tra toàn bộ serial đang được gán cho dòng hàng.
         for (Long id : ids) {
             OrderItemSerial assignment = active.get(id);
-            if (assignment == null) throw badRequest("Serial is not assigned to this order item");
-            releaseSerialAssignment(assignment, actor, reason);
+
+            if (assignment == null) {
+                throw badRequest("Serial is not assigned to this order item");
+            }
+
+            SerialNumber serial = lockSerial(id);
+            orderSerialPolicy.validateReleasableSerial(item, serial);
+
+            if (!Objects.equals(assignment.getVariantId(), item.getVariant().getId())) {
+                throw conflict("Invalid serial assignment variant");
+            }
+
+            lockedSerials.put(id, serial);
         }
-        // actor chưa được lưu vì schema hiện tại không có cột audit tương ứng.
+
+        // 4. Thu hồi serial và đóng liên kết, không xóa lịch sử.
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+
+        lockedSerials.forEach((id, serial) -> {
+            serial.setStatus(SerialNumberStatus.IN_STOCK);
+
+            OrderItemSerial assignment = active.get(id);
+            assignment.setReleasedAt(now);
+            assignment.setReleaseReason(normalized);
+            assignment.setReleasedBy(actor);
+        });
+
+        // Không giảm reserved vì đơn hàng vẫn đang giữ sản phẩm.
     }
 
     @Transactional

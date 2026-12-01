@@ -5,6 +5,7 @@ import com.watchstore.order.dto.response.*;
 import com.watchstore.order.entity.Order;
 import com.watchstore.order.entity.OrderItem;
 import com.watchstore.order.mapper.OrderMapper;
+import com.watchstore.order.mapper.OrderSerialDetailMapper;
 import com.watchstore.order.repository.OrderRepository;
 import com.watchstore.order.repository.OrderItemRepository;
 import com.watchstore.order.repository.OrderStatusHistoryRepository;
@@ -34,6 +35,7 @@ public class AdminOrderQueryService {
     private final PaymentRepository paymentRepository;
     private final ShipmentRepository shipmentRepository;
     private final OrderMapper orderMapper;
+    private final OrderSerialDetailMapper orderSerialDetailMapper;
 
     // Lấy thống kê tổng quan đơn hàng.
     public AdminOrderStatsResponse getOrderStats() {
@@ -77,17 +79,21 @@ public class AdminOrderQueryService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Order not found"));
 
-        // Tải dữ liệu chi tiết của đơn hàng.
+        // 1. Tải dữ liệu chi tiết của đơn hàng.
         var items = orderItemRepository.findByOrder_IdOrderByIdAsc(orderId);
         var payments = paymentRepository.findByOrder_IdOrderByCreatedAtDesc(orderId);
         var shipments = shipmentRepository.findByOrder_IdOrderByCreatedAtDesc(orderId);
         var histories = orderStatusHistoryRepository
                 .findByOrder_IdOrderByCreatedAtAscIdAsc(orderId);
 
-        // Tái sử dụng mapper chi tiết đơn hàng hiện có.
+        // 2. Tái sử dụng mapper chi tiết đơn hàng hiện có.
         OrderDetailResponse detail = orderMapper.toDetailResponse(
                 order, items, payments, shipments, histories);
 
+        // 3. Bổ sung danh sách serial đã phân bổ cho từng dòng sản phẩm.
+        orderSerialDetailMapper.enrichSerials(order, detail.getItems(), true);
+
+        // 4. Mapping response dành riêng cho Admin/Staff.
         return AdminOrderDetailResponse.builder()
                 .orderId(detail.getOrderId())
                 .orderCode(detail.getOrderCode())
