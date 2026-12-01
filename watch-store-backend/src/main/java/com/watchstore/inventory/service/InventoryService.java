@@ -37,6 +37,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -54,7 +55,6 @@ public class InventoryService {
     private final OrderItemSerialRepository orderItemSerialRepository;
 
     // NHẬP KHO
-
     @Transactional
     public void receiveStock(StockReceiptRequest request) {
         if (request == null || request.getVariants() == null || request.getVariants().isEmpty()) {
@@ -105,7 +105,6 @@ public class InventoryService {
     }
 
     // TRUY VẤN TỒN KHO
-
     @Transactional(readOnly = true)
     public PageResponse<InventoryProductResponse> getInventoryProducts(Pageable pageable) {
         // 1. Lấy trang sản phẩm và tổng tồn kho theo projection.
@@ -166,7 +165,6 @@ public class InventoryService {
     }
 
     // NGHIỆP VỤ ĐƠN HÀNG
-
     @Transactional
     public void reserveStock(UUID orderId, User actor) {
         // 1. Khóa đơn và toàn bộ variant trước khi giữ hàng.
@@ -191,6 +189,41 @@ public class InventoryService {
             // 3. Tăng reserved, không giảm stock và chưa gán serial.
             changeStock(variant, order, InventoryTransactionType.RESERVE, quantity, actor,
                     "Giữ hàng cho đơn " + order.getOrderCode());
+        }
+    }
+
+    // Kiểm tra đơn hàng đã giữ đủ tồn kho trước khi xác nhận.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void validateReservedStock(UUID orderId) {
+
+        // 1. Khóa đơn hàng và các variant theo thứ tự ID.
+        Order order = lockOrder(orderId);
+        validateOrderStatus(order, OrderStatus.PENDING_CONFIRMATION);
+
+        List<OrderItem> items = getOrderItems(orderId);
+        Map<Long, ProductVariant> variants = lockOrderVariants(items);
+
+        // 2. Tổng hợp số lượng cần giữ theo từng variant.
+        Map<Long, Long> quantities = new HashMap<>();
+
+        for (OrderItem item : items) {
+            validateQuantity(item.getQuantity());
+            quantities.merge(item.getVariant().getId(), item.getQuantity().longValue(), Long::sum);
+        }
+
+        // 3. Kiểm tra lịch sử giữ hàng và tồn kho thực tế.
+        for (Map.Entry<Long, Long> entry : quantities.entrySet()) {
+            Long variantId = entry.getKey();
+            long quantity = entry.getValue();
+            ProductVariant variant = variants.get(variantId);
+            StockBalance balance = getStockBalance(orderId, variantId);
+            validateStockState(variant.getStockQuantity(), variant.getReservedQuantity());
+
+            if (balance.reserved() != quantity || balance.remainingReserved() != quantity ||
+                    balance.released() != 0 || balance.sold() != 0 || balance.returned() != 0 ||
+                    variant.getReservedQuantity() < quantity) {
+                throw conflict("Invalid reserved stock for variant: " + variant.getSku());
+            }
         }
     }
 

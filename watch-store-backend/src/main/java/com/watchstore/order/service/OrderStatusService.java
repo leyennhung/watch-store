@@ -18,52 +18,46 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderStatusService {
 
     private final OrderStatusHistoryRepository historyRepository;
+    private final OrderTransitionPolicy transitionPolicy;
 
     // Ghi nhận trạng thái đầu tiên khi tạo đơn hàng.
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordCreated(Order order, User actor) {
-
-        OrderStatusHistory history = OrderStatusHistory.builder()
+        historyRepository.save(OrderStatusHistory.builder()
                 .order(order)
                 .oldStatus(null)
                 .newStatus(order.getStatus())
                 .changedBy(actor)
                 .source(OrderStatusSource.CUSTOMER)
                 .reason("Order created")
-                .build();
-
-        historyRepository.save(history);
+                .build());
     }
 
-    //chuyển trạng thái có kiểm tra trạng thái nguồn
+    // Chuyển trạng thái đơn hàng và ghi lịch sử trong cùng transaction.
     @Transactional(propagation = Propagation.MANDATORY)
-    public void transition(
-            Order order,
-            OrderStatus expectedStatus,
-            OrderStatus newStatus,
-            OrderStatusSource source,
-            User actor,
-            String reason) {
+    public void transition(Order order, OrderStatus expectedStatus, OrderStatus newStatus,
+                           OrderStatusSource source, User actor, String reason) {
 
+        // 1. Kiểm tra trạng thái thực tế của đơn hàng.
         if (order.getStatus() != expectedStatus) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Invalid order status transition");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid order status transition");
         }
 
-        OrderStatus oldStatus = order.getStatus();
+        // 2. Kiểm tra quy tắc chuyển đổi trạng thái.
+        transitionPolicy.validate(order.getStatus(), newStatus);
 
+        // 3. Cập nhật trạng thái đơn hàng.
+        OrderStatus oldStatus = order.getStatus();
         order.setStatus(newStatus);
 
-        historyRepository.save(
-                OrderStatusHistory.builder()
-                        .order(order)
-                        .oldStatus(oldStatus)
-                        .newStatus(newStatus)
-                        .changedBy(actor)
-                        .source(source)
-                        .reason(reason)
-                        .build()
-        );
+        // 4. Ghi lịch sử thay đổi trạng thái.
+        historyRepository.save(OrderStatusHistory.builder()
+                .order(order)
+                .oldStatus(oldStatus)
+                .newStatus(newStatus)
+                .changedBy(actor)
+                .source(source)
+                .reason(reason)
+                .build());
     }
 }

@@ -74,3 +74,13 @@ export interface AdminOrderStatsResponse {
   paidOrders: number;
   totalOrderAmount: number;
 }
+
+// Response cập nhập trạng thái đơn hàng 
+export interface OrderActionResponse {
+  orderId: string;
+  orderCode: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  confirmedAt?: string | null;
+  updatedAt: string;
+}

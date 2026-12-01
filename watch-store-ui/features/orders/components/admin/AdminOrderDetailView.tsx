@@ -11,13 +11,15 @@ import AdminOrderItems from './AdminOrderItems';
 import AdminOrderCosts from './AdminOrderCosts';
 import AdminOrderAudit from './AdminOrderAudit';
 import AdminOrderSidebar from './AdminOrderSidebar';
+import AdminOrderActions from './AdminOrderActions';
 
 type Props = {
   userId: string;
   orderId: string;
+  canManage: boolean;
 };
 
-export default function AdminOrderDetailView({ userId, orderId }: Props) {
+export default function AdminOrderDetailView({ userId, orderId, canManage }: Props) {
   const { data: order, isLoading, isError, isFetching, refetch } = useAdminOrderDetail(userId, orderId);
 
   const backLink = (
@@ -113,7 +115,8 @@ export default function AdminOrderDetailView({ userId, orderId }: Props) {
           <AdminOrderAudit histories={order.statusHistory} isFetching={isFetching} onRefresh={() => void refetch()} />
         </div>
 
-        <aside className="min-w-0 space-y-5">
+        <aside className="min-w-0 space-y-4">
+          {canManage && <AdminOrderActions userId={userId} order={order} canManage={canManage} />}
           <AdminOrderSidebar order={order} />
         </aside>
       </div>
