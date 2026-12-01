@@ -30,12 +30,15 @@ type RefreshResponse = {
   tokenType?: string;
 };
 
+export type ApiErrorSource = 'HTTP' | 'NETWORK' | 'SESSION' | 'RESPONSE' | 'UNKNOWN';
+
 export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
     public readonly code?: number,
     public readonly data?: unknown,
+    public readonly source: ApiErrorSource = 'UNKNOWN',
   ) {
     super(message);
     this.name = 'ApiError';
@@ -64,13 +67,11 @@ function expireSession(sessionVersion: number): void {
   redirectToLogin();
 }
 
-function assertCurrentSession(
-  sessionVersion: number,
-): void {
+function assertCurrentSession(sessionVersion: number): void {
   if (!authSession.isCurrent(sessionVersion)) {
     throw new ApiError(
       'Phiên đăng nhập không còn hợp lệ.',
-      401,
+      401, undefined, undefined, 'SESSION',
     );
   }
 }
@@ -84,11 +85,14 @@ async function readBody(response: Response): Promise<unknown> {
   const raw = await response.text();
   if (!raw) return undefined;
   const contentType = response.headers.get('content-type') ?? '';
-  if (contentType.includes('application/json')) {
+  if (contentType.includes('application/json') || contentType.includes('+json')) {
     try {
       return JSON.parse(raw) as unknown;
     } catch {
-      throw new ApiError('Response JSON không hợp lệ.', response.status);
+      throw new ApiError(
+        'Response JSON không hợp lệ.',
+        response.status, undefined, undefined, 'RESPONSE',
+      );
     }
   }
   return raw;
@@ -117,20 +121,21 @@ function getEnvelope<T>(body: unknown): ApiEnvelope<T> | null {
 async function parseResponse<T>(response: Response): Promise<T> {
   const body = await readBody(response);
   const envelope = getEnvelope<unknown>(body);
-
+  // Backend trả về HTTP Error.
   if (!response.ok) {
     throw new ApiError(
       envelope?.message ?? `Yêu cầu thất bại: HTTP ${response.status}`,
       response.status,
       envelope?.code,
       envelope?.data,
+      'HTTP',
     );
   }
-
+  // Response không có nội dung.
   if (response.status === 204 || body === undefined) {
     return undefined as T;
   }
-
+  // Response sử dụng cấu trúc ApiResponse.
   if (envelope) {
     if (envelope.code < 200 || envelope.code >= 300) {
       throw new ApiError(
@@ -138,12 +143,11 @@ async function parseResponse<T>(response: Response): Promise<T> {
         response.status,
         envelope.code,
         envelope.data,
+        'HTTP',
       );
     }
-
     return envelope.data as T;
   }
-
   return body as T;
 }
 
@@ -372,89 +376,65 @@ async function request<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const {
-    body,
-    skipAuth = false,
-    skipRefresh = false,
-    headers: customHeaders,
-    ...rest
+    body, skipAuth = false, skipRefresh = false,
+    headers: customHeaders, ...rest
   } = options;
 
   const sessionVersion = authSession.getVersion();
-
   const trackSession = !skipAuth && isBrowser();
 
-  if (trackSession) {
-    assertCurrentSession(sessionVersion);
-  }
+  if (trackSession) assertCurrentSession(sessionVersion);
 
+  // 1. Chuẩn bị header và Access Token.
   const headers = new Headers(customHeaders);
-
   headers.set('Accept', 'application/json');
 
   if (body !== undefined && !isFormData(body)) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const accessToken = !skipAuth
-    ? tokenStorage.getAccessToken()
-    : null;
+  const accessToken = !skipAuth ? tokenStorage.getAccessToken() : null;
 
   if (accessToken) {
-    headers.set(
-      'Authorization',
-      `Bearer ${accessToken}`,
-    );
+    headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
-  const init: RequestInit = {
-    ...rest,
-    headers,
-  };
+  const init: RequestInit = { ...rest, headers };
 
   if (body !== undefined) {
-    init.body = isFormData(body)
-      ? body
-      : JSON.stringify(body);
+    init.body = isFormData(body) ? body : JSON.stringify(body);
   }
 
-  let response: Response;
+  // 2. Gửi request và chuẩn hóa lỗi kết nối.
+  const execute = async (requestInit: RequestInit): Promise<Response> => {
+    try {
+      return await fetch(buildApiUrl(path), requestInit);
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw error;
+      }
 
-  try {
-    response = await fetch(buildApiUrl(path), init);
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw error;
+      throw new ApiError(
+        'Không thể kết nối đến máy chủ. Hãy kiểm tra backend và CORS.',
+        0, undefined, undefined, 'NETWORK',
+      );
     }
+  };
 
-    throw new ApiError(
-      'Không thể kết nối đến máy chủ. Hãy kiểm tra backend và CORS.',
-      0,
-    );
-  }
+  let response = await execute(init);
 
-  // Không tiếp tục xử lý request của phiên cũ
-  if (trackSession) {
-    assertCurrentSession(sessionVersion);
-  }
+  if (trackSession) assertCurrentSession(sessionVersion);
 
-  if (
-    response.status === 401 &&
-    !skipAuth &&
-    !skipRefresh &&
-    isBrowser()
-  ) {
+  // 3. Refresh Access Token khi nhận HTTP 401.
+  if (response.status === 401 && !skipAuth && !skipRefresh && isBrowser()) {
     const currentToken = tokenStorage.getAccessToken();
 
-    // Request khác có thể đã refresh Token thành công
     const tokenAlreadyRefreshed =
-      Boolean(currentToken) &&
-      currentToken !== accessToken;
+      Boolean(currentToken) && currentToken !== accessToken;
 
     const refreshed =
-      tokenAlreadyRefreshed ||
-      await refreshAccessToken(sessionVersion);
+      tokenAlreadyRefreshed || await refreshAccessToken(sessionVersion);
 
-    // Có thể người dùng đã logout trong lúc refresh
     assertCurrentSession(sessionVersion);
 
     if (!refreshed) {
@@ -462,7 +442,7 @@ async function request<T>(
 
       throw new ApiError(
         'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-        401,
+        401, undefined, undefined, 'SESSION',
       );
     }
 
@@ -473,52 +453,32 @@ async function request<T>(
 
       throw new ApiError(
         'Không tìm thấy Access Token hợp lệ.',
-        401,
+        401, undefined, undefined, 'SESSION',
       );
     }
 
+    // 4. Gửi lại request với Token mới, giữ nguyên custom headers.
     const retryHeaders = new Headers(headers);
+    retryHeaders.set('Authorization', `Bearer ${newToken}`);
 
-    retryHeaders.set(
-      'Authorization',
-      `Bearer ${newToken}`,
-    );
-
-    try {
-      response = await fetch(buildApiUrl(path), {
-        ...init,
-        headers: retryHeaders,
-      });
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw error;
-      }
-
-      throw new ApiError(
-        'Không thể kết nối đến máy chủ.',
-        0,
-      );
-    }
+    response = await execute({ ...init, headers: retryHeaders });
 
     assertCurrentSession(sessionVersion);
 
-    // Không refresh lần thứ hai trong cùng request
     if (response.status === 401) {
       expireSession(sessionVersion);
 
       throw new ApiError(
         'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.',
-        401,
+        401, undefined, undefined, 'SESSION',
       );
     }
   }
 
+  // 5. Đọc dữ liệu và kiểm tra lại phiên đăng nhập.
   const data = await parseResponse<T>(response);
 
-  // Kiểm tra lần cuối sau khi đọc response body
-  if (trackSession) {
-    assertCurrentSession(sessionVersion);
-  }
+  if (trackSession) assertCurrentSession(sessionVersion);
 
   return data;
 }

@@ -1,0 +1,63 @@
+package com.watchstore.order.repository;
+
+import com.watchstore.order.entity.Order;
+import com.watchstore.order.enums.OrderStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.*;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface OrderRepository extends
+        JpaRepository<Order, UUID>,
+        JpaSpecificationExecutor<Order> {
+
+    Optional<Order> findByOrderCode(String orderCode);
+
+    boolean existsByOrderCode(String orderCode);
+
+    // Khách hàng xem đơn của mình
+    Optional<Order> findByIdAndUser_Id(UUID id, UUID userId);
+    //Chống tạo trùng đơn
+    Optional<Order> findByUser_IdAndIdempotencyKey(
+            UUID userId, String idempotencyKey
+    );
+    // Lịch sử đơn hàng
+    Page<Order> findByUser_Id(UUID userId, Pageable pageable);
+
+    Page<Order> findByUser_IdAndStatus(
+            UUID userId, OrderStatus status, Pageable pageable
+    );
+    //
+    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+    //Xác nhận, thanh toán, xuất kho
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.id = :id")
+    Optional<Order> findByIdForUpdate(@Param("id") UUID id);
+
+        //Khách hàng hủy đơn
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.id = :id AND o.user.id = :userId")
+    Optional<Order> findByIdAndUserIdForUpdate(
+            @Param("id") UUID id,
+            @Param("userId") UUID userId
+    );
+
+    //Scheduled job xử lý đơn hết hạn
+    @Query("""
+        SELECT o.id FROM Order o
+        WHERE o.status = :status
+          AND o.expiresAt <= :now
+        ORDER BY o.expiresAt ASC
+    """)
+    List<UUID> findExpiredOrderIds(
+            @Param("status") OrderStatus status,
+            @Param("now") LocalDateTime now,
+            Pageable pageable
+    );
+}

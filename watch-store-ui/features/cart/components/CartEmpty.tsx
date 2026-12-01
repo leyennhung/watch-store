@@ -33,7 +33,7 @@ export default function CartEmpty() {
       </h2>
 
       <p className="mt-2 text-sm text-stone-500">
-        Hãy khám phá bộ sưu tập và lựa chọn
+        Hãy khám phá các sản phẩm và lựa chọn
         chiếc đồng hồ phù hợp với bạn.
       </p>
 
@@ -41,12 +41,12 @@ export default function CartEmpty() {
                       justify-center gap-3
                       text-xs font-medium">
         <Link
-          href="/search"
+          href="/products"
           className="rounded bg-[#0f1f3d]
                      px-5 py-3 text-white
                      hover:bg-[#16305c]"
         >
-          Khám phá bộ sưu tập
+          Xem sản phẩm
         </Link>
 
         <Link
