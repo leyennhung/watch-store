@@ -1,14 +1,15 @@
 package com.watchstore.product.entity;
 
 import com.watchstore.inventory.entity.StockReceiptLine;
+import com.watchstore.order.entity.OrderItemSerial;
 import com.watchstore.product.enums.SerialNumberStatus;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "serial_numbers")
@@ -23,24 +24,17 @@ public class SerialNumber {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY,  optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "variant_id", nullable = false)
     private ProductVariant variant;
 
-    @Column(name = "serial_number",
-            nullable = false,
-            unique = true,
-            length = 100)
+    @Column(name = "serial_number", nullable = false, length = 100)
     private String serialNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private SerialNumberStatus status;
-
-    // SQL: CHAR(36), UUID dạng String
-    @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(name = "order_id", length = 36)
-    private String orderId;
+    @Builder.Default
+    private SerialNumberStatus status = SerialNumberStatus.IN_STOCK;
 
     @Column(name = "sold_at")
     private LocalDateTime soldAt;
@@ -55,9 +49,11 @@ public class SerialNumber {
     @JoinColumn(name = "receipt_line_id")
     private StockReceiptLine receiptLine;
 
-    @Column(name = "created_at",
-            nullable = false,
-            updatable = false)
+    @OneToMany(mappedBy = "serialNumber", fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<OrderItemSerial> orderAssignments = new ArrayList<>();
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
@@ -65,8 +61,9 @@ public class SerialNumber {
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        createdAt = now;
+        updatedAt = now;
 
         if (status == null) {
             status = SerialNumberStatus.IN_STOCK;

@@ -166,3 +166,20 @@ export interface OrderDetailResponse extends OrderListResponse {
   cancelledAt?: string | null;
   updatedAt: string;
 }
+
+// Request hủy đơn hàng.
+export interface OrderCancelRequest {
+  reason: string;
+}
+
+// Kết quả thực hiện thao tác cập nhật đơn hàng.
+export interface OrderActionResponse {
+  orderId: string;
+  orderCode: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  confirmedAt?: string | null;
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
+  updatedAt: string;
+}

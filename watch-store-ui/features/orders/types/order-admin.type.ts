@@ -76,11 +76,21 @@ export interface AdminOrderStatsResponse {
 }
 
 // Response cập nhập trạng thái đơn hàng 
+// export interface OrderActionResponse {
+//   orderId: string;
+//   orderCode: string;
+//   status: OrderStatus;
+//   paymentStatus: PaymentStatus;
+//   confirmedAt?: string | null;
+//   updatedAt: string;
+// }
 export interface OrderActionResponse {
   orderId: string;
   orderCode: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   confirmedAt?: string | null;
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
   updatedAt: string;
 }

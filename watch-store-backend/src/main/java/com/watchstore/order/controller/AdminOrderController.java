@@ -1,8 +1,10 @@
 package com.watchstore.order.controller;
 
 import com.watchstore.order.dto.request.AdminOrderFilterRequest;
+import com.watchstore.order.dto.request.OrderCancelRequest;
 import com.watchstore.order.dto.response.*;
 import com.watchstore.order.service.AdminOrderQueryService;
+import com.watchstore.order.service.OrderCancellationService;
 import com.watchstore.order.service.OrderLifecycleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,7 @@ public class AdminOrderController {
 
     private final AdminOrderQueryService adminOrderQueryService;
     private final OrderLifecycleService orderLifecycleService;
+    private final OrderCancellationService orderCancellationService;
 
     // Lấy thống kê tổng quan đơn hàng.
     @GetMapping("/stats")
@@ -46,5 +49,13 @@ public class AdminOrderController {
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ORDER_MANAGE')")
     public OrderActionResponse confirmOrder(@PathVariable UUID orderId) {
         return orderLifecycleService.confirmOrder(orderId);
+    }
+
+    // Admin/Staff hủy đơn hàng chưa bàn giao.
+    @PostMapping("/{orderId}/cancel")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ORDER_MANAGE')")
+    public OrderActionResponse cancelOrder(@PathVariable UUID orderId,
+                                           @Valid @RequestBody OrderCancelRequest request) {
+        return orderCancellationService.cancelAdminOrder(orderId, request);
     }
 }

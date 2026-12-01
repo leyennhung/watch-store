@@ -1,5 +1,6 @@
 import { http } from '@/lib/http/http-client';
 import type {AdminOrderFilterParams, AdminOrderPageResponse, AdminOrderDetailResponse, AdminOrderStatsResponse, OrderActionResponse,} from '../types/order-admin.type';
+import { OrderCancelRequest } from '../types/order.type';
 
 export const adminOrderService = {
   // Lấy danh sách đơn hàng có phân trang và bộ lọc.
@@ -56,4 +57,9 @@ export const adminOrderService = {
   // Admin/Staff xác nhận đơn hàng.
     confirmOrder: (orderId: string): Promise<OrderActionResponse> =>
     http.post<OrderActionResponse>(`/mgmt/orders/${encodeURIComponent(orderId)}/confirm`, {}),
+
+    // Admin/Staff hủy đơn hàng.
+    cancelOrder: (orderId: string, payload: OrderCancelRequest): Promise<OrderActionResponse> =>
+    http.post<OrderActionResponse>(`/mgmt/orders/${encodeURIComponent(orderId)}/cancel`, payload),
+
 };

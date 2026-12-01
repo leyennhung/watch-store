@@ -45,4 +45,8 @@ public interface ShipmentRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Shipment s WHERE s.id = :id")
     Optional<Shipment> findByIdForUpdate(@Param("id") UUID id);
+
+    // kiểm tra đơn đã có bản ghi shipment chưa
+    boolean existsByOrder_Id(UUID orderId);
+
 }

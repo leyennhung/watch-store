@@ -17,5 +17,7 @@ public class OrderActionResponse {
     private OrderStatus status;
     private PaymentStatus paymentStatus;
     private LocalDateTime confirmedAt;
+    private LocalDateTime cancelledAt;
+    private String cancellationReason;
     private LocalDateTime updatedAt;
 }

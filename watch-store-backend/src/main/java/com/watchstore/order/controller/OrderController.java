@@ -1,11 +1,10 @@
 package com.watchstore.order.controller;
 
 import com.watchstore.order.dto.request.CreateOrderRequest;
+import com.watchstore.order.dto.request.OrderCancelRequest;
 import com.watchstore.order.dto.request.OrderFilterRequest;
-import com.watchstore.order.dto.response.CreateOrderResponse;
-import com.watchstore.order.dto.response.OrderDetailResponse;
-import com.watchstore.order.dto.response.OrderListResponse;
-import com.watchstore.order.dto.response.PageResponse;
+import com.watchstore.order.dto.response.*;
+import com.watchstore.order.service.OrderCancellationService;
 import com.watchstore.order.service.OrderQueryService;
 import com.watchstore.order.service.OrderService;
 import com.watchstore.security.util.SecurityUtils;
@@ -25,6 +24,7 @@ public class OrderController {
 
     private final OrderService orderService;
     private final OrderQueryService orderQueryService;
+    private final OrderCancellationService orderCancellationService;
 
     // Tạo đơn hàng từ báo giá Checkout.
     @PostMapping
@@ -51,5 +51,14 @@ public class OrderController {
     public OrderDetailResponse getOrderDetail(@PathVariable UUID orderId) {
         UUID userId = UUID.fromString(SecurityUtils.getCurrentUserId());
         return orderQueryService.getOrderDetail(userId, orderId);
+    }
+
+    // Customer hủy đơn hàng của mình trước khi được xác nhận.
+    @PostMapping("/{orderId}/cancel")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public OrderActionResponse cancelOrder(
+            @PathVariable UUID orderId,
+            @Valid @RequestBody OrderCancelRequest request) {
+        return orderCancellationService.cancelCustomerOrder(orderId, request);
     }
 }

@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminOrderService } from '../services/admin-order.service';
 import { adminOrderKeys } from './useAdminOrders';
+import { OrderCancelRequest } from '../types/order.type';
 
 // Quản lý các thao tác cập nhật đơn hàng.
 export function useAdminOrderActions(userId: string, orderId: string) {
@@ -25,5 +26,16 @@ export function useAdminOrderActions(userId: string, orderId: string) {
     onSettled: invalidateOrderQueries,
   });
 
-  return { confirmOrder };
+  // Hủy đơn hàng.
+  const cancelOrder = useMutation({
+    mutationKey: [...adminOrderKeys.detail(userId, orderId), 'cancel'],
+    mutationFn: (payload: OrderCancelRequest) => adminOrderService.cancelOrder(orderId, payload),
+    retry: false,
+    onSettled: invalidateOrderQueries,
+  });
+
+  // Không cho thực hiện nhiều thao tác đồng thời trên cùng giao diện.
+  const isSubmitting = confirmOrder.isPending || cancelOrder.isPending;
+
+  return { confirmOrder, cancelOrder, isSubmitting };
 }

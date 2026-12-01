@@ -1,6 +1,6 @@
 import { http } from '@/lib/http/http-client';
 
-import type {CreateOrderRequest,CreateOrderResponse, OrderDetailResponse, OrderFilterParams, OrderPageResponse,} from '../types/order.type';
+import type {CreateOrderRequest,CreateOrderResponse, OrderActionResponse, OrderCancelRequest, OrderDetailResponse, OrderFilterParams, OrderPageResponse,} from '../types/order.type';
 
 
 export const orderService = {
@@ -34,4 +34,9 @@ export const orderService = {
   // Lấy chi tiết đơn hàng của khách hàng hiện tại.
   getOrderDetail: (orderId: string): Promise<OrderDetailResponse> =>
     http.get<OrderDetailResponse>(`/orders/${encodeURIComponent(orderId)}`),
+
+  // Customer hủy đơn hàng của mình.
+cancelOrder: (orderId: string, payload: OrderCancelRequest): Promise<OrderActionResponse> =>
+  http.post<OrderActionResponse>(`/orders/${encodeURIComponent(orderId)}/cancel`, payload),
+
 };

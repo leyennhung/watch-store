@@ -78,7 +78,7 @@ export default function AdminOrderDetailView({ userId, orderId, canManage }: Pro
             </div>
 
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a7b3c]">Hồ sơ đơn hàng</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a7b3c]">Đơn hàng</p>
               <h1 className="mt-1 font-display text-2xl text-[#0f1f3d] sm:text-3xl">Chi Tiết Đơn Hàng</h1>
               <p className="mt-1 break-all text-sm font-semibold text-[#9a7b3c]">#{order.orderCode}</p>
 

@@ -44,4 +44,13 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
         WHERE p.id = :id
     """)
     Optional<Payment> findByIdForUpdate(@Param("id") UUID id);
+
+    // lấy tất cả giao dịch thanh toán của đơn hàng - để kiểm tra huỷ đơn
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT p FROM Payment p
+    WHERE p.order.id = :orderId
+    ORDER BY p.id ASC
+    """)
+    List<Payment> findAllByOrderIdForUpdate(@Param("orderId") UUID orderId);
 }
