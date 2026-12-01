@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/watch_store?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/watch_store?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=%2B07:00&forceConnectionTimeZoneToSession=true}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -24,6 +24,9 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 5s
+      connect-timeout: 5s
 
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
@@ -40,6 +43,9 @@ logging:
   level:
     root: INFO
     com.watchstore: DEBUG
+    com.watchstore.payment.integration.vnpay: DEBUG
 
 jwt:
   secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+vnpay:
+  process-return-enabled: true

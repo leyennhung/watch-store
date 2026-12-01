@@ -1,18 +1,37 @@
 import { http } from '@/lib/http/http-client';
 
-import type {CreateOrderRequest,CreateOrderResponse,} from '../types/order.type';
+import type {CreateOrderRequest,CreateOrderResponse, OrderDetailResponse, OrderFilterParams, OrderPageResponse,} from '../types/order.type';
 
-const BASE_URL = '/orders';
 
 export const orderService = {
   // Tạo đơn hàng và chống gửi trùng request.
-  createOrder: (
-    payload: CreateOrderRequest,
-    idempotencyKey: string,
-  ): Promise<CreateOrderResponse> =>
-    http.post<CreateOrderResponse>(BASE_URL, payload, {
-      headers: {
-        'Idempotency-Key': idempotencyKey,
-      },
+  createOrder: ( payload: CreateOrderRequest, idempotencyKey: string,): Promise<CreateOrderResponse> =>
+    http.post<CreateOrderResponse>('/orders', payload, {
+      headers: {'Idempotency-Key': idempotencyKey,},
     }),
+
+     // Lấy danh sách đơn hàng của khách hàng hiện tại.
+  getOrders: (params: OrderFilterParams = {}): Promise<OrderPageResponse> => {
+    const query = new URLSearchParams();
+    if (params.page != null) {
+      query.set('page', String(params.page));
+    }
+    if (params.size != null) {
+      query.set('size', String(params.size));
+    }
+    if (params.status) {
+      query.set('status', params.status);
+    }
+    if (params.paymentStatus) {
+      query.set('paymentStatus', params.paymentStatus);
+    }
+    const queryString = query.toString();
+    return http.get<OrderPageResponse>(
+      `/orders${queryString ? `?${queryString}` : ''}`,
+    );
+  },
+
+  // Lấy chi tiết đơn hàng của khách hàng hiện tại.
+  getOrderDetail: (orderId: string): Promise<OrderDetailResponse> =>
+    http.get<OrderDetailResponse>(`/orders/${encodeURIComponent(orderId)}`),
 };

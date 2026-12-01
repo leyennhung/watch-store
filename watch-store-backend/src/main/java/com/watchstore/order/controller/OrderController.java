@@ -1,7 +1,12 @@
 package com.watchstore.order.controller;
 
 import com.watchstore.order.dto.request.CreateOrderRequest;
+import com.watchstore.order.dto.request.OrderFilterRequest;
 import com.watchstore.order.dto.response.CreateOrderResponse;
+import com.watchstore.order.dto.response.OrderDetailResponse;
+import com.watchstore.order.dto.response.OrderListResponse;
+import com.watchstore.order.dto.response.PageResponse;
+import com.watchstore.order.service.OrderQueryService;
 import com.watchstore.order.service.OrderService;
 import com.watchstore.security.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +24,7 @@ import java.util.UUID;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderQueryService orderQueryService;
 
     // Tạo đơn hàng từ báo giá Checkout.
     @PostMapping
@@ -31,5 +37,19 @@ public class OrderController {
         String ipAddress = httpRequest.getRemoteAddr();
 
         return orderService.createOrder(userId, idempotencyKey, request, ipAddress);
+    }
+
+    // Lấy danh sách đơn hàng của khách hàng.
+    @GetMapping
+    public PageResponse<OrderListResponse> getOrders(@Valid @ModelAttribute OrderFilterRequest filter) {
+        UUID userId = UUID.fromString(SecurityUtils.getCurrentUserId());
+        return orderQueryService.getOrders(userId, filter);
+    }
+
+    // Lấy chi tiết đơn hàng của khách hàng.
+    @GetMapping("/{orderId}")
+    public OrderDetailResponse getOrderDetail(@PathVariable UUID orderId) {
+        UUID userId = UUID.fromString(SecurityUtils.getCurrentUserId());
+        return orderQueryService.getOrderDetail(userId, orderId);
     }
 }

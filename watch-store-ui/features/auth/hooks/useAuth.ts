@@ -105,15 +105,23 @@ export function useAuth() {
         authService.logout();
 
         // Hủy các Cart query đang thực hiện
-        await queryClient.cancelQueries({
-          queryKey: ['cart'],
-        });
+        // await queryClient.cancelQueries({
+        //   queryKey: ['cart'],
+        // });
 
         // Xóa toàn bộ Cart cache
-        queryClient.removeQueries({
-          queryKey: ['cart'],
-        });
+        // queryClient.removeQueries({
+        //   queryKey: ['cart'],
+        // });
+
+      }finally {
+        try {
+       // Hủy toàn bộ query đang thực hiện.
+        await queryClient.cancelQueries();
+
       } finally {
+        // Xóa toàn bộ query và mutation cache.
+        queryClient.clear();
         setLoading(false);
 
         // Tải lại ứng dụng
@@ -121,6 +129,7 @@ export function useAuth() {
       }
     }
   }
+}
 
   function clearMessages() {
     setError('');

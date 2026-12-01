@@ -5,5 +5,7 @@ public enum InventoryTransactionType {
     SALE,
     RETURN,
     ADJUSTMENT,
-    DAMAGED
+    DAMAGED,
+    RESERVE,
+    RELEASE
 }

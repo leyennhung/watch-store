@@ -254,9 +254,17 @@ export default function Header() {
                     onClick={() => setMenuOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-3 py-2 text-stone-700 transition hover:bg-[#fbf8f2]"
                   >
-                    <UserIcon />
-                    Hồ sơ hội viên
+                  <UserIcon />
+                    Thông tin tài khoản
                   </Link>
+
+                  {/* Đơn hàng */}
+                    <Link
+                      href="/orders"
+                      className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#9a7b3c]"
+                    >
+                      Đơn hàng của tôi
+                    </Link>
 
                   {/* ĐĂNG XUẤT */}
                   <button

@@ -1,0 +1,422 @@
+'use client';
+
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import {
+  ArrowLeft, ClipboardList, CalendarDays, MapPin,
+  UserRound, Phone, Mail, Wallet, CreditCard, Truck,
+  Package, ShoppingBag, MessageSquare, Clock,
+  AlertCircle, ReceiptText, type LucideIcon,
+} from 'lucide-react';
+
+import { useOrderDetail } from '../hooks/useOrderDetail';
+import { OrderStatusBadge, PaymentStatusBadge } from './OrderStatusBadge';
+import OrderStatusTimeline from './OrderStatusTimeline';
+import OrderItemList from './OrderItemList';
+import { OrderLoading, OrderError } from './OrderState';
+import { formatOrderDate, formatOrderPrice } from '../utils/order-format';
+import { PAYMENT_METHOD_LABEL } from '../utils/order-status';
+
+type Props = {
+  userId: string;
+  orderId: string;
+};
+
+type SectionCardProps = {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  children: ReactNode;
+};
+
+type InfoRowProps = {
+  icon?: LucideIcon;
+  label: string;
+  children: ReactNode;
+};
+
+// Khung hiển thị dùng chung cho các nhóm thông tin.
+function SectionCard({ icon: Icon, title, description, children }: SectionCardProps) {
+  return (
+    <div className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
+      <div className="flex items-center gap-3 border-b border-[#e9e4da] bg-[#faf8f3] px-5 py-4">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#eee7d8] text-[#9a7b3c]">
+          <Icon size={21} strokeWidth={1.8} />
+        </div>
+
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+          {description && (
+            <p className="mt-0.5 text-xs text-gray-500">{description}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="p-5">{children}</div>
+    </div>
+  );
+}
+
+// Hiển thị một trường thông tin có nhãn và icon.
+function InfoRow({ icon: Icon, label, children }: InfoRowProps) {
+  return (
+    <div className="flex items-start gap-3">
+      {Icon && (
+        <Icon size={18} strokeWidth={1.8}
+          className="mt-0.5 shrink-0 text-[#9a7b3c]" />
+      )}
+
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-gray-500">{label}</p>
+        <div className="mt-1 break-words text-sm font-medium leading-relaxed text-gray-800">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function OrderDetailView({ userId, orderId }: Props) {
+  const { data: order, isLoading, isError, refetch } = useOrderDetail(userId, orderId);
+
+  if (isLoading) return <OrderLoading />;
+
+  if (isError || !order) {
+    return (
+      <div className="space-y-4">
+        <Link href="/orders"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#9a7b3c] hover:underline">
+          <ArrowLeft size={16} /> Quay lại đơn hàng của tôi
+        </Link>
+
+        <OrderError onRetry={() => void refetch()} />
+      </div>
+    );
+  }
+
+  // Kiểm tra đơn hàng đang chờ thanh toán VNPay.
+  const canContinuePayment =
+    order.paymentMethod === 'VNPAY' &&
+    order.status === 'PENDING_PAYMENT' &&
+    order.paymentStatus === 'PENDING';
+
+  return (
+    <section className="min-w-0 space-y-5">
+
+      {/* Điều hướng */}
+      <Link href="/orders"
+        className="inline-flex items-center gap-2 text-sm font-medium text-[#9a7b3c] transition-colors hover:text-[#826731] hover:underline">
+        <ArrowLeft size={17} />
+        Quay lại đơn hàng của tôi
+      </Link>
+
+      {/* Thông tin chung của đơn hàng */}
+      <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#f4efe5] text-[#9a7b3c]">
+              <ClipboardList size={25} strokeWidth={1.7} />
+            </div>
+
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold text-gray-900">
+                Chi tiết đơn hàng
+              </h1>
+              <p className="mt-1 break-all text-sm font-medium text-[#9a7b3c]">
+                {order.orderCode}
+              </p>
+            </div>
+          </div>
+
+          <OrderStatusBadge status={order.status} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 bg-gray-50/60 px-5 py-3">
+          <CalendarDays size={16} className="text-[#9a7b3c]" />
+          <span className="text-xs text-gray-500">Ngày đặt hàng:</span>
+          <span className="text-sm font-medium text-gray-700">
+            {formatOrderDate(order.createdAt)}
+          </span>
+        </div>
+
+        {/* Lý do hủy đơn hàng */}
+        {order.cancellationReason && (
+          <div className="mx-5 my-4 flex items-start gap-3 rounded-lg border border-red-100 bg-red-50 p-4">
+            <AlertCircle size={20} className="shrink-0 text-red-600" />
+
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-red-800">Lý do hủy đơn hàng</p>
+              <p className="mt-1 break-words text-sm leading-relaxed text-red-700">
+                {order.cancellationReason}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Thông báo đơn hàng đang chờ thanh toán */}
+        {order.status === 'PENDING_PAYMENT' && order.expiresAt && (
+          <div className="mx-5 my-4 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+            <div className="flex items-start gap-3">
+              <Clock size={21} className="shrink-0 text-amber-600" />
+
+              <div>
+                <p className="text-sm font-semibold text-amber-800">
+                  Đơn hàng đang chờ thanh toán
+                </p>
+                <p className="mt-1 text-xs text-amber-700">
+                  Thời hạn: {formatOrderDate(order.expiresAt)}
+                </p>
+              </div>
+            </div>
+
+            {canContinuePayment && (
+              <Link href={`/payment/result?orderId=${encodeURIComponent(order.orderId)}`}
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-[#9a7b3c] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#826731]">
+                <CreditCard size={17} />
+                Tiếp tục thanh toán
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Tiến trình và lịch sử đơn hàng */}
+      <OrderStatusTimeline status={order.status} histories={order.statusHistory} />
+
+      {/* Thông tin người nhận và thanh toán */}
+      <div className="grid gap-4 md:grid-cols-2">
+
+        {/* Thông tin nhận hàng */}
+        <SectionCard icon={MapPin} title="Địa chỉ nhận hàng"
+          description="Thông tin người nhận đơn hàng">
+
+          <div className="space-y-5">
+            <InfoRow icon={UserRound} label="Người nhận">
+              <span className="text-base font-semibold text-gray-900">
+                {order.recipient.fullName}
+              </span>
+            </InfoRow>
+
+            <InfoRow icon={Phone} label="Số điện thoại">
+              {order.recipient.phone}
+            </InfoRow>
+
+            {order.recipient.email && (
+              <InfoRow icon={Mail} label="Email">
+                <span className="break-all">{order.recipient.email}</span>
+              </InfoRow>
+            )}
+
+            <div className="border-t border-gray-100 pt-4">
+              <InfoRow icon={MapPin} label="Địa chỉ giao hàng">
+                {order.recipient.fullAddress}
+              </InfoRow>
+            </div>
+          </div>
+        </SectionCard>
+
+        {/* Thông tin thanh toán */}
+        <SectionCard icon={Wallet} title="Thông tin thanh toán"
+          description="Phương thức và trạng thái giao dịch">
+
+          <div className="space-y-4">
+            <InfoRow icon={CreditCard} label="Phương thức thanh toán">
+              {PAYMENT_METHOD_LABEL[order.paymentMethod]}
+            </InfoRow>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-100 bg-gray-50 p-3">
+              <span className="text-sm text-gray-600">Trạng thái thanh toán</span>
+              <PaymentStatusBadge status={order.paymentStatus} />
+            </div>
+
+            {/* Danh sách giao dịch thanh toán */}
+            {order.payments.length > 0 && (
+              <div className="space-y-3 border-t border-gray-100 pt-4">
+                <div className="flex items-center gap-2">
+                  <ReceiptText size={16} className="text-[#9a7b3c]" />
+                  <h3 className="text-sm font-semibold text-gray-800">
+                    Chi tiết giao dịch
+                  </h3>
+                </div>
+
+                {order.payments.map((payment) => (
+                  <div key={payment.paymentId}
+                    className="space-y-3 rounded-lg border border-gray-200 p-4">
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs text-gray-500">Số tiền giao dịch</p>
+                        <p className="mt-1 text-lg font-semibold text-[#9a7b3c]">
+                          {formatOrderPrice(payment.amount)}
+                        </p>
+                      </div>
+
+                      <PaymentStatusBadge status={payment.status} />
+                    </div>
+
+                    <div className="space-y-2 border-t border-gray-100 pt-3">
+                      <div>
+                        <p className="text-xs text-gray-500">Mã giao dịch</p>
+                        <p className="mt-1 break-all text-xs font-medium text-gray-700">
+                          {payment.transactionRef}
+                        </p>
+                      </div>
+
+                      {payment.paidAt && (
+                        <div className="flex flex-wrap justify-between gap-2 text-xs">
+                          <span className="text-gray-500">Thanh toán lúc</span>
+                          <span className="font-medium text-gray-700">
+                            {formatOrderDate(payment.paidAt)}
+                          </span>
+                        </div>
+                      )}
+
+                      {payment.bankCode && (
+                        <div className="flex justify-between gap-2 text-xs">
+                          <span className="text-gray-500">Ngân hàng</span>
+                          <span className="font-medium text-gray-700">
+                            {payment.bankCode}
+                          </span>
+                        </div>
+                      )}
+
+                      {payment.refundedAmount > 0 && (
+                        <div className="flex justify-between gap-2 rounded-md bg-green-50 p-2 text-xs text-green-700">
+                          <span>Số tiền đã hoàn</span>
+                          <span className="font-semibold">
+                            {formatOrderPrice(payment.refundedAmount)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </SectionCard>
+      </div>
+
+      {/* Thông tin vận chuyển */}
+      <SectionCard icon={Truck} title="Thông tin vận chuyển"
+        description="Theo dõi quá trình giao nhận đơn hàng">
+
+        {order.shipments.length === 0 ? (
+          <div className="flex flex-col items-center rounded-lg border border-dashed border-gray-200 bg-gray-50/60 px-4 py-7 text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+              <Package size={25} strokeWidth={1.5} />
+            </div>
+
+            <p className="text-sm font-medium text-gray-700">
+              Chưa có thông tin vận đơn
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-gray-500">
+              Thông tin vận chuyển sẽ được hiển thị khi có vận đơn.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {order.shipments.map((shipment) => (
+              <div key={shipment.shipmentId}
+                className="overflow-hidden rounded-lg border border-gray-200">
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-gray-50 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <Truck size={19} className="text-[#9a7b3c]" />
+                    <span className="text-sm font-semibold text-gray-800">
+                      {shipment.provider === 'GHN' ? 'Giao Hàng Nhanh' : shipment.provider}
+                    </span>
+                  </div>
+
+                  <span className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-600">
+                    {shipment.status}
+                  </span>
+                </div>
+
+                <div className="grid gap-4 p-4 sm:grid-cols-2">
+                  <InfoRow icon={Package} label="Mã vận đơn">
+                    <span className="break-all font-semibold text-[#9a7b3c]">
+                      {shipment.trackingCode ?? 'Chưa cập nhật'}
+                    </span>
+                  </InfoRow>
+
+                  {shipment.expectedDeliveryAt && (
+                    <InfoRow icon={CalendarDays} label="Dự kiến giao hàng">
+                      {formatOrderDate(shipment.expectedDeliveryAt)}
+                    </InfoRow>
+                  )}
+
+                  {shipment.deliveredAt && (
+                    <InfoRow icon={CalendarDays} label="Thời gian giao thành công">
+                      <span className="text-green-700">
+                        {formatOrderDate(shipment.deliveredAt)}
+                      </span>
+                    </InfoRow>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
+
+      {/* Danh sách sản phẩm và tổng giá trị đơn hàng */}
+      <SectionCard icon={ShoppingBag}
+        title={`Sản phẩm đã đặt (${order.totalQuantity})`}
+        description="Chi tiết sản phẩm và chính sách bảo hành">
+
+        <OrderItemList items={order.items} showWarranty />
+
+        {/* Tổng kết chi phí */}
+        <div className="mt-4 flex justify-end border-t border-gray-200 pt-5">
+          <div className="w-full space-y-3 sm:max-w-md">
+
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="text-gray-500">Tạm tính</span>
+              <span className="font-medium text-gray-800">
+                {formatOrderPrice(order.subtotal)}
+              </span>
+            </div>
+
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="text-gray-500">Phí vận chuyển</span>
+              <span className="font-medium text-gray-800">
+                {formatOrderPrice(order.shippingFee)}
+              </span>
+            </div>
+
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="text-gray-500">Giảm giá</span>
+              <span className={order.discountAmount > 0 ? 'font-medium text-green-700' : 'font-medium text-gray-800'}>
+                {order.discountAmount > 0 ? '-' : ''}
+                {formatOrderPrice(order.discountAmount)}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e9e4da] bg-[#faf8f3] px-4 py-4">
+              <span className="text-sm font-semibold text-gray-900">
+                Tổng thanh toán
+              </span>
+              <span className="text-2xl font-bold text-[#9a7b3c]">
+                {formatOrderPrice(order.totalAmount)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </SectionCard>
+
+      {/* Ghi chú của khách hàng */}
+      {order.customerNote && (
+        <SectionCard icon={MessageSquare} title="Ghi chú đơn hàng"
+          description="Yêu cầu của khách hàng khi đặt hàng">
+
+          <div className="rounded-r-lg border-l-4 border-[#9a7b3c] bg-[#faf8f3] px-4 py-3">
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700">
+              {order.customerNote}
+            </p>
+          </div>
+        </SectionCard>
+      )}
+    </section>
+  );
+}

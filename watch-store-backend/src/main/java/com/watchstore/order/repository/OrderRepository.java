@@ -1,10 +1,12 @@
 package com.watchstore.order.repository;
 
+import com.watchstore.order.dto.response.AdminOrderStatsResponse;
 import com.watchstore.order.entity.Order;
 import com.watchstore.order.enums.OrderStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
@@ -60,4 +62,25 @@ public interface OrderRepository extends
             @Param("now") LocalDateTime now,
             Pageable pageable
     );
+
+    // Tải thông tin khách hàng cùng đơn hàng khi truy vấn phân trang.
+    @Override
+    @EntityGraph(attributePaths = "user")
+    Page<Order> findAll(Specification<Order> spec, Pageable pageable);
+
+    // Thống kê toàn bộ đơn hàng dành cho Admin/Staff.
+    @Query("""
+    SELECT new com.watchstore.order.dto.response.AdminOrderStatsResponse(
+        COUNT(o),
+        COALESCE(SUM(CASE WHEN o.status = 'PENDING_CONFIRMATION' THEN 1L ELSE 0L END), 0L),
+        COALESCE(SUM(CASE WHEN o.status = 'SHIPPING' THEN 1L ELSE 0L END), 0L),
+        COALESCE(SUM(CASE WHEN o.status IN ('DELIVERED', 'COMPLETED') THEN 1L ELSE 0L END), 0L),
+        COALESCE(SUM(CASE WHEN o.paymentStatus = 'PAID' THEN 1L ELSE 0L END), 0L),
+        COALESCE(SUM(CASE
+            WHEN o.status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'COMPLETED')
+            THEN o.totalAmount ELSE 0 END), 0)
+    )
+    FROM Order o
+    """)
+    AdminOrderStatsResponse getAdminOrderStats();
 }

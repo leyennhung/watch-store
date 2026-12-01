@@ -1,10 +1,10 @@
 package com.watchstore.inventory.entity;
 
+import com.watchstore.order.entity.Order;
 import com.watchstore.product.entity.ProductVariant;
+import com.watchstore.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -21,7 +21,7 @@ public class InventoryTransaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "variant_id", nullable = false)
     private ProductVariant variant;
 
@@ -39,12 +39,30 @@ public class InventoryTransaction {
     private Long createdBy;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "actor_user_id")
+    private User actorUser;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "receipt_id")
     private StockReceipt receipt;
 
-    @Column(name = "created_at",
-            nullable = false,
-            updatable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id")
+    private Order order;
+
+    @Column(name = "stock_before")
+    private Integer stockBefore;
+
+    @Column(name = "stock_after")
+    private Integer stockAfter;
+
+    @Column(name = "reserved_before")
+    private Integer reservedBefore;
+
+    @Column(name = "reserved_after")
+    private Integer reservedAfter;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist

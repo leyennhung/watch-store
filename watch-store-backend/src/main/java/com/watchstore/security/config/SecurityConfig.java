@@ -179,10 +179,11 @@ public class SecurityConfig {
                                 ).hasAnyAuthority("ROLE_ADMIN", "BRAND_MANAGE")
 
                                 // Order
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/v1/admin/orders/**"
-                                ).hasAnyAuthority("ROLE_ADMIN", "ORDER_READ")
+                                .requestMatchers(HttpMethod.GET, "/api/v1/mgmt/orders/**")
+                                .hasAnyAuthority("ROLE_ADMIN", "ORDER_READ", "ORDER_MANAGE")
+
+                                .requestMatchers("/api/v1/mgmt/orders/**")
+                                .hasAnyAuthority("ROLE_ADMIN", "ORDER_MANAGE")
 
                                 .requestMatchers(
                                         HttpMethod.POST,
