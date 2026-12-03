@@ -14,6 +14,33 @@ export function hasOrderHandover(order: OrderDetailResponse): boolean {
 export function isBeforeHandover(order: OrderDetailResponse): boolean {
   return order.status === 'CONFIRMED' && !hasOrderHandover(order);
 }
+// Kiểm tra vận đơn đã giao thành công
+export function hasDeliveredShipment( order: OrderDetailResponse): boolean {
+    return order.shipments.some(
+      shipment =>
+        shipment.provider === 'GHN' &&
+        shipment.status === 'DELIVERED' &&
+        Boolean(shipment.deliveredAt),
+    );
+  }
+
+  // Kiểm tra điều kiện hoàn thành đơn hàng
+  export function canCompleteOrder(order: OrderDetailResponse): boolean {
+  return (
+    order.status === 'DELIVERED' &&
+    order.paymentStatus === 'PAID' &&
+    Boolean(order.shippedAt) &&
+    Boolean(order.deliveredAt) &&
+    !order.completedAt &&
+    !order.cancelledAt &&
+    hasDeliveredShipment(order) &&
+    !order.shipments.some(
+      shipment =>
+        shipment.status === 'RETURNING' ||
+        shipment.status === 'RETURNED',
+    )
+  );
+}
 
 // Kiểm tra điều kiện thanh toán để xử lý đơn hàng.
 export function isOrderPaymentValid(order: OrderDetailResponse): boolean {
@@ -102,4 +129,14 @@ export function canCancelAdminOrder(order: OrderDetailResponse): boolean {
 // Tính số tiền thu hộ dự kiến để hiển thị trước khi tạo vận đơn.
 export function getExpectedCodAmount(order: OrderDetailResponse): number {
   return order.paymentMethod === 'COD' ? order.totalAmount : 0;
+}
+
+// Customer chỉ được hủy đơn hàng trước khi cửa hàng xác nhận.
+export function canCancelCustomerOrder(order: OrderDetailResponse): boolean {
+  return order.status === 'PENDING_CONFIRMATION' &&
+    isOrderPaymentValid(order) &&
+    !hasBlockingShipment(order.shipments) &&
+    !hasOrderHandover(order) &&
+    !order.confirmedAt &&
+    !order.cancelledAt;
 }

@@ -1,6 +1,7 @@
 package com.watchstore.shipping.service;
 import com.watchstore.order.enums.OrderStatus;
 import com.watchstore.order.service.OrderHandoverService;
+import com.watchstore.order.service.OrderDeliveryService;
 import com.watchstore.shipping.enums.ShippingProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -59,6 +60,7 @@ public class ShipmentTransactionService {
     private final GhnShipmentRequestMapper ghnShipmentRequestMapper;
     private final GhnShipmentStatusMapper ghnShipmentStatusMapper;
     private final OrderHandoverService orderHandoverService;
+    private final OrderDeliveryService orderDeliveryService;
     private final ObjectMapper objectMapper;
 
     // ==================== CREATE SHIPMENT ====================
@@ -333,6 +335,9 @@ public class ShipmentTransactionService {
 
         // 9. Cập nhật trạng thái vận đơn sau khi xử lý nghiệp vụ thành công.
         shipment.setStatus(target);
+        if (target == ShipmentStatus.DELIVERED) {
+            orderDeliveryService.deliver(order, shipment);
+        }
 
         if (target == ShipmentStatus.CANCELLED && shipment.getCancelledAt() == null) {
             shipment.setCancelledAt(now());

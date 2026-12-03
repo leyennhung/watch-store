@@ -1,14 +1,15 @@
 import Link from 'next/link';
-import { ImageOff, ShieldCheck, Package } from 'lucide-react';
+import { ImageOff, ShieldCheck, Package, Barcode } from 'lucide-react';
 import type { OrderItemResponse } from '../types/order.type';
-import { formatOrderPrice, formatOrderAttributes } from '../utils/order-format';
-import { Barcode } from 'lucide-react';
+import {formatOrderPrice, formatOrderAttributes, formatWarrantyDate,} from '../utils/order-format';
+
 type Props = {
   items: OrderItemResponse[];
   showWarranty?: boolean;
+  showSerials?: boolean;
 };
 
-export default function OrderItemList({ items, showWarranty = false }: Props) {
+export default function OrderItemList({items, showWarranty = false, showSerials = false}: Props) {
   // Hiển thị khi đơn hàng không có sản phẩm.
   if (items.length === 0) {
     return (
@@ -21,11 +22,26 @@ export default function OrderItemList({ items, showWarranty = false }: Props) {
 
   return (
     <div className="divide-y divide-gray-100">
-      {items.map((item) => {
+      {items.map(item => {
         const attributes = formatOrderAttributes(item.attributes);
         const productUrl = `/products/${encodeURIComponent(item.productSlug)}`;
         const hasDiscount = item.originalPrice > item.unitPrice;
-        const hasWarranty = showWarranty && item.warrantyDuration != null && item.warrantyUnit;
+        const serials = item.serials ?? [];
+
+        // Kiểm tra chính sách bảo hành tại thời điểm đặt hàng.
+        const hasWarranty = typeof item.warrantyDuration === 'number' &&
+          item.warrantyDuration > 0 &&
+          (item.warrantyUnit === 'MONTH' || item.warrantyUnit === 'YEAR');
+
+        // Đếm số serial đã được Backend ghi nhận đầy đủ ngày bảo hành.
+        const warrantyCount = new Set(
+          serials.filter(serial =>
+            Boolean(serial.warrantyStartDate && serial.warrantyEndDate)
+          ).map(serial => serial.serialId)
+        ).size;
+
+        const warrantyRecorded = hasWarranty && item.quantity > 0 &&
+          serials.length === item.quantity && warrantyCount === item.quantity;
 
         return (
           <div key={item.orderItemId} className="flex items-start gap-3 py-5 sm:gap-5">
@@ -34,12 +50,8 @@ export default function OrderItemList({ items, showWarranty = false }: Props) {
             <Link href={productUrl}
               className="group flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 transition-colors hover:border-[#9a7b3c] sm:h-28 sm:w-28">
               {item.imageUrl ? (
-                <img
-                  src={item.imageUrl}
-                  alt={item.productName}
-                  loading="lazy"
-                  className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
-                />
+                <img src={item.imageUrl} alt={item.productName} loading="lazy"
+                  className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105" />
               ) : (
                 <div className="flex flex-col items-center gap-1.5 text-gray-400">
                   <ImageOff size={24} strokeWidth={1.5} />
@@ -50,8 +62,6 @@ export default function OrderItemList({ items, showWarranty = false }: Props) {
 
             {/* Thông tin sản phẩm và thành tiền */}
             <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-5">
-
-              {/* Thông tin sản phẩm */}
               <div className="min-w-0 space-y-2">
                 <Link href={productUrl}
                   className="line-clamp-2 text-sm font-semibold leading-relaxed text-gray-900 transition-colors hover:text-[#9a7b3c] sm:text-base">
@@ -93,48 +103,104 @@ export default function OrderItemList({ items, showWarranty = false }: Props) {
                   </span>
                 </div>
 
-                {/* Chính sách bảo hành tại thời điểm đặt hàng */}
-                {hasWarranty && (
-                  <div className="inline-flex items-center gap-1.5 rounded-md bg-[#faf8f3] px-2.5 py-1.5 text-xs font-medium text-[#9a7b3c]">
-                    <ShieldCheck size={15} strokeWidth={1.8} />
-                    Bảo hành {item.warrantyDuration}{' '}
-                    {item.warrantyUnit === 'YEAR' ? 'năm' : 'tháng'}
+                {/* Chính sách bảo hành sản phẩm */}
+                {showWarranty && (
+                  <div className="space-y-2 rounded-lg bg-[#faf8f3] p-3">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9a7b3c]">
+                      <ShieldCheck size={15} className="shrink-0" />
+                      {hasWarranty
+                        ? `Bảo hành ${item.warrantyDuration} ${item.warrantyUnit === 'YEAR' ? 'năm' : 'tháng'}`
+                        : 'Không áp dụng bảo hành'}
+                    </div>
+
+                    {hasWarranty && item.warrantyDescription && (
+                      <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-gray-500">
+                        {item.warrantyDescription}
+                      </p>
+                    )}
+
+                    {hasWarranty && (
+                      <p className={`text-[11px] ${
+                        warrantyRecorded ? 'font-medium text-emerald-700' : 'text-gray-500'
+                      }`}>
+                        {warrantyRecorded
+                          ? 'Đã ghi nhận thông tin bảo hành.'
+                          : serials.length > 0
+                            ? 'Thông tin ngày bảo hành đang được cập nhật.'
+                            : 'Bảo hành được ghi nhận khi giao hàng thành công.'}
+                      </p>
+                    )}
                   </div>
                 )}
 
-                {showWarranty && item.warrantyDescription && (
-                  <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-gray-500">
-                    {item.warrantyDescription}
-                  </p>
-                )}
-
-                {/* Hiển thị serial sản phẩm khi Backend cho phép */}
-                {Boolean(item.serials?.length) && (
-                <div className="mt-3 space-y-2 rounded-lg border border-[#e9e4da] bg-[#faf8f3] p-3">
-
+                {/* Serial và ngày bảo hành thực tế của từng sản phẩm */}
+                {showSerials && serials.length > 0 && (
+                  <div className="mt-3 space-y-2 rounded-lg border border-[#e9e4da] bg-[#faf8f3] p-3">
                     <div className="flex items-center gap-2">
-                    <Barcode size={16} className="text-[#9a7b3c]" />
-
-                    <p className="text-xs font-semibold text-[#0f1f3d]">
+                      <Barcode size={16} className="shrink-0 text-[#9a7b3c]" />
+                      <p className="text-xs font-semibold text-[#0f1f3d]">
                         Số serial sản phẩm
-                    </p>
+                      </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                    {item.serials?.map(serial => (
-                        <span
-                        key={serial.serialId}
-                        className="break-all rounded-md border border-[#e9e4da] bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700"
-                        >
-                        {serial.serialNumber}
-                        </span>
-                    ))}
-                    </div>
+                    {serials.map(serial => {
+                      const hasWarrantyDate = Boolean(
+                        serial.warrantyStartDate || serial.warrantyEndDate
+                      );
+
+                      const hasFullWarrantyDate = Boolean(
+                        serial.warrantyStartDate && serial.warrantyEndDate
+                      );
+
+                      return (
+                        <div key={serial.serialId}
+                          className="space-y-2 rounded-md border border-[#e9e4da] bg-white p-2.5">
+
+                          <div className="flex items-center gap-2">
+                            <Barcode size={15} className="shrink-0 text-[#9a7b3c]" />
+                            <span className="break-all text-xs font-semibold text-gray-700">
+                              {serial.serialNumber}
+                            </span>
+                          </div>
+
+                          {/* Hiển thị ngày bảo hành do Backend cung cấp */}
+                          {showWarranty && hasWarrantyDate && (
+                            <div className={`rounded-md p-2.5 ${
+                              hasFullWarrantyDate
+                                ? 'bg-emerald-50 text-emerald-800'
+                                : 'bg-amber-50 text-amber-800'
+                            }`}>
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <div>
+                                  <p className="text-[10px] opacity-80">Ngày bắt đầu</p>
+                                  <p className="mt-0.5 text-xs font-semibold">
+                                    {formatWarrantyDate(serial.warrantyStartDate)}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-[10px] opacity-80">Ngày hết hạn</p>
+                                  <p className="mt-0.5 text-xs font-semibold">
+                                    {formatWarrantyDate(serial.warrantyEndDate)}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {!hasFullWarrantyDate && (
+                                <p className="mt-2 text-[10px]">
+                                  Thông tin bảo hành chưa đầy đủ.
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
 
                     <p className="text-[11px] leading-relaxed text-gray-500">
-                    Sử dụng số serial khi cần hỗ trợ bảo hành sản phẩm.
+                      Vui lòng cung cấp số serial khi cần hỗ trợ sản phẩm hoặc bảo hành.
                     </p>
-                </div>
+                  </div>
                 )}
               </div>
 
@@ -145,7 +211,6 @@ export default function OrderItemList({ items, showWarranty = false }: Props) {
                   {formatOrderPrice(item.subtotal)}
                 </p>
               </div>
-
             </div>
           </div>
         );

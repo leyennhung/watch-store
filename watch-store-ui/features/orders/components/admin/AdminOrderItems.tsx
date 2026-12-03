@@ -1,10 +1,12 @@
+'use client';
+
 import Link from 'next/link';
 import { ImageOff, ShieldCheck } from 'lucide-react';
 import type { AdminOrderDetailResponse } from '../../types/order-admin.type';
 import { formatOrderPrice, formatOrderAttributes } from '../../utils/order-format';
+import { canManageOrderSerials, isOrderPaymentValid } from '../../utils/order-policy';
 import AdminOrderSection from './AdminOrderSection';
 import AdminOrderSerials from './AdminOrderSerials';
-import {canManageOrderSerials, isOrderPaymentValid,} from '../../utils/order-policy';
 
 type Props = {
   userId: string;
@@ -13,112 +15,158 @@ type Props = {
 };
 
 export default function AdminOrderItems({ userId, order, canManage }: Props) {
-  // Kiểm tra điều kiện thanh toán để phân bổ serial.
-//   const validPayment =
-//     (order.paymentMethod === 'COD' && order.paymentStatus === 'UNPAID') ||
-//     (order.paymentMethod === 'VNPAY' && order.paymentStatus === 'PAID');
-
-  // Chỉ cho phép thay đổi serial khi đơn đã xác nhận và chưa tạo vận đơn.
-//   const canManageSerials =
-//     canManage && order.status === 'CONFIRMED' &&
-//     order.shipments.length === 0 && !order.shippedAt &&
-//     !order.deliveredAt && !order.completedAt && !order.cancelledAt;
-     const canManageSerials = canManage && canManageOrderSerials(order);
-
-  // Gán serial yêu cầu thanh toán hợp lệ, thu hồi không yêu cầu.
+  // Kiểm tra quyền phân bổ và thu hồi serial trước khi bàn giao.
+  const canManageSerials = canManage && canManageOrderSerials(order);
   const canAssignSerials = canManageSerials && isOrderPaymentValid(order);
   const canReleaseSerials = canManageSerials;
 
+  // Kiểm tra đơn hàng đã được ghi nhận giao thành công.
+  const deliveryCompleted = Boolean(order.deliveredAt) ||
+    ['DELIVERED', 'COMPLETED'].includes(order.status);
+
   return (
-    <AdminOrderSection eyebrow="Danh mục sản phẩm" title={`Sản Phẩm Trong Đơn Hàng (${order.totalQuantity})`}>
-      <ul className="space-y-3">
+    <AdminOrderSection eyebrow="Sản phẩm" title="Danh Sách Sản Phẩm">
+      <div className="space-y-4">
         {order.items.map(item => {
+          const serials = item.serials ?? [];
           const attributes = formatOrderAttributes(item.attributes);
-          const hasWarranty = item.warrantyDuration != null && item.warrantyUnit;
-          const hasDiscount = item.originalPrice > item.unitPrice;
+
+          // Kiểm tra chính sách bảo hành được lưu tại thời điểm đặt hàng.
+          const hasWarrantyPolicy =
+            typeof item.warrantyDuration === 'number' &&
+            item.warrantyDuration > 0 &&
+            (item.warrantyUnit === 'MONTH' || item.warrantyUnit === 'YEAR');
+
+          // Kiểm tra số serial đã được Backend ghi nhận đầy đủ ngày bảo hành.
+          const warrantyCount = new Set(
+            serials.filter(serial =>
+              Boolean(serial.warrantyStartDate) &&
+              Boolean(serial.warrantyEndDate)
+            ).map(serial => serial.serialId)
+          ).size;
+
+          // Chỉ xác nhận đầy đủ khi tất cả serial đều có thông tin bảo hành.
+          const warrantyActivated = hasWarrantyPolicy &&
+            item.quantity > 0 &&
+            serials.length === item.quantity &&
+            warrantyCount === item.quantity;
 
           return (
-            <li key={item.orderItemId} className="rounded-xl border border-[#ece6d9] bg-[#f6f2e9] p-4">
-
+            <div key={item.orderItemId} className="rounded-lg border border-stone-200 p-4">
               {/* Thông tin sản phẩm */}
-              <div className="flex flex-wrap items-start gap-4">
-
-                {/* Hình ảnh sản phẩm */}
-                <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-stone-200 bg-white sm:h-28 sm:w-28">
-                  {item.imageUrl
-                    ? <img src={item.imageUrl} alt={item.productName} loading="lazy" className="h-full w-full object-contain p-2" />
-                    : <ImageOff size={26} className="text-stone-300" />}
+              <div className="flex items-start gap-3">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-stone-100 bg-[#faf8f3]">
+                  {item.imageUrl ? (
+                    <img src={item.imageUrl} alt={item.productName}
+                      className="h-full w-full object-contain" />
+                  ) : (
+                    <ImageOff size={24} className="text-stone-300" />
+                  )}
                 </div>
 
-                {/* Thông tin sản phẩm tại thời điểm đặt hàng */}
-                <div className="min-w-[150px] flex-1">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9a7b3c]">
-                    Thông tin sản phẩm
-                  </p>
-
-                  <Link href={`/products/${encodeURIComponent(item.productSlug)}`} target="_blank" rel="noopener noreferrer"
-                    className="mt-1 block break-words font-display text-lg leading-snug text-[#0f1f3d] hover:text-[#9a7b3c]">
+                <div className="min-w-0 flex-1">
+                  <Link href={`/products/${item.productSlug}`}
+                    className="text-sm font-semibold text-[#0f1f3d] hover:text-[#9a7b3c]">
                     {item.productName}
                   </Link>
 
-                  <dl className="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
-                    <div>
-                      <dt className="text-stone-400">Mã SKU</dt>
-                      <dd className="break-all font-medium text-stone-700">{item.sku}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-stone-400">Số lượng</dt>
-                      <dd className="font-medium text-stone-700">{item.quantity} chiếc</dd>
-                    </div>
-                  </dl>
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    SKU: {item.sku}
+                  </p>
 
                   {attributes && (
-                    <p className="mt-2 break-words text-[11px] text-stone-600">{attributes}</p>
+                    <p className="mt-1 text-[11px] text-stone-500">
+                      {attributes}
+                    </p>
                   )}
 
-                  {/* Chính sách bảo hành */}
-                  {hasWarranty && (
-                    <div className="mt-3 flex items-start gap-2 rounded-md bg-white/70 p-2.5 text-[11px] text-[#9a7b3c]">
-                      <ShieldCheck size={16} className="shrink-0" />
-                      <div className="min-w-0">
-                        <p className="font-medium">
-                          Bảo hành {item.warrantyDuration} {item.warrantyUnit === 'YEAR' ? 'năm' : 'tháng'}
-                        </p>
-                        {item.warrantyDescription && (
-                          <p className="mt-1 whitespace-pre-wrap break-words text-stone-500">{item.warrantyDescription}</p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Giá bán và thành tiền từ Backend */}
-                <div className="w-full border-t border-[#e5dfd3] pt-3 text-right sm:w-auto sm:shrink-0 sm:border-0 sm:pt-0">
-                  <p className="text-[10px] text-stone-500">Đơn giá</p>
-                  <p className="mt-1 font-semibold text-[#0f1f3d]">{formatOrderPrice(item.unitPrice)}</p>
-
-                  {hasDiscount && (
-                    <p className="text-[11px] text-stone-400 line-through">{formatOrderPrice(item.originalPrice)}</p>
-                  )}
-
-                  <p className="mt-2 text-[10px] text-stone-500">Thành tiền × {item.quantity}</p>
-                  <p className="mt-1 font-display text-xl text-[#0f1f3d]">{formatOrderPrice(item.subtotal)}</p>
+                  <p className="mt-1 text-xs text-stone-600">
+                    Số lượng: <b>{item.quantity}</b>
+                  </p>
                 </div>
               </div>
 
-              {/* Quản lý serial của từng dòng sản phẩm */}
+              {/* Thông tin giá sản phẩm tại thời điểm đặt hàng */}
+              <div className="mt-3 grid grid-cols-2 gap-3 rounded-md bg-stone-50 p-3">
+                <div>
+                  <p className="text-[10px] text-stone-500">Đơn giá</p>
+                  <p className="mt-1 text-xs font-semibold text-[#0f1f3d]">
+                    {formatOrderPrice(item.unitPrice)}
+                  </p>
+
+                  {item.originalPrice > item.unitPrice && (
+                    <p className="text-[10px] text-stone-400 line-through">
+                      {formatOrderPrice(item.originalPrice)}
+                    </p>
+                  )}
+                </div>
+
+                <div className="text-right">
+                  <p className="text-[10px] text-stone-500">Thành tiền</p>
+                  <p className="mt-1 text-xs font-semibold text-[#9a7b3c]">
+                    {formatOrderPrice(item.subtotal)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Chính sách và trạng thái kích hoạt bảo hành */}
+              <div className="mt-3 rounded-md bg-[#f6f2e9] p-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck size={16} className="shrink-0 text-[#9a7b3c]" />
+                  <p className="text-xs font-semibold text-[#0f1f3d]">
+                    Chính sách bảo hành
+                  </p>
+                </div>
+
+                {hasWarrantyPolicy ? (
+                  <>
+                    <p className="mt-1 text-xs text-stone-600">
+                      Thời hạn: {item.warrantyDuration}{' '}
+                      {item.warrantyUnit === 'YEAR' ? 'năm' : 'tháng'}
+                    </p>
+
+                    {item.warrantyDescription && (
+                      <p className="mt-1 whitespace-pre-line break-words text-[11px] text-stone-500">
+                        {item.warrantyDescription}
+                      </p>
+                    )}
+
+                    {warrantyActivated ? (
+                      <p className="mt-2 text-[11px] font-medium text-emerald-700">
+                        Đã ghi nhận bảo hành cho {warrantyCount}/{item.quantity} serial.
+                      </p>
+                    ) : deliveryCompleted ? (
+                      <p className="mt-2 text-[11px] text-amber-700">
+                        Thông tin bảo hành chưa đầy đủ ({warrantyCount}/{item.quantity} serial).
+                      </p>
+                    ) : (
+                      <p className="mt-2 text-[11px] text-stone-500">
+                        Chưa kích hoạt bảo hành.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-1 text-xs text-stone-500">
+                    Không áp dụng bảo hành.
+                  </p>
+                )}
+              </div>
+
+              {/* Quản lý serial và hiển thị ngày bảo hành từng sản phẩm */}
               <AdminOrderSerials
                 userId={userId} orderId={order.orderId} item={item}
                 canAssign={canAssignSerials} canRelease={canReleaseSerials}
               />
-            </li>
+            </div>
           );
         })}
 
-        {!order.items.length && (
-          <li className="py-6 text-center text-xs text-stone-400">Không có thông tin sản phẩm.</li>
+        {order.items.length === 0 && (
+          <p className="py-5 text-center text-xs text-stone-500">
+            Không có sản phẩm trong đơn hàng.
+          </p>
         )}
-      </ul>
+      </div>
     </AdminOrderSection>
   );
 }

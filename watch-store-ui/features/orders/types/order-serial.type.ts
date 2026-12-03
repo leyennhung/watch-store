@@ -12,6 +12,8 @@ export type OrderSerialResponse = {
   serialId: number;
   serialNumber: string;
   status: SerialNumberStatus;
+  warrantyStartDate?: string | null;
+  warrantyEndDate?: string | null;
 };
 
 // Thông tin phân bổ serial của một dòng sản phẩm.

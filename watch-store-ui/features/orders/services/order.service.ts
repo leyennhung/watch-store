@@ -36,7 +36,13 @@ export const orderService = {
     http.get<OrderDetailResponse>(`/orders/${encodeURIComponent(orderId)}`),
 
   // Customer hủy đơn hàng của mình.
-cancelOrder: (orderId: string, payload: OrderCancelRequest): Promise<OrderActionResponse> =>
-  http.post<OrderActionResponse>(`/orders/${encodeURIComponent(orderId)}/cancel`, payload),
+  cancelOrder: (orderId: string, payload: OrderCancelRequest): Promise<OrderActionResponse> =>
+    http.post<OrderActionResponse>(`/orders/${encodeURIComponent(orderId)}/cancel`, payload),
 
+  // Khách hàng xác nhận hoàn thành đơn hàng.
+  completeOrder: (orderId: string) =>
+    http.post<OrderActionResponse>(
+      `/orders/${encodeURIComponent(orderId)}/complete`,
+      {},
+    ),
 };

@@ -19,5 +19,7 @@ public class OrderActionResponse {
     private LocalDateTime confirmedAt;
     private LocalDateTime cancelledAt;
     private String cancellationReason;
+    private LocalDateTime deliveredAt;
+    private LocalDateTime completedAt;
     private LocalDateTime updatedAt;
 }

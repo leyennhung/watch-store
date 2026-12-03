@@ -69,3 +69,12 @@ export function formatOrderAttributes(
     .filter(Boolean)
     .join(' · ');
 }
+
+// Định dạng ngày bảo hành dạng LocalDate từ Backend.
+export function formatWarrantyDate(value?: string | null,): string {
+  if (!value) return '—';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return '—';
+  const [, year, month, day] = match;
+  return `${day}/${month}/${year}`;
+}

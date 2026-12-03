@@ -20,6 +20,9 @@ export default function OrderCard({ order }: Props) {
     order.status === 'PENDING_PAYMENT' &&
     order.paymentStatus === 'PENDING';
 
+  // Kiểm tra đơn hàng đã giao và thanh toán đầy đủ.
+  const awaitingCompletion = order.status === 'DELIVERED' && order.paymentStatus === 'PAID';
+
   return (
     <article className="overflow-hidden rounded-lg border border-gray-200 bg-white">
       {/* Thông tin chung */}
@@ -69,11 +72,13 @@ export default function OrderCard({ order }: Props) {
 
         {/* Các hành động */}
         <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <Link
-            href={detailUrl}
-            className="rounded border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 hover:border-[#9a7b3c] hover:text-[#9a7b3c]"
-          >
-            Xem chi tiết
+          <Link href={detailUrl}
+            className={`rounded px-5 py-2.5 text-sm font-medium transition-colors ${
+              awaitingCompletion
+                ? 'bg-[#0f1f3d] text-white hover:bg-[#1b3052]'
+                : 'border border-gray-300 text-gray-700 hover:border-[#9a7b3c] hover:text-[#9a7b3c]'
+            }`}>
+            {awaitingCompletion ? 'Kiểm tra và xác nhận' : 'Xem chi tiết'}
           </Link>
 
           {canContinuePayment && (

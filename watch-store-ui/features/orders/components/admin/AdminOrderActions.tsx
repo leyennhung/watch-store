@@ -1,15 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Truck , CheckCircle2, ShieldCheck, LoaderCircle, AlertCircle, CircleX } from 'lucide-react';
+import { Truck , CheckCircle2, ShieldCheck, LoaderCircle, AlertCircle, CircleX, PackageCheck } from 'lucide-react';
 import { useAdminOrderActions } from '../../hooks/useAdminOrderActions';
 import type { AdminOrderDetailResponse } from '../../types/order-admin.type';
 import OrderCancelDialog from '../shared/OrderCancelDialog';
 import {
   canConfirmOrder, canCancelAdminOrder,
   isOrderPaymentValid, hasOrderHandover,
+  canCompleteOrder,
 } from '../../utils/order-policy';
 import { hasBlockingShipment } from '@/features/shipping/utils/shipment-status';
+import OrderCompleteDialog from '../shared/OrderCompleteDialog';
 
 type Props = {
   userId: string;
@@ -21,8 +23,8 @@ type Props = {
 export default function AdminOrderActions({userId, order, canManage, orderFetching = false,}: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
-
-  const { confirmOrder, cancelOrder, isSubmitting } = useAdminOrderActions(userId, order.orderId);
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const { confirmOrder, cancelOrder, completeOrder, isSubmitting } = useAdminOrderActions(userId, order.orderId);
 
   // Kiểm tra điều kiện thanh toán của đơn hàng.
   const isVnpayPaid = order.paymentMethod === 'VNPAY' && order.paymentStatus === 'PAID';
@@ -32,6 +34,8 @@ export default function AdminOrderActions({userId, order, canManage, orderFetchi
   const isPending = order.status === 'PENDING_CONFIRMATION';
   const isConfirmed = order.status === 'CONFIRMED';
   const isShipping = order.status === 'SHIPPING';
+  const isDelivered = order.status === 'DELIVERED';
+  const isCompleted = order.status === 'COMPLETED';
 
   // Chỉ chặn khi còn vận đơn cần xử lý hoặc đơn đã bàn giao.
   const hasShipment =
@@ -40,7 +44,8 @@ export default function AdminOrderActions({userId, order, canManage, orderFetchi
   // Kiểm tra quyền và điều kiện nghiệp vụ trước khi thao tác.
   const canConfirm = canManage && !orderFetching && canConfirmOrder(order);
   const canCancel = canManage && !orderFetching && canCancelAdminOrder(order);
-
+  const canComplete = canManage && !orderFetching && canCompleteOrder(order);
+  
   if (!canManage) return null;
 
   // Xác nhận đơn hàng.
@@ -59,6 +64,23 @@ export default function AdminOrderActions({userId, order, canManage, orderFetchi
     if (isSubmitting) return;
     setCancelOpen(false);
     cancelOrder.reset();
+  }
+
+  // Hoàn thành đơn hàng sau khi giao hàng và thanh toán thành công.
+  function handleComplete() {
+    if (!canComplete || isSubmitting) return;
+
+    completeOrder.mutate(undefined, {
+      onSuccess: () => setCompleteOpen(false),
+    });
+  }
+
+  // Đóng hộp thoại hoàn thành đơn hàng.
+  function closeComplete() {
+    if (isSubmitting) return;
+
+    setCompleteOpen(false);
+    completeOrder.reset();
   }
 
   return (
@@ -136,6 +158,70 @@ export default function AdminOrderActions({userId, order, canManage, orderFetchi
             </div>
         </div>
         )}
+        {/* Thông báo đơn hàng đã giao thành công */}
+    {isDelivered && (
+      <>
+        <div className="flex items-start gap-2 rounded-md bg-emerald-50 p-3">
+          <PackageCheck size={17} className="shrink-0 text-emerald-600" />
+
+          <div>
+            <p className="text-xs font-semibold text-emerald-800">
+              Đơn hàng đã giao thành công
+            </p>
+
+            <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
+              GHN đã xác nhận giao hàng đến khách hàng.
+            </p>
+
+            {order.paymentStatus === 'PAID' && (
+              <p className="mt-1 text-[11px] text-emerald-700">
+                Đơn hàng đã được thanh toán đầy đủ.
+              </p>
+            )}
+          </div>
+        </div>
+
+        {!canComplete && !orderFetching && (
+          <p className="flex items-start gap-1.5 rounded-md bg-amber-50 p-3 text-[11px] text-amber-700">
+            <AlertCircle size={14} className="shrink-0" />
+
+            {order.paymentStatus !== 'PAID'
+              ? 'Thanh toán chưa được xác nhận. Cần kiểm tra lại dữ liệu vận đơn.'
+              : 'Đơn hàng chưa đủ điều kiện hoàn thành. Cần kiểm tra dữ liệu.'}
+          </p>
+        )}
+
+        <button
+          type="button"
+          disabled={!canComplete || isSubmitting}
+          onClick={() => {
+            completeOrder.reset();
+            setCompleteOpen(true);
+          }}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#0f1f3d] text-xs font-semibold text-white hover:bg-[#1b3052] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <CheckCircle2 size={16} />
+          Hoàn thành đơn hàng
+        </button>
+      </>
+    )}
+
+  {/* Thông báo đơn hàng đã hoàn thành */}
+  {isCompleted && (
+    <div className="flex items-start gap-2 rounded-md bg-emerald-50 p-3">
+      <CheckCircle2 size={17} className="shrink-0 text-emerald-600" />
+
+      <div>
+        <p className="text-xs font-semibold text-emerald-800">
+          Đơn hàng đã hoàn thành
+        </p>
+
+        <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
+          Đơn hàng đã hoàn tất quá trình giao hàng và thanh toán.
+        </p>
+      </div>
+    </div>
+  )}
 
         {/* Thông báo đơn hàng đã hủy */}
         {order.status === 'CANCELLED' && (
@@ -157,12 +243,13 @@ export default function AdminOrderActions({userId, order, canManage, orderFetchi
         )}
 
         {/* Thông báo khi không có thao tác nghiệp vụ khả dụng */}
-        {!isPending && !isConfirmed && !isShipping &&
-        !['PENDING_PAYMENT', 'CANCELLED'].includes(order.status) && (
-            <p className="rounded-md bg-stone-50 p-3 text-xs text-stone-500">
-            Không có thao tác khả dụng ở trạng thái hiện tại.
-            </p>
-        )}
+          {!isPending && !isConfirmed && !isShipping &&
+            !isDelivered && !isCompleted &&
+            !['PENDING_PAYMENT', 'CANCELLED'].includes(order.status) && (
+              <p className="rounded-md bg-stone-50 p-3 text-xs text-stone-500">
+                Không có thao tác khả dụng ở trạng thái hiện tại.
+              </p>
+          )}
       </div>
 
       {/* Hộp thoại xác nhận đơn */}
@@ -204,6 +291,19 @@ export default function AdminOrderActions({userId, order, canManage, orderFetchi
         <OrderCancelDialog orderCode={order.orderCode} audience="admin" isPaid={isVnpayPaid}
           isSubmitting={cancelOrder.isPending} canCancel={canCancel}
           error={cancelOrder.error?.message} onClose={closeCancel} onConfirm={handleCancel} />
+      )}
+
+      {/* Hộp thoại hoàn thành đơn hàng dùng chung */}
+      {completeOpen && (
+        <OrderCompleteDialog
+          orderCode={order.orderCode}
+          audience="admin"
+          isSubmitting={completeOrder.isPending}
+          canComplete={canComplete}
+          error={completeOrder.error?.message}
+          onClose={closeComplete}
+          onConfirm={handleComplete}
+        />
       )}
     </section>
   );

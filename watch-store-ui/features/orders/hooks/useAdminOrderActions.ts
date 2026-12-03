@@ -34,8 +34,28 @@ export function useAdminOrderActions(userId: string, orderId: string) {
     onSettled: invalidateOrderQueries,
   });
 
-  // Không cho thực hiện nhiều thao tác đồng thời trên cùng giao diện.
-  const isSubmitting = confirmOrder.isPending || cancelOrder.isPending;
+  const completeOrder = useMutation({
+    mutationFn: () =>
+      adminOrderService.completeOrder(orderId),
 
-  return { confirmOrder, cancelOrder, isSubmitting };
+    retry: false,
+
+    onSettled: async () => {
+      await Promise.allSettled([
+        queryClient.invalidateQueries({
+          queryKey: adminOrderKeys.detail(userId, orderId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: adminOrderKeys.lists(userId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: adminOrderKeys.stats(userId),
+        }),
+      ]);
+    },
+  });
+  // Không cho thực hiện nhiều thao tác đồng thời trên cùng giao diện.
+  const isSubmitting = confirmOrder.isPending || cancelOrder.isPending || completeOrder.isPending;
+
+  return { confirmOrder, cancelOrder, completeOrder, isSubmitting };
 }

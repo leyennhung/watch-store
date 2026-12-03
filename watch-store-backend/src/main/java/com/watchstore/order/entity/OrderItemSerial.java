@@ -55,6 +55,12 @@ public class OrderItemSerial {
         }
     }
 
+    @Column(name = "warranty_start_date")
+    private java.time.LocalDate warrantyStartDate;
+
+    @Column(name = "warranty_end_date")
+    private java.time.LocalDate warrantyEndDate;
+
     @Transient
     public boolean isActive() {
         return releasedAt == null;

@@ -5,6 +5,7 @@ import com.watchstore.order.dto.request.OrderCancelRequest;
 import com.watchstore.order.dto.response.*;
 import com.watchstore.order.service.AdminOrderQueryService;
 import com.watchstore.order.service.OrderCancellationService;
+import com.watchstore.order.service.OrderCompletionService;
 import com.watchstore.order.service.OrderLifecycleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public class AdminOrderController {
     private final AdminOrderQueryService adminOrderQueryService;
     private final OrderLifecycleService orderLifecycleService;
     private final OrderCancellationService orderCancellationService;
+    private final OrderCompletionService orderCompletionService;
 
     // Lấy thống kê tổng quan đơn hàng.
     @GetMapping("/stats")
@@ -58,4 +60,10 @@ public class AdminOrderController {
                                            @Valid @RequestBody OrderCancelRequest request) {
         return orderCancellationService.cancelAdminOrder(orderId, request);
     }
+
+    @PostMapping("/{orderId}/complete")
+    public OrderActionResponse complete(@PathVariable UUID orderId) {
+        return orderCompletionService.completeAdmin(orderId);
+    }
+
 }

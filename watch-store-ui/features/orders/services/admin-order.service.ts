@@ -62,4 +62,10 @@ export const adminOrderService = {
     cancelOrder: (orderId: string, payload: OrderCancelRequest): Promise<OrderActionResponse> =>
     http.post<OrderActionResponse>(`/mgmt/orders/${encodeURIComponent(orderId)}/cancel`, payload),
 
+    // Hoàn thành đơn hàng dành cho Admin/Staff.
+    completeOrder: (orderId: string) =>
+      http.post<OrderActionResponse>(
+        `/mgmt/orders/${encodeURIComponent(orderId)}/complete`,
+        {},
+      ),
 };

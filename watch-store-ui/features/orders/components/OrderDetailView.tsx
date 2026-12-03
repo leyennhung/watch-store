@@ -6,9 +6,9 @@ import {
   ArrowLeft, ClipboardList, CalendarDays, MapPin,
   UserRound, Phone, Mail, Wallet, CreditCard, Truck,
   Package, ShoppingBag, MessageSquare, Clock,
-  AlertCircle, ReceiptText, type LucideIcon,
+  AlertCircle, ReceiptText, type LucideIcon, RefreshCw, PackageCheck, CheckCircle2,
 } from 'lucide-react';
-
+import { SHIPMENT_STATUS_LABEL } from '@/features/shipping/utils/shipment-status';
 import OrderActions from './OrderActions';
 import OrderStatusTimeline from './OrderStatusTimeline';
 import OrderItemList from './OrderItemList';
@@ -82,7 +82,7 @@ function PriceRow({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export default function OrderDetailView({ userId, orderId }: Props) {
-  const { data: order, isLoading, isError, refetch } = useOrderDetail(userId, orderId);
+  const { data: order, isLoading, isFetching, isError, refetch } = useOrderDetail(userId, orderId);
 
   if (isLoading) return <OrderLoading />;
 
@@ -124,7 +124,16 @@ export default function OrderDetailView({ userId, orderId }: Props) {
             </div>
           </div>
 
-          <OrderStatusBadge status={order.status} />
+          <div className="flex items-center gap-2">
+              <OrderStatusBadge status={order.status} />
+
+              <button type="button" disabled={isFetching}
+                onClick={() => void refetch()}
+                title="Cập nhật đơn hàng" aria-label="Cập nhật đơn hàng"
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:bg-[#faf8f3] disabled:opacity-50">
+                <RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />
+              </button>
+            </div>
         </div>
 
         {/* Tổng quan đơn hàng */}
@@ -145,6 +154,48 @@ export default function OrderDetailView({ userId, orderId }: Props) {
             <span className="font-semibold text-[#9a7b3c]">{formatOrderPrice(order.totalAmount)}</span>
           </InfoRow>
         </div>
+
+        {/* Thông báo giao hàng thành công */}
+        {order.status === 'DELIVERED' && order.deliveredAt && (
+          <div className="m-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-3.5">
+            <PackageCheck size={21} className="shrink-0 text-emerald-600" />
+            <div>
+              <p className="text-sm font-semibold text-emerald-800">
+                Đơn hàng đã giao thành công
+              </p>
+
+              <p className="mt-1 text-xs text-emerald-700">
+                Thời gian ghi nhận: {formatOrderDate(order.deliveredAt)}
+              </p>
+
+              <p className="mt-1 text-xs leading-relaxed text-emerald-700">
+                Vui lòng kiểm tra sản phẩm và thông tin bảo hành bên dưới.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Thông báo đơn hàng đã hoàn thành */}
+        {order.status === 'COMPLETED' && (
+          <div className="m-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-3.5">
+            <CheckCircle2 size={21} className="shrink-0 text-emerald-600" />
+            <div>
+              <p className="text-sm font-semibold text-emerald-800">
+                Đơn hàng đã hoàn tất
+              </p>
+
+              {order.completedAt && (
+                <p className="mt-1 text-xs text-emerald-700">
+                  Hoàn tất lúc: {formatOrderDate(order.completedAt)}
+                </p>
+              )}
+
+              <p className="mt-1 text-xs text-emerald-700">
+                Cảm ơn bạn đã tin tưởng và mua hàng.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Lý do hủy đơn hàng */}
         {order.cancellationReason && (
@@ -203,7 +254,7 @@ export default function OrderDetailView({ userId, orderId }: Props) {
           {/* Danh sách sản phẩm */}
           <SectionCard icon={ShoppingBag} title={`Sản phẩm đã đặt (${order.totalQuantity})`}
             description="Chi tiết sản phẩm và chính sách bảo hành">
-            <OrderItemList items={order.items} showWarranty />
+            <OrderItemList items={order.items} showWarranty showSerials={['DELIVERED', 'COMPLETED'].includes(order.status)} />
           </SectionCard>
 
           {/* Thông tin vận chuyển */}
@@ -231,7 +282,7 @@ export default function OrderDetailView({ userId, orderId }: Props) {
                         </span>
                       </div>
                       <span className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600">
-                        {shipment.status}
+                       {SHIPMENT_STATUS_LABEL[shipment.status] ?? shipment.status}
                       </span>
                     </div>
 
@@ -322,7 +373,12 @@ export default function OrderDetailView({ userId, orderId }: Props) {
           </SectionCard>
 
           {/* Thao tác đơn hàng của khách hàng */}
-          <OrderActions userId={userId} order={order} />
+          <OrderActions
+                key={`${userId}:${order.orderId}`}
+                userId={userId}
+                order={order}
+                orderFetching={isFetching}
+              />
 
           {/* Thông tin người nhận */}
           <SectionCard icon={MapPin} title="Địa chỉ nhận hàng">
@@ -360,6 +416,21 @@ export default function OrderDetailView({ userId, orderId }: Props) {
                 <span className="text-xs font-medium text-gray-600">Trạng thái</span>
                 <PaymentStatusBadge status={order.paymentStatus} />
               </div>
+
+              {/* Thông tin thanh toán COD */}
+                {order.paymentMethod === 'COD' && (
+                  <p className={`rounded-md p-3 text-xs leading-relaxed ${
+                    order.paymentStatus === 'PAID'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-gray-50 text-gray-600'
+                  }`}>
+                    {order.paymentStatus === 'PAID'
+                      ? 'Hệ thống đã ghi nhận thanh toán khi nhận hàng.'
+                      : order.paymentStatus === 'UNPAID'
+                        ? 'Thanh toán COD được cập nhật tự động theo thông tin giao hàng.'
+                        : 'Vui lòng theo dõi trạng thái thanh toán của đơn hàng.'}
+                  </p>
+                )}
 
               {/* Danh sách giao dịch thanh toán */}
               {order.payments.length > 0 && (

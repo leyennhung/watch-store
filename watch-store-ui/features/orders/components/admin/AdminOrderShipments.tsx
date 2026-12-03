@@ -21,6 +21,7 @@ import type { ShipmentActionResponse, ShipmentCreateRequest } from '@/features/s
 import AdminShipmentList from '@/features/shipping/components/admin/AdminShipmentList';
 import AdminShipmentCreateDialog from '@/features/shipping/components/admin/AdminShipmentCreateDialog';
 import AdminShipmentCancelDialog from '@/features/shipping/components/admin/AdminShipmentCancelDialog';
+import { formatOrderDate } from '../../utils/order-format';
 
 type Props = {
   userId: string;
@@ -72,6 +73,16 @@ export default function AdminOrderShipments({
     const handoverCompleted = Boolean(order.shippedAt) &&
     ['SHIPPING', 'DELIVERED', 'COMPLETED', 'RETURNING', 'RETURNED'].includes(order.status);
 
+    // Kiểm tra Backend đã ghi nhận giao hàng thành công.
+    const deliveryCompleted =
+      Boolean(order.deliveredAt) &&
+      ['DELIVERED', 'COMPLETED'].includes(order.status) &&
+      order.shipments.some(shipment =>
+        shipment.provider === 'GHN' &&
+        shipment.status === 'DELIVERED' &&
+        Boolean(shipment.deliveredAt)
+      );
+      
     // Kiểm tra đơn hàng đang có vận đơn chặn nghiệp vụ.
 const hasActiveShipment = hasBlockingShipment(order.shipments) ||
   hasBlockingShipment(shipments);
@@ -243,21 +254,61 @@ const hasActiveShipment = hasBlockingShipment(order.shipments) ||
         </div>
       </header>
 
-      {/* Thông tin bàn giao và xuất kho của đơn hàng */}
-            {handoverCompleted && (
-            <div className="mt-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
-                <PackageCheck size={22} className="shrink-0 text-emerald-600" />
-                <div className="min-w-0">
-                <p className="text-xs font-semibold text-emerald-800">
-                    Đã ghi nhận bàn giao và xuất kho
-                </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
-                    Hệ thống đã ghi nhận xuất kho {order.totalQuantity} sản phẩm
-                    khi bàn giao cho đơn vị vận chuyển.
-                </p>
-                </div>
-            </div>
+      {/* Thông tin giao hàng thành công */}
+      {deliveryCompleted ? (
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
+          <PackageCheck size={22} className="shrink-0 text-emerald-600" />
+
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-emerald-800">
+              Giao hàng thành công
+            </p>
+
+            <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
+              GHN đã xác nhận giao thành công {order.totalQuantity} sản phẩm
+              đến khách hàng.
+            </p>
+
+            {order.deliveredAt && (
+              <p className="mt-1 text-[11px] text-emerald-700">
+                Thời gian ghi nhận: {formatOrderDate(order.deliveredAt)}
+              </p>
             )}
+
+            {order.paymentMethod === 'COD' &&
+              order.paymentStatus === 'PAID' && (
+                <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+                  <CheckCircle2 size={14} className="shrink-0" />
+                  Thanh toán COD đã được hệ thống ghi nhận.
+                </p>
+            )}
+
+            {order.paymentMethod === 'COD' &&
+              order.paymentStatus !== 'PAID' && (
+                <p className="mt-2 text-[11px] text-amber-700">
+                  Thanh toán COD chưa được ghi nhận.
+                  Cần kiểm tra lại dữ liệu đồng bộ.
+                </p>
+            )}
+          </div>
+        </div>
+      ) : handoverCompleted && (
+        /* Thông tin bàn giao và xuất kho */
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
+          <PackageCheck size={22} className="shrink-0 text-emerald-600" />
+
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-emerald-800">
+              Đã ghi nhận bàn giao và xuất kho
+            </p>
+
+            <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
+              Hệ thống đã ghi nhận xuất kho {order.totalQuantity} sản phẩm
+              khi bàn giao cho đơn vị vận chuyển.
+            </p>
+          </div>
+        </div>
+      )}
 
 
       {/* Tiến độ chuẩn bị sản phẩm trước khi tạo vận đơn */}

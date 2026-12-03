@@ -93,4 +93,6 @@ export interface OrderActionResponse {
   cancelledAt?: string | null;
   cancellationReason?: string | null;
   updatedAt: string;
+  deliveredAt?: string | null;
+  completedAt?: string | null;
 }

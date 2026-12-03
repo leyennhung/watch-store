@@ -38,6 +38,8 @@ public class OrderSerialDetailMapper {
                                         .serialId(a.getSerialNumber().getId())
                                         .serialNumber(a.getSerialNumber().getSerialNumber())
                                         .status(a.getSerialNumber().getStatus())
+                                        .warrantyStartDate(a.getWarrantyStartDate())
+                                        .warrantyEndDate(a.getWarrantyEndDate())
                                         .build(), Collectors.toList())
                         ));
 

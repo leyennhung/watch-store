@@ -5,6 +5,7 @@ import com.watchstore.order.dto.request.OrderCancelRequest;
 import com.watchstore.order.dto.request.OrderFilterRequest;
 import com.watchstore.order.dto.response.*;
 import com.watchstore.order.service.OrderCancellationService;
+import com.watchstore.order.service.OrderCompletionService;
 import com.watchstore.order.service.OrderQueryService;
 import com.watchstore.order.service.OrderService;
 import com.watchstore.security.util.SecurityUtils;
@@ -25,6 +26,7 @@ public class OrderController {
     private final OrderService orderService;
     private final OrderQueryService orderQueryService;
     private final OrderCancellationService orderCancellationService;
+    private final OrderCompletionService orderCompletionService;
 
     // Tạo đơn hàng từ báo giá Checkout.
     @PostMapping
@@ -60,5 +62,10 @@ public class OrderController {
             @PathVariable UUID orderId,
             @Valid @RequestBody OrderCancelRequest request) {
         return orderCancellationService.cancelCustomerOrder(orderId, request);
+    }
+
+    @PostMapping("/{orderId}/complete")
+    public OrderActionResponse complete(@PathVariable UUID orderId) {
+        return orderCompletionService.completeCustomer(orderId);
     }
 }
