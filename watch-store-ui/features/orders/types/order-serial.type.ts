@@ -7,6 +7,12 @@ export type SerialNumberStatus =
   | 'REPAIR'
   | 'DAMAGED';
 
+  // Kết quả kiểm nhận serial khi hoàn hàng.
+export type ReturnDisposition =
+  | 'RESTOCK'
+  | 'DAMAGED'
+  | 'REPAIR';
+
 // Thông tin một serial.
 export type OrderSerialResponse = {
   serialId: number;
@@ -14,6 +20,8 @@ export type OrderSerialResponse = {
   status: SerialNumberStatus;
   warrantyStartDate?: string | null;
   warrantyEndDate?: string | null;
+  returnDisposition?: ReturnDisposition | null;
+  warrantyRevokedAt?: string | null;
 };
 
 // Thông tin phân bổ serial của một dòng sản phẩm.

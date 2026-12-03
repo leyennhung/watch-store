@@ -11,7 +11,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.UUID;
 
 @RestController
@@ -23,6 +22,7 @@ public class AdminOrderController {
     private final OrderLifecycleService orderLifecycleService;
     private final OrderCancellationService orderCancellationService;
     private final OrderCompletionService orderCompletionService;
+    private final com.watchstore.order.service.OrderReturnService orderReturnService;
 
     // Lấy thống kê tổng quan đơn hàng.
     @GetMapping("/stats")
@@ -66,4 +66,9 @@ public class AdminOrderController {
         return orderCompletionService.completeAdmin(orderId);
     }
 
+    @PostMapping("/{orderId}/returns/receive")
+    public OrderActionResponse receiveReturn(@PathVariable UUID orderId,
+                                             @Valid @RequestBody com.watchstore.order.dto.request.OrderReturnReceiveRequest request) {
+        return orderReturnService.receive(orderId, request);
+    }
 }

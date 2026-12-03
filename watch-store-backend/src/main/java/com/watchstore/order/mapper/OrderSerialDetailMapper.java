@@ -21,7 +21,8 @@ public class OrderSerialDetailMapper {
     public void enrichSerials(Order order, List<OrderItemResponse> items, boolean management) {
 
         boolean customerVisible = order.getStatus() == OrderStatus.DELIVERED ||
-                order.getStatus() == OrderStatus.COMPLETED;
+                order.getStatus() == OrderStatus.COMPLETED ||
+                order.getStatus() == OrderStatus.RETURNING || order.getStatus() == OrderStatus.RETURNED;
 
         if (!management && !customerVisible) {
             items.forEach(item -> item.setSerials(List.of()));
@@ -30,14 +31,17 @@ public class OrderSerialDetailMapper {
 
         // Truy vấn toàn bộ serial của đơn trong một lần.
         Map<Long, List<OrderSerialResponse>> grouped =
-                orderItemSerialRepository.findActiveAssignmentsByOrderId(order.getId())
+                orderItemSerialRepository.findByOrderItem_Order_Id(order.getId())
                         .stream()
+                        .filter(a -> a.isActive() || a.getReturnDisposition() != null)
                         .collect(Collectors.groupingBy(
                                 a -> a.getOrderItem().getId(),
                                 Collectors.mapping(a -> OrderSerialResponse.builder()
                                         .serialId(a.getSerialNumber().getId())
                                         .serialNumber(a.getSerialNumber().getSerialNumber())
-                                        .status(a.getSerialNumber().getStatus())
+                                        .status(a.getReturnDisposition() == null ? a.getSerialNumber().getStatus() : com.watchstore.product.enums.SerialNumberStatus.RETURNED)
+                                        .returnDisposition(a.getReturnDisposition())
+                                        .warrantyRevokedAt(a.getWarrantyRevokedAt())
                                         .warrantyStartDate(a.getWarrantyStartDate())
                                         .warrantyEndDate(a.getWarrantyEndDate())
                                         .build(), Collectors.toList())

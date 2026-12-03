@@ -1,15 +1,16 @@
 import Link from 'next/link';
-import { ImageOff, ShieldCheck, Package, Barcode } from 'lucide-react';
-import type { OrderItemResponse } from '../types/order.type';
-import {formatOrderPrice, formatOrderAttributes, formatWarrantyDate,} from '../utils/order-format';
+import { ImageOff, ShieldCheck, Package, Barcode, ShieldX } from 'lucide-react';
+import type { OrderItemResponse, OrderStatus } from '../types/order.type';
+import {formatOrderPrice, formatOrderAttributes, formatWarrantyDate, formatOrderDate,} from '../utils/order-format';
 
 type Props = {
   items: OrderItemResponse[];
+  orderStatus?: OrderStatus;
   showWarranty?: boolean;
   showSerials?: boolean;
 };
 
-export default function OrderItemList({items, showWarranty = false, showSerials = false}: Props) {
+export default function OrderItemList({items, orderStatus, showWarranty = false, showSerials = false}: Props) {
   // Hiển thị khi đơn hàng không có sản phẩm.
   if (items.length === 0) {
     return (
@@ -33,15 +34,28 @@ export default function OrderItemList({items, showWarranty = false, showSerials 
           item.warrantyDuration > 0 &&
           (item.warrantyUnit === 'MONTH' || item.warrantyUnit === 'YEAR');
 
-        // Đếm số serial đã được Backend ghi nhận đầy đủ ngày bảo hành.
+        // Kiểm tra sản phẩm đã được hoàn trả.
+        const isReturned = orderStatus === 'RETURNED';
+        const isReturning = orderStatus === 'RETURNING';
+
+        // Đếm serial đã được ghi nhận thu hồi bảo hành.
+        const revokedCount = new Set(
+          serials.filter(serial => Boolean(serial.warrantyRevokedAt))
+            .map(serial => serial.serialId)
+        ).size;
+
+        // Đếm serial có thông tin bảo hành và chưa bị thu hồi.
         const warrantyCount = new Set(
           serials.filter(serial =>
+            serial.status !== 'RETURNED' &&
+            !serial.warrantyRevokedAt &&
             Boolean(serial.warrantyStartDate && serial.warrantyEndDate)
           ).map(serial => serial.serialId)
         ).size;
 
-        const warrantyRecorded = hasWarranty && item.quantity > 0 &&
-          serials.length === item.quantity && warrantyCount === item.quantity;
+        const warrantyRecorded = !isReturned && hasWarranty &&
+          item.quantity > 0 && serials.length === item.quantity &&
+          warrantyCount === item.quantity;
 
         return (
           <div key={item.orderItemId} className="flex items-start gap-3 py-5 sm:gap-5">
@@ -103,7 +117,7 @@ export default function OrderItemList({items, showWarranty = false, showSerials 
                   </span>
                 </div>
 
-                {/* Chính sách bảo hành sản phẩm */}
+                {/* Chính sách và trạng thái bảo hành sản phẩm */}
                 {showWarranty && (
                   <div className="space-y-2 rounded-lg bg-[#faf8f3] p-3">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9a7b3c]">
@@ -120,20 +134,41 @@ export default function OrderItemList({items, showWarranty = false, showSerials 
                     )}
 
                     {hasWarranty && (
-                      <p className={`text-[11px] ${
-                        warrantyRecorded ? 'font-medium text-emerald-700' : 'text-gray-500'
-                      }`}>
-                        {warrantyRecorded
-                          ? 'Đã ghi nhận thông tin bảo hành.'
-                          : serials.length > 0
-                            ? 'Thông tin ngày bảo hành đang được cập nhật.'
-                            : 'Bảo hành được ghi nhận khi giao hàng thành công.'}
-                      </p>
+                      <>
+                        {isReturned ? (
+                          <div className="flex items-start gap-1.5 text-[11px] text-red-700">
+                            <ShieldX size={15} className="shrink-0" />
+                            <span>
+                              {revokedCount > 0
+                                ? 'Bảo hành của sản phẩm đã được thu hồi do hoàn hàng.'
+                                : 'Sản phẩm đã hoàn trả, không áp dụng bảo hành cho lần mua này.'}
+                            </span>
+                          </div>
+                        ) : isReturning ? (
+                          <p className="text-[11px] text-amber-700">
+                            Thông tin bảo hành sẽ được cập nhật sau khi xử lý hàng hoàn.
+                          </p>
+                        ) : revokedCount > 0 ? (
+                          <p className="text-[11px] text-red-700">
+                            Có {revokedCount} serial đã bị thu hồi bảo hành.
+                          </p>
+                        ) : (
+                          <p className={`text-[11px] ${
+                            warrantyRecorded ? 'font-medium text-emerald-700' : 'text-gray-500'
+                          }`}>
+                            {warrantyRecorded
+                              ? 'Đã ghi nhận thông tin bảo hành.'
+                              : serials.length > 0
+                                ? 'Thông tin ngày bảo hành đang được cập nhật.'
+                                : 'Bảo hành được ghi nhận khi giao hàng thành công.'}
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
 
-                {/* Serial và ngày bảo hành thực tế của từng sản phẩm */}
+                {/* Serial lịch sử và thông tin bảo hành từng sản phẩm */}
                 {showSerials && serials.length > 0 && (
                   <div className="mt-3 space-y-2 rounded-lg border border-[#e9e4da] bg-[#faf8f3] p-3">
                     <div className="flex items-center gap-2">
@@ -144,32 +179,67 @@ export default function OrderItemList({items, showWarranty = false, showSerials 
                     </div>
 
                     {serials.map(serial => {
-                      const hasWarrantyDate = Boolean(
-                        serial.warrantyStartDate || serial.warrantyEndDate
-                      );
+                      const serialReturned = serial.status === 'RETURNED';
+                      const warrantyRevoked = Boolean(serial.warrantyRevokedAt);
+                      const hasWarrantyDate = Boolean(serial.warrantyStartDate || serial.warrantyEndDate);
+                      const hasFullWarrantyDate = Boolean(serial.warrantyStartDate && serial.warrantyEndDate);
 
-                      const hasFullWarrantyDate = Boolean(
-                        serial.warrantyStartDate && serial.warrantyEndDate
-                      );
+                      // Không hiển thị bảo hành như còn hiệu lực sau khi hoàn hàng.
+                      const warrantyClosed = isReturned || serialReturned || warrantyRevoked;
 
                       return (
                         <div key={serial.serialId}
                           className="space-y-2 rounded-md border border-[#e9e4da] bg-white p-2.5">
 
-                          <div className="flex items-center gap-2">
+                          {/* Thông tin serial lịch sử */}
+                          <div className="flex flex-wrap items-center gap-2">
                             <Barcode size={15} className="shrink-0 text-[#9a7b3c]" />
-                            <span className="break-all text-xs font-semibold text-gray-700">
+                            <span className="min-w-0 flex-1 break-all text-xs font-semibold text-gray-700">
                               {serial.serialNumber}
                             </span>
+
+                            {serialReturned && (
+                              <span className="rounded-md bg-stone-100 px-2 py-1 text-[10px] font-medium text-stone-600">
+                                Đã trả hàng
+                              </span>
+                            )}
                           </div>
 
-                          {/* Hiển thị ngày bảo hành do Backend cung cấp */}
+                          {/* Thông tin thu hồi bảo hành */}
+                          {showWarranty && warrantyClosed && (
+                            <div className="rounded-md border border-red-100 bg-red-50 p-2.5 text-red-700">
+                              <div className="flex items-center gap-1.5">
+                                <ShieldX size={15} className="shrink-0" />
+                                <p className="text-[11px] font-semibold">
+                                  {warrantyRevoked
+                                    ? 'Bảo hành đã được thu hồi'
+                                    : 'Sản phẩm không còn áp dụng bảo hành cho đơn hàng này'}
+                                </p>
+                              </div>
+
+                              {serial.warrantyRevokedAt && (
+                                <p className="mt-1 text-[10px]">
+                                  Thu hồi lúc: {formatOrderDate(serial.warrantyRevokedAt)}
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Ngày bảo hành hiện tại hoặc lịch sử */}
                           {showWarranty && hasWarrantyDate && (
                             <div className={`rounded-md p-2.5 ${
-                              hasFullWarrantyDate
-                                ? 'bg-emerald-50 text-emerald-800'
-                                : 'bg-amber-50 text-amber-800'
+                              warrantyClosed
+                                ? 'bg-stone-100 text-stone-600'
+                                : isReturning || !hasFullWarrantyDate
+                                  ? 'bg-amber-50 text-amber-800'
+                                  : 'bg-emerald-50 text-emerald-800'
                             }`}>
+                              {warrantyClosed && (
+                                <p className="mb-2 text-[10px] font-medium">
+                                  Thông tin bảo hành trước khi hoàn hàng
+                                </p>
+                              )}
+
                               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <div>
                                   <p className="text-[10px] opacity-80">Ngày bắt đầu</p>
@@ -177,7 +247,6 @@ export default function OrderItemList({items, showWarranty = false, showSerials 
                                     {formatWarrantyDate(serial.warrantyStartDate)}
                                   </p>
                                 </div>
-
                                 <div>
                                   <p className="text-[10px] opacity-80">Ngày hết hạn</p>
                                   <p className="mt-0.5 text-xs font-semibold">
@@ -186,7 +255,7 @@ export default function OrderItemList({items, showWarranty = false, showSerials 
                                 </div>
                               </div>
 
-                              {!hasFullWarrantyDate && (
+                              {!hasFullWarrantyDate && !warrantyClosed && (
                                 <p className="mt-2 text-[10px]">
                                   Thông tin bảo hành chưa đầy đủ.
                                 </p>
@@ -198,7 +267,11 @@ export default function OrderItemList({items, showWarranty = false, showSerials 
                     })}
 
                     <p className="text-[11px] leading-relaxed text-gray-500">
-                      Vui lòng cung cấp số serial khi cần hỗ trợ sản phẩm hoặc bảo hành.
+                      {isReturned
+                        ? 'Serial được lưu để phục vụ tra cứu lịch sử đơn hàng.'
+                        : isReturning
+                          ? 'Thông tin sản phẩm đang được xử lý theo tiến trình hoàn hàng.'
+                          : 'Vui lòng cung cấp số serial khi cần hỗ trợ sản phẩm hoặc bảo hành.'}
                     </p>
                   </div>
                 )}

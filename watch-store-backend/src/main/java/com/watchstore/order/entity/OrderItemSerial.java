@@ -4,7 +4,10 @@ import com.watchstore.product.entity.SerialNumber;
 import com.watchstore.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -60,6 +63,14 @@ public class OrderItemSerial {
 
     @Column(name = "warranty_end_date")
     private java.time.LocalDate warrantyEndDate;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "return_disposition", length = 20)
+    private com.watchstore.order.enums.ReturnDisposition returnDisposition;
+
+    @Column(name = "warranty_revoked_at")
+    private LocalDateTime warrantyRevokedAt;
 
     @Transient
     public boolean isActive() {

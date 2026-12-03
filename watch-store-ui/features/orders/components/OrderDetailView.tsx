@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
-  ArrowLeft, ClipboardList, CalendarDays, MapPin,
+  ArrowLeft, ClipboardList, CalendarDays, MapPin, PackageX, RotateCcw,
   UserRound, Phone, Mail, Wallet, CreditCard, Truck,
   Package, ShoppingBag, MessageSquare, Clock,
   AlertCircle, ReceiptText, type LucideIcon, RefreshCw, PackageCheck, CheckCircle2,
@@ -102,6 +102,19 @@ export default function OrderDetailView({ userId, orderId }: Props) {
     order.paymentMethod === 'VNPAY' &&
     order.status === 'PENDING_PAYMENT' &&
     order.paymentStatus === 'PENDING';
+
+  // Kiểm tra trạng thái xử lý hàng hoàn.
+    const isReturning = order.status === 'RETURNING';
+    const isReturned = order.status === 'RETURNED';
+
+    // GHN đã hoàn hàng nhưng cửa hàng chưa hoàn tất kiểm nhận.
+    const shipmentReturned = order.shipments.some(shipment =>
+      shipment.provider === 'GHN' &&
+      shipment.status === 'RETURNED' &&
+      Boolean(shipment.returnedAt)
+    );
+
+    const waitingReturnInspection = isReturning && shipmentReturned;
 
   return (
     <section className="min-w-0 space-y-4">
@@ -208,17 +221,50 @@ export default function OrderDetailView({ userId, orderId }: Props) {
           </div>
         )}
 
-        {/* Thông báo hoàn tiền */}
+        {/* Thông báo khoản thanh toán đang chờ hoàn tiền */}
         {order.paymentStatus === 'REFUND_PENDING' && (
           <div className="m-4 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3.5">
             <Clock size={19} className="shrink-0 text-amber-600" />
             <div>
-              <p className="text-sm font-semibold text-amber-800">Đang chờ xử lý hoàn tiền</p>
+              <p className="text-sm font-semibold text-amber-800">
+                Đang chờ xử lý hoàn tiền
+              </p>
               <p className="mt-1 text-xs leading-relaxed text-amber-700">
                 Khoản thanh toán của bạn đang chờ cửa hàng xử lý hoàn tiền.
+                Giao dịch hoàn tiền chưa được xác nhận hoàn tất.
               </p>
             </div>
           </div>
+        )}
+
+        {/* Thông báo kết quả hoàn tiền thực tế */}
+        {['REFUNDED', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus) && (
+          <div className="m-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-3.5">
+            <CheckCircle2 size={19} className="shrink-0 text-emerald-600" />
+            <div>
+              <p className="text-sm font-semibold text-emerald-800">
+                {order.paymentStatus === 'REFUNDED'
+                  ? 'Đã hoàn tiền'
+                  : 'Đã hoàn tiền một phần'}
+              </p>
+              <p className="mt-1 text-xs text-emerald-700">
+                Vui lòng kiểm tra thông tin giao dịch tại mục thanh toán.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Đơn hàng COD chưa thu tiền và đã hủy thanh toán */}
+        {isReturned && order.paymentMethod === 'COD' &&
+          order.paymentStatus === 'CANCELLED' && (
+            <div className="m-4 rounded-lg border border-gray-200 bg-gray-50 p-3.5">
+              <p className="text-sm font-semibold text-gray-700">
+                Đã hủy thanh toán COD
+              </p>
+              <p className="mt-1 text-xs text-gray-600">
+                Đơn hàng không phát sinh khoản thanh toán cần hoàn tiền.
+              </p>
+            </div>
         )}
 
         {/* Thông báo chờ thanh toán VNPay */}
@@ -254,7 +300,15 @@ export default function OrderDetailView({ userId, orderId }: Props) {
           {/* Danh sách sản phẩm */}
           <SectionCard icon={ShoppingBag} title={`Sản phẩm đã đặt (${order.totalQuantity})`}
             description="Chi tiết sản phẩm và chính sách bảo hành">
-            <OrderItemList items={order.items} showWarranty showSerials={['DELIVERED', 'COMPLETED'].includes(order.status)} />
+            <OrderItemList
+                items={order.items}
+                orderStatus={order.status}
+                showWarranty
+                showSerials={
+                  ['DELIVERED', 'COMPLETED', 'RETURNED'].includes(order.status) ||
+                  (isReturning && Boolean(order.deliveredAt))
+                }
+              />
           </SectionCard>
 
           {/* Thông tin vận chuyển */}
@@ -312,7 +366,7 @@ export default function OrderDetailView({ userId, orderId }: Props) {
                       )}
 
                       {shipment.returnedAt && (
-                        <InfoRow icon={CalendarDays} label="Thời gian hoàn hàng">
+                        <InfoRow icon={CalendarDays} label="GHN ghi nhận hoàn hàng">
                           {formatOrderDate(shipment.returnedAt)}
                         </InfoRow>
                       )}

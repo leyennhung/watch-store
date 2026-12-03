@@ -5,7 +5,8 @@ import type {
   OrderDetailResponse,
   PageResponse,
 } from './order.type';
-
+import type { ReturnDisposition } from './order-serial.type';
+export type { OrderActionResponse } from './order.type';
 export type AdminOrderSort =
   | 'newest'
   | 'oldest'
@@ -75,24 +76,13 @@ export interface AdminOrderStatsResponse {
   totalOrderAmount: number;
 }
 
-// Response cập nhập trạng thái đơn hàng 
-// export interface OrderActionResponse {
-//   orderId: string;
-//   orderCode: string;
-//   status: OrderStatus;
-//   paymentStatus: PaymentStatus;
-//   confirmedAt?: string | null;
-//   updatedAt: string;
-// }
-export interface OrderActionResponse {
-  orderId: string;
-  orderCode: string;
-  status: OrderStatus;
-  paymentStatus: PaymentStatus;
-  confirmedAt?: string | null;
-  cancelledAt?: string | null;
-  cancellationReason?: string | null;
-  updatedAt: string;
-  deliveredAt?: string | null;
-  completedAt?: string | null;
+export interface OrderReturnSerialRequest {
+  serialId: number;
+  disposition: ReturnDisposition;
+}
+
+// Request kiểm nhận toàn bộ hàng hoàn từ GHN.
+export interface OrderReturnReceiveRequest {
+  serials: OrderReturnSerialRequest[];
+  reason: string;
 }

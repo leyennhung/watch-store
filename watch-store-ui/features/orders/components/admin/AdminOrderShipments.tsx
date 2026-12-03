@@ -2,7 +2,10 @@
 
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { PackageCheck, Truck, Plus, RefreshCw, AlertCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
+import {
+  PackageCheck, Truck, Plus, RefreshCw, AlertCircle,
+  CheckCircle2, AlertTriangle, RotateCcw, PackageOpen,
+} from 'lucide-react';
 import type { AdminOrderDetailResponse } from '../../types/order-admin.type';
 import { adminOrderKeys } from '../../hooks/useAdminOrders';
 import { adminOrderSerialKeys } from '../../hooks/useAdminOrderSerials';
@@ -69,24 +72,45 @@ export default function AdminOrderShipments({
   // Chặn thao tác khi dữ liệu Order hoặc Shipment chưa được cập nhật.
   const dataReady = !isLoading && !isError && !isFetching && !orderFetching;
 
-  // Kiểm tra Backend đã ghi nhận bàn giao của đơn hàng.
+  // Kiểm tra trạng thái nghiệp vụ của đơn hàng.
+    const isReturning = order.status === 'RETURNING';
+    const isReturned = order.status === 'RETURNED';
+    const isReturnFlow = isReturning || isReturned;
+
+    // Kiểm tra Backend đã ghi nhận bàn giao và xuất kho.
     const handoverCompleted = Boolean(order.shippedAt) &&
-    ['SHIPPING', 'DELIVERED', 'COMPLETED', 'RETURNING', 'RETURNED'].includes(order.status);
+      ['SHIPPING', 'DELIVERED', 'COMPLETED', 'RETURNING', 'RETURNED'].includes(order.status);
 
     // Kiểm tra Backend đã ghi nhận giao hàng thành công.
-    const deliveryCompleted =
-      Boolean(order.deliveredAt) &&
+    const deliveryCompleted = Boolean(order.deliveredAt) &&
       ['DELIVERED', 'COMPLETED'].includes(order.status) &&
       order.shipments.some(shipment =>
         shipment.provider === 'GHN' &&
         shipment.status === 'DELIVERED' &&
-        Boolean(shipment.deliveredAt)
+        Boolean(shipment.deliveredAt),
       );
-      
-    // Kiểm tra đơn hàng đang có vận đơn chặn nghiệp vụ.
-const hasActiveShipment = hasBlockingShipment(order.shipments) ||
-  hasBlockingShipment(shipments);
 
+    // Tìm vận đơn đã được GHN xác nhận hoàn hàng.
+    const returnedShipment = order.shipments.find(shipment =>
+      shipment.provider === 'GHN' &&
+      shipment.status === 'RETURNED' &&
+      Boolean(shipment.returnedAt),
+    );
+
+    // Kiểm tra vận đơn đang hoàn hàng.
+    const returningShipment = order.shipments.find(shipment =>
+      shipment.provider === 'GHN' &&
+      shipment.status === 'RETURNING',
+    );
+
+    // Kiểm tra vận đơn giao hàng thất bại.
+    const deliveryFailed = order.status === 'SHIPPING' &&
+      order.shipments.some(shipment => shipment.status === 'DELIVERY_FAILED');
+
+    // Kiểm tra vận đơn đang chặn nghiệp vụ Order.
+    const hasActiveShipment = hasBlockingShipment(order.shipments) ||
+      hasBlockingShipment(shipments);
+      
   // Kiểm tra cả dữ liệu Order và danh sách Shipment để tránh tạo trùng.
   const allowCreate = canManage && dataReady &&
     canCreateShipment(order) && !hasBlockingShipment(shipments);
@@ -254,54 +278,144 @@ const hasActiveShipment = hasBlockingShipment(order.shipments) ||
         </div>
       </header>
 
-      {/* Thông tin giao hàng thành công */}
-      {deliveryCompleted ? (
+      {/* Đơn hàng đã hoàn tất kiểm nhận */}
+      {isReturned ? (
         <div className="mt-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
           <PackageCheck size={22} className="shrink-0 text-emerald-600" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-emerald-800">
+              Đã hoàn tất kiểm nhận hàng hoàn
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
+              Cửa hàng đã kiểm nhận hàng hoàn. Sản phẩm được xử lý theo
+              kết quả kiểm nhận của từng serial.
+            </p>
 
+            {returnedShipment?.returnedAt && (
+              <p className="mt-1 text-[11px] text-emerald-700">
+                GHN hoàn hàng: {formatOrderDate(returnedShipment.returnedAt)}
+              </p>
+            )}
+
+            {order.paymentStatus === 'REFUND_PENDING' && (
+              <p className="mt-2 text-[11px] font-medium text-amber-700">
+                Đang chờ xử lý hoàn tiền cho khách hàng.
+              </p>
+            )}
+
+            {order.paymentStatus === 'REFUNDED' && (
+              <p className="mt-2 text-[11px] font-medium text-emerald-700">
+                Đã hoàn tiền cho khách hàng.
+              </p>
+            )}
+
+            {order.paymentMethod === 'COD' && order.paymentStatus === 'CANCELLED' && (
+              <p className="mt-2 text-[11px] text-emerald-700">
+                Thanh toán COD đã hủy, không phát sinh hoàn tiền.
+              </p>
+            )}
+          </div>
+        </div>
+
+      ) : isReturning && returnedShipment ? (
+        /* GHN đã hoàn hàng nhưng cửa hàng chưa kiểm nhận */
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-purple-100 bg-purple-50 p-4">
+          <PackageOpen size={22} className="shrink-0 text-purple-600" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-purple-800">
+              GHN đã hoàn hàng — Chờ kiểm nhận
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-purple-700">
+              GHN đã xác nhận hoàn hàng về cửa hàng. Chưa thực hiện nhập
+              lại kho cho đến khi hoàn tất kiểm nhận từng serial.
+            </p>
+            <p className="mt-1 text-[11px] text-purple-700">
+              Thời gian hoàn hàng: {formatOrderDate(returnedShipment.returnedAt)}
+            </p>
+
+            {canManage && (
+              <p className="mt-2 text-[11px] font-medium text-purple-800">
+                Thực hiện kiểm nhận tại khu vực Thao tác đơn hàng.
+              </p>
+            )}
+          </div>
+        </div>
+
+      ) : isReturning ? (
+        /* GHN đang vận chuyển hàng hoàn */
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-orange-100 bg-orange-50 p-4">
+          <RotateCcw size={22} className="shrink-0 text-orange-600" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-orange-800">
+              Đang hoàn hàng về cửa hàng
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-orange-700">
+              Chờ GHN xác nhận hoàn hàng. Chưa nhập lại kho hoặc xử lý
+              hoàn tiền thông qua nghiệp vụ kiểm nhận.
+            </p>
+
+            {returningShipment?.trackingCode && (
+              <p className="mt-1 text-[11px] text-orange-700">
+                Mã vận đơn: {returningShipment.trackingCode}
+              </p>
+            )}
+          </div>
+        </div>
+
+      ) : deliveryFailed ? (
+        /* Giao hàng thất bại, chưa xác định hoàn hàng */
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-100 bg-amber-50 p-4">
+          <AlertTriangle size={22} className="shrink-0 text-amber-600" />
+          <div>
+            <p className="text-xs font-semibold text-amber-800">
+              Giao hàng thất bại
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-amber-700">
+              GHN có thể tiếp tục giao lại hoặc hoàn hàng. Hàng vẫn
+              được ghi nhận đã xuất kho, chưa thực hiện nhập lại kho.
+            </p>
+          </div>
+        </div>
+
+      ) : deliveryCompleted ? (
+        /* Đơn hàng đã giao thành công */
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
+          <PackageCheck size={22} className="shrink-0 text-emerald-600" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-emerald-800">
               Giao hàng thành công
             </p>
-
             <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
               GHN đã xác nhận giao thành công {order.totalQuantity} sản phẩm
               đến khách hàng.
             </p>
+            <p className="mt-1 text-[11px] text-emerald-700">
+              Thời gian ghi nhận: {formatOrderDate(order.deliveredAt)}
+            </p>
 
-            {order.deliveredAt && (
-              <p className="mt-1 text-[11px] text-emerald-700">
-                Thời gian ghi nhận: {formatOrderDate(order.deliveredAt)}
-              </p>
-            )}
-
-            {order.paymentMethod === 'COD' &&
-              order.paymentStatus === 'PAID' && (
+            {order.paymentMethod === 'COD' && (
+              order.paymentStatus === 'PAID' ? (
                 <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
                   <CheckCircle2 size={14} className="shrink-0" />
                   Thanh toán COD đã được hệ thống ghi nhận.
                 </p>
-            )}
-
-            {order.paymentMethod === 'COD' &&
-              order.paymentStatus !== 'PAID' && (
+              ) : (
                 <p className="mt-2 text-[11px] text-amber-700">
-                  Thanh toán COD chưa được ghi nhận.
-                  Cần kiểm tra lại dữ liệu đồng bộ.
+                  Thanh toán COD chưa được ghi nhận. Cần kiểm tra lại dữ liệu.
                 </p>
+              )
             )}
           </div>
         </div>
-      ) : handoverCompleted && (
-        /* Thông tin bàn giao và xuất kho */
+
+      ) : handoverCompleted && !isReturnFlow && (
+        /* Đơn hàng đã bàn giao và xuất kho */
         <div className="mt-4 flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
           <PackageCheck size={22} className="shrink-0 text-emerald-600" />
-
-          <div className="min-w-0">
+          <div>
             <p className="text-xs font-semibold text-emerald-800">
               Đã ghi nhận bàn giao và xuất kho
             </p>
-
             <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
               Hệ thống đã ghi nhận xuất kho {order.totalQuantity} sản phẩm
               khi bàn giao cho đơn vị vận chuyển.
@@ -309,7 +423,6 @@ const hasActiveShipment = hasBlockingShipment(order.shipments) ||
           </div>
         </div>
       )}
-
 
       {/* Tiến độ chuẩn bị sản phẩm trước khi tạo vận đơn */}
       {canManage && order.status === 'CONFIRMED' && !hasActiveShipment && (

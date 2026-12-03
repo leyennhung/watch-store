@@ -1,5 +1,5 @@
 import { http } from '@/lib/http/http-client';
-import type {AdminOrderFilterParams, AdminOrderPageResponse, AdminOrderDetailResponse, AdminOrderStatsResponse, OrderActionResponse,} from '../types/order-admin.type';
+import type {AdminOrderFilterParams, AdminOrderPageResponse, AdminOrderDetailResponse, AdminOrderStatsResponse, OrderActionResponse, OrderReturnReceiveRequest,} from '../types/order-admin.type';
 import { OrderCancelRequest } from '../types/order.type';
 
 export const adminOrderService = {
@@ -68,4 +68,7 @@ export const adminOrderService = {
         `/mgmt/orders/${encodeURIComponent(orderId)}/complete`,
         {},
       ),
+  // Admin/Staff kiểm nhận toàn bộ hàng hoàn từ GHN.
+    receiveReturn: (orderId: string, payload: OrderReturnReceiveRequest): Promise<OrderActionResponse> =>
+      http.post<OrderActionResponse>(`/mgmt/orders/(orderId)}/returns/receive`, payload),
 };

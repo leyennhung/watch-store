@@ -2,9 +2,12 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from '@/features/payment/types/payment.type';
-import { OrderSerialResponse } from './order-serial.type';
+
+import type { OrderSerialResponse } from './order-serial.type';
 import type { OrderShipmentResponse } from '@/features/shipping/types/shipment.type';
+
 export type { OrderShipmentResponse } from '@/features/shipping/types/shipment.type';
+
 // Trạng thái đơn hàng.
 export type OrderStatus =
   | 'PENDING_PAYMENT'
@@ -18,6 +21,9 @@ export type OrderStatus =
   | 'RETURNING'
   | 'RETURNED';
 
+// Đơn vị thời gian bảo hành.
+export type WarrantyUnit = 'MONTH' | 'YEAR';
+
 // Request tạo đơn hàng.
 export interface CreateOrderRequest {
   quoteToken: string;
@@ -28,27 +34,26 @@ export interface CreateOrderRequest {
 export interface CreateOrderResponse {
   orderId: string;
   orderCode: string;
-
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
-
   subtotal: number;
   discountAmount: number;
   shippingFee: number;
   totalAmount: number;
-
   paymentUrl: string | null;
   expiresAt: string | null;
 }
 
-export type WarrantyUnit = 'MONTH' | 'YEAR';
+// Bộ lọc danh sách đơn hàng Customer.
 export interface OrderFilterParams {
   page?: number;
   size?: number;
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
 }
+
+// Response phân trang dùng chung.
 export interface PageResponse<T> {
   data: T[];
   page: number;
@@ -56,7 +61,7 @@ export interface PageResponse<T> {
   totalElements: number;
 }
 
-// item list
+// Thông tin sản phẩm trong đơn hàng.
 export interface OrderItemResponse {
   orderItemId: number;
   variantId: number;
@@ -74,14 +79,16 @@ export interface OrderItemResponse {
   quantity: number;
   subtotal: number;
 
+  // Chính sách bảo hành tại thời điểm đặt hàng.
   warrantyDuration?: number | null;
   warrantyUnit?: WarrantyUnit | null;
   warrantyDescription?: string | null;
 
+  // Serial, bảo hành và kết quả kiểm nhận hàng hoàn.
   serials?: OrderSerialResponse[];
 }
 
-// list
+// Thông tin đơn hàng trong danh sách Customer.
 export interface OrderListResponse {
   orderId: string;
   orderCode: string;
@@ -102,8 +109,10 @@ export interface OrderListResponse {
   createdAt: string;
 }
 
+// Response danh sách đơn hàng có phân trang.
 export type OrderPageResponse = PageResponse<OrderListResponse>;
 
+// Thông tin người nhận hàng.
 export interface OrderRecipientResponse {
   fullName: string;
   phone: string;
@@ -118,6 +127,7 @@ export interface OrderRecipientResponse {
   fullAddress: string;
 }
 
+// Thông tin thanh toán và hoàn tiền.
 export interface OrderPaymentResponse {
   paymentId: string;
   paymentMethod: PaymentMethod;
@@ -134,6 +144,7 @@ export interface OrderPaymentResponse {
   createdAt: string;
 }
 
+// Lịch sử chuyển trạng thái đơn hàng.
 export interface OrderStatusHistoryResponse {
   id: number;
   oldStatus?: OrderStatus | null;
@@ -141,6 +152,7 @@ export interface OrderStatusHistoryResponse {
   createdAt: string;
 }
 
+// Chi tiết đơn hàng dùng chung cho Admin và Customer.
 export interface OrderDetailResponse extends OrderListResponse {
   recipient: OrderRecipientResponse;
   shippingServiceId: number;
@@ -169,6 +181,8 @@ export interface OrderActionResponse {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   confirmedAt?: string | null;
+  deliveredAt?: string | null;
+  completedAt?: string | null;
   cancelledAt?: string | null;
   cancellationReason?: string | null;
   updatedAt: string;

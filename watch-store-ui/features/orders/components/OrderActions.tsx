@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CircleX, PackageCheck, Truck, CheckCircle2, Clock } from 'lucide-react';
+import { CircleX, PackageCheck, Truck, CheckCircle2, Clock, RotateCcw, } from 'lucide-react';
 import { useOrderActions } from '../hooks/useOrderActions';
 import type { OrderDetailResponse } from '../types/order.type';
 import { canCancelCustomerOrder, canCompleteOrder } from '../utils/order-policy';
@@ -31,10 +31,13 @@ export default function OrderActions({
   const isShipping = order.status === 'SHIPPING';
   const isDelivered = order.status === 'DELIVERED';
   const isCompleted = order.status === 'COMPLETED';
+  const isReturning = order.status === 'RETURNING';
+  const isReturned = order.status === 'RETURNED';
+  const isReturnFlow = isReturning || isReturned;
 
-  // Kiểm tra điều kiện nghiệp vụ trước khi thao tác.
-  const allowCancel = canCancelCustomerOrder(order);
-  const allowComplete = canCompleteOrder(order);
+  // Không cho phép hủy hoặc hoàn thành khi đơn hàng đang hoàn trả.
+  const allowCancel = !isReturnFlow && canCancelCustomerOrder(order);
+  const allowComplete = !isReturnFlow && canCompleteOrder(order);
 
   const canCancel = !orderFetching && allowCancel;
   const canComplete = !orderFetching && allowComplete;
@@ -91,7 +94,8 @@ export default function OrderActions({
 
   // Không hiển thị khu vực thao tác nếu không có nghiệp vụ phù hợp.
   if (!allowCancel && !isShipping && !isDelivered &&
-    !isCompleted && !cancelOpen && !completeOpen) return null;
+    !isCompleted && !isReturnFlow &&
+    !cancelOpen && !completeOpen) return null;
 
   return (
     <section className="rounded-xl border border-stone-200 bg-white p-4">
@@ -193,9 +197,43 @@ export default function OrderActions({
           </div>
         </div>
       )}
+      {/* Đơn hàng đang được hoàn trả */}
+      {isReturning && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-3">
+          <RotateCcw size={18} className="shrink-0 text-amber-600" />
+          <div>
+            <p className="text-xs font-semibold text-amber-800">
+              Đang xử lý hoàn hàng
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-amber-700">
+              Đơn hàng đang được xử lý hoàn về cửa hàng.
+              Bạn không cần thực hiện thêm thao tác trên đơn hàng.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Đơn hàng đã hoàn tất kiểm nhận */}
+      {isReturned && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg bg-stone-50 p-3">
+          <PackageCheck size={19} className="shrink-0 text-[#9a7b3c]" />
+          <div>
+            <p className="text-xs font-semibold text-[#0f1f3d]">
+              Đã xử lý hàng hoàn
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-stone-600">
+              {order.paymentStatus === 'REFUND_PENDING'
+                ? 'Hàng hoàn đã được kiểm nhận. Vui lòng theo dõi tiến trình hoàn tiền.'
+                : order.paymentStatus === 'CANCELLED'
+                  ? 'Hàng hoàn đã được kiểm nhận và thanh toán đã được hủy.'
+                  : 'Cửa hàng đã hoàn tất kiểm nhận hàng hoàn.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Hộp thoại hủy đơn hàng dùng chung */}
-      {cancelOpen && (
+      {cancelOpen && !isReturnFlow && (
         <OrderCancelDialog
           orderCode={order.orderCode} audience="customer"
           isPaid={isVnpayPaid} isSubmitting={isSubmitting}
@@ -205,7 +243,7 @@ export default function OrderActions({
       )}
 
       {/* Hộp thoại xác nhận hoàn thành dùng chung */}
-      {completeOpen && (
+      {completeOpen && !isReturnFlow &&(
         <OrderCompleteDialog
           orderCode={order.orderCode} audience="customer"
           isSubmitting={isSubmitting} canComplete={canComplete}

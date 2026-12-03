@@ -500,18 +500,20 @@ public class InventoryService {
         }
     }
 
-    @Transactional
-    public void returnStock(UUID orderId, List<Long> serialIds, User actor, String reason) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void returnStock(UUID orderId, Map<Long, com.watchstore.order.enums.ReturnDisposition> dispositions, User actor, String reason) {
         // 1. Khóa đơn và variant sau khi xác nhận hàng trả đủ điều kiện bán lại.
-        List<Long> ids = normalizeSerialIds(serialIds);
+        List<Long> ids = normalizeSerialIds(new ArrayList<>(dispositions.keySet()));
         String normalized = normalizeReason(reason);
 
         Order order = lockOrder(orderId);
-        validateOrderStatus(order, OrderStatus.RETURNING, OrderStatus.RETURNED);
+        validateOrderStatus(order, OrderStatus.RETURNING);
 
         Map<Long, ProductVariant> variants = lockOrderVariants(getOrderItems(orderId));
         Map<Long, OrderItemSerial> active = assignmentMap(activeOrderAssignments(orderId));
         Map<Long, Integer> quantities = new TreeMap<>();
+        Map<Long, Integer> restock = new TreeMap<>();
+        if (!active.keySet().equals(dispositions.keySet())) throw conflict("Full return requires every sold serial");
         Map<Long, SerialNumber> locked = new LinkedHashMap<>();
 
         // 2. Kiểm tra serial thuộc đơn hàng, đúng variant và đã xuất bán.
@@ -538,24 +540,32 @@ public class InventoryService {
 
             locked.put(id, serial);
             quantities.merge(variantId, 1, Integer::sum);
+            if (dispositions.get(id) == null) throw badRequest("Missing return disposition");
+            if (dispositions.get(id) == com.watchstore.order.enums.ReturnDisposition.RESTOCK) restock.merge(variantId, 1, Integer::sum);
         }
 
         // 3. Kiểm tra số lượng nhập trả không vượt quá số lượng đã bán còn lại.
         for (var entry : quantities.entrySet()) {
-            if (getStockBalance(orderId, entry.getKey()).remainingSold() < entry.getValue()) {
+            if (getStockBalance(orderId, entry.getKey()).remainingSold() != entry.getValue()) {
                 throw conflict("Return quantity exceeds sold quantity");
             }
         }
 
         // 4. Khôi phục serial về kho và kết thúc liên kết với đơn hàng cũ.
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
 
         for (Long id : ids) {
             SerialNumber serial = locked.get(id);
             OrderItemSerial assignment = active.get(id);
 
             // Khôi phục trạng thái có thể bán.
-            serial.setStatus(SerialNumberStatus.IN_STOCK);
+            serial.setStatus(switch (dispositions.get(id)) {
+                case RESTOCK -> SerialNumberStatus.IN_STOCK;
+                case DAMAGED -> SerialNumberStatus.DAMAGED;
+                case REPAIR -> SerialNumberStatus.REPAIR;
+            });
+            assignment.setReturnDisposition(dispositions.get(id));
+            if (assignment.getWarrantyStartDate() != null || assignment.getWarrantyEndDate() != null) assignment.setWarrantyRevokedAt(now);
 
             // Xóa thông tin bán hàng và bảo hành hiện tại.
             serial.setSoldAt(null);
@@ -569,7 +579,7 @@ public class InventoryService {
         }
 
         // 5. Cộng tồn kho theo variant, giữ nguyên reserved và ghi lịch sử RETURN.
-        quantities.forEach((id, quantity) ->
+        restock.forEach((id, quantity) ->
                 changeStock(variants.get(id), order,
                         InventoryTransactionType.RETURN,
                         quantity, actor, normalized));

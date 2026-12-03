@@ -139,7 +139,16 @@ export default function AdminOrderDetailView({ userId, orderId, canManage }: Pro
         </div>
 
         <aside className="min-w-0 space-y-4">
-          {canManage && <AdminOrderActions userId={userId} order={order} canManage={canManage} />}
+          {canManage && (
+            <AdminOrderActions
+              key={`${userId}:${order.orderId}`}
+              userId={userId}
+              order={order}
+              canManage={canManage}
+              orderFetching={isFetching}
+            />
+          )}
+
           <AdminOrderSidebar order={order} />
         </aside>
       </div>
