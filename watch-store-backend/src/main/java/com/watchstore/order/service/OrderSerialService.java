@@ -134,6 +134,7 @@ public class OrderSerialService {
 
     // ==================== KIỂM TRA NGHIỆP VỤ ====================
 
+    // Kiểm tra điều kiện quản lý serial trước khi bàn giao vận chuyển.
     private void validateManagement(Order order, boolean validatePayment) {
         orderSerialPolicy.validateOrder(order);
 
@@ -141,10 +142,12 @@ public class OrderSerialService {
             orderSerialPolicy.validatePayment(order);
         }
 
-        // Chưa cho phép thay đổi serial nếu đã tạo vận đơn.
-        if (shipmentRepository.existsByOrder_Id(order.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Serial numbers cannot be changed after shipment creation");
+        // Chỉ chặn khi có vận đơn hoạt động hoặc chưa đối soát.
+        if (shipmentRepository.existsBlockingShipment(order.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Serial numbers cannot be changed while "
+                            + "an active or unresolved shipment exists");
         }
     }
 

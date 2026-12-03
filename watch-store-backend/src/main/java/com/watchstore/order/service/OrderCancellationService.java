@@ -126,14 +126,16 @@ public class OrderCancellationService {
                 : "Order cannot be cancelled in its current status");
     }
 
-    // Chưa cho phép hủy trực tiếp đơn đã phát sinh vận đơn.
+    // Chặn hủy đơn khi có vận đơn đang hoạt động hoặc chưa đối soát.
     private void validateShipment(Order order) {
-        if (order.getShippedAt() != null ||
-                order.getDeliveredAt() != null ||
-                order.getCompletedAt() != null ||
-                shipmentRepository.existsByOrder_Id(order.getId())) {
+        if (order.getShippedAt() != null
+                || order.getDeliveredAt() != null
+                || order.getCompletedAt() != null
+                || shipmentRepository.existsBlockingShipment(order.getId())) {
 
-            throw conflict("Order has a shipment and requires shipping cancellation first");
+            throw conflict(
+                    "Order has an active or unresolved shipment. "
+                            + "Shipping cancellation is required first");
         }
     }
 
@@ -236,13 +238,17 @@ public class OrderCancellationService {
     // Chuẩn hóa lý do hủy trước khi ghi xuống database.
     private String normalizeReason(String reason) {
         if (reason == null || reason.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cancellation reason is required");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Cancellation reason is required");
         }
 
         String normalized = reason.trim();
 
-        if (normalized.length() > 500) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cancellation reason is too long");
+        if (normalized.length() > 255) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Cancellation reason must not exceed 255 characters");
         }
 
         return normalized;

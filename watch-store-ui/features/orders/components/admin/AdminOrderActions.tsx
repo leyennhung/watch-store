@@ -1,34 +1,45 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, ShieldCheck, LoaderCircle, AlertCircle, CircleX } from 'lucide-react';
+import { Truck , CheckCircle2, ShieldCheck, LoaderCircle, AlertCircle, CircleX } from 'lucide-react';
 import { useAdminOrderActions } from '../../hooks/useAdminOrderActions';
 import type { AdminOrderDetailResponse } from '../../types/order-admin.type';
 import OrderCancelDialog from '../shared/OrderCancelDialog';
+import {
+  canConfirmOrder, canCancelAdminOrder,
+  isOrderPaymentValid, hasOrderHandover,
+} from '../../utils/order-policy';
+import { hasBlockingShipment } from '@/features/shipping/utils/shipment-status';
 
 type Props = {
   userId: string;
   order: AdminOrderDetailResponse;
   canManage: boolean;
+  orderFetching?: boolean;
 };
 
-export default function AdminOrderActions({ userId, order, canManage }: Props) {
+export default function AdminOrderActions({userId, order, canManage, orderFetching = false,}: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+
   const { confirmOrder, cancelOrder, isSubmitting } = useAdminOrderActions(userId, order.orderId);
 
-  // Kiểm tra điều kiện thanh toán.
-  const isCodUnpaid = order.paymentMethod === 'COD' && order.paymentStatus === 'UNPAID';
+  // Kiểm tra điều kiện thanh toán của đơn hàng.
   const isVnpayPaid = order.paymentMethod === 'VNPAY' && order.paymentStatus === 'PAID';
-  const isPaymentValid = isCodUnpaid || isVnpayPaid;
+  const isPaymentValid = isOrderPaymentValid(order);
 
-  // Kiểm tra trạng thái được phép thực hiện thao tác.
+  // Kiểm tra trạng thái hiện tại của đơn hàng.
   const isPending = order.status === 'PENDING_CONFIRMATION';
   const isConfirmed = order.status === 'CONFIRMED';
-  const hasShipment = order.shipments.length > 0 || Boolean(order.shippedAt);
+  const isShipping = order.status === 'SHIPPING';
 
-  const canConfirm = canManage && isPending && isPaymentValid;
-  const canCancel = canManage && (isPending || isConfirmed) && isPaymentValid && !hasShipment;
+  // Chỉ chặn khi còn vận đơn cần xử lý hoặc đơn đã bàn giao.
+  const hasShipment =
+    hasBlockingShipment(order.shipments) || hasOrderHandover(order);
+
+  // Kiểm tra quyền và điều kiện nghiệp vụ trước khi thao tác.
+  const canConfirm = canManage && !orderFetching && canConfirmOrder(order);
+  const canCancel = canManage && !orderFetching && canCancelAdminOrder(order);
 
   if (!canManage) return null;
 
@@ -94,34 +105,63 @@ export default function AdminOrderActions({ userId, order, canManage }: Props) {
           </p>
         )}
 
+        {/* Thông báo đơn hàng đang có vận đơn cần xử lý */}
         {(isPending || isConfirmed) && hasShipment && (
-          <p className="rounded-md bg-amber-50 p-3 text-[11px] text-amber-700">
-            Đơn đã có vận đơn. Cần xử lý vận chuyển trước khi hủy.
-          </p>
+        <p className="rounded-md bg-amber-50 p-3 text-[11px] text-amber-700">
+            Đơn hàng đang có vận đơn cần xử lý hoặc đã bàn giao vận chuyển.
+            Không thể hủy đơn hàng ở thời điểm hiện tại.
+        </p>
         )}
 
+        {/* Thông báo đơn hàng đã xác nhận */}
         {isConfirmed && !hasShipment && (
-          <p className="rounded-md bg-[#f6f2e9] p-3 text-xs text-stone-600">
+        <p className="rounded-md bg-[#f6f2e9] p-3 text-xs text-stone-600">
             Đơn đã xác nhận. Tiếp theo là chuẩn bị sản phẩm và vận chuyển.
-          </p>
+        </p>
         )}
 
+        {/* Thông báo đơn hàng đang vận chuyển */}
+        {isShipping && (
+        <div className="flex items-start gap-2 rounded-md bg-blue-50 p-3">
+            <Truck size={17} className="shrink-0 text-blue-600" />
+            <div>
+            <p className="text-xs font-semibold text-blue-800">
+                Đơn hàng đang vận chuyển
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-blue-700">
+                {order.shippedAt
+                ? 'Hàng đã được bàn giao và xuất kho. Theo dõi tiến trình tại khu vực quản lý vận đơn.'
+                : 'Chưa có thông tin thời điểm bàn giao. Cần kiểm tra lại dữ liệu đơn hàng.'}
+            </p>
+            </div>
+        </div>
+        )}
+
+        {/* Thông báo đơn hàng đã hủy */}
         {order.status === 'CANCELLED' && (
-          <div className="rounded-md border border-red-100 bg-red-50 p-3">
+        <div className="rounded-md border border-red-100 bg-red-50 p-3">
             <p className="text-xs font-semibold text-red-700">Đơn hàng đã hủy</p>
+
             {order.cancellationReason && (
-              <p className="mt-1 break-words text-xs text-red-600">{order.cancellationReason}</p>
+            <p className="mt-1 break-words text-xs text-red-600">
+                {order.cancellationReason}
+            </p>
             )}
+
             {order.paymentStatus === 'REFUND_PENDING' && (
-              <p className="mt-2 text-[11px] text-amber-700">Đang chờ xử lý hoàn tiền.</p>
+            <p className="mt-2 text-[11px] text-amber-700">
+                Đang chờ xử lý hoàn tiền.
+            </p>
             )}
-          </div>
+        </div>
         )}
 
-        {!isPending && !isConfirmed && order.status !== 'PENDING_PAYMENT' && order.status !== 'CANCELLED' && (
-          <p className="rounded-md bg-stone-50 p-3 text-xs text-stone-500">
+        {/* Thông báo khi không có thao tác nghiệp vụ khả dụng */}
+        {!isPending && !isConfirmed && !isShipping &&
+        !['PENDING_PAYMENT', 'CANCELLED'].includes(order.status) && (
+            <p className="rounded-md bg-stone-50 p-3 text-xs text-stone-500">
             Không có thao tác khả dụng ở trạng thái hiện tại.
-          </p>
+            </p>
         )}
       </div>
 

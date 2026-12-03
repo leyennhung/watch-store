@@ -13,7 +13,8 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
-
+import com.watchstore.shipping.ghn.dto.request.*;
+import com.watchstore.shipping.ghn.exception.GhnOperationException;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -79,6 +80,50 @@ public class GhnClient {
                 .body(new ParameterizedTypeReference<GhnResponse<GhnFeeResponse>>() {}));
     }
 
+    // Tạo vận đơn GHN.
+    public GhnCreateOrderResponse createOrder(GhnCreateOrderRequest request) {
+        return executeOperation(() -> restClient.post()
+                .uri("/v2/shipping-order/create")
+                .header("ShopId", String.valueOf(properties.getShopId()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(new ParameterizedTypeReference<GhnResponse<GhnCreateOrderResponse>>() {}));
+    }
+
+    // Tra cứu vận đơn theo mã GHN.
+    public GhnOrderDetailResponse getOrderDetail(String orderCode) {
+        return execute(() -> restClient.post()
+                .uri("/v2/shipping-order/detail")
+                .header("ShopId", String.valueOf(properties.getShopId()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(GhnOrderDetailRequest.builder().orderCode(orderCode).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<GhnResponse<GhnOrderDetailResponse>>() {}));
+    }
+
+    // Tra cứu vận đơn theo mã yêu cầu nội bộ.
+    public GhnOrderDetailResponse getOrderDetailByClientCode(String clientOrderCode) {
+        return execute(() -> restClient.post()
+                .uri("/v2/shipping-order/detail-by-client-code")
+                .header("ShopId", String.valueOf(properties.getShopId()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(GhnClientCodeRequest.builder().clientOrderCode(clientOrderCode).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<GhnResponse<GhnOrderDetailResponse>>() {}));
+    }
+
+    // Yêu cầu GHN hủy vận đơn.
+    public List<GhnCancelOrderResponse> cancelOrder(String orderCode) {
+        return executeOperation(() -> restClient.post()
+                .uri("/v2/switch-status/cancel")
+                .header("ShopId", String.valueOf(properties.getShopId()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(GhnCancelOrderRequest.builder().orderCodes(List.of(orderCode)).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<GhnResponse<List<GhnCancelOrderResponse>>>() {}));
+    }
+
     //  PRIVATE HELPERS
 
     // Thực hiện HTTP request và kiểm tra response chung của GHN.
@@ -101,6 +146,26 @@ public class GhnClient {
         } catch (RestClientException e) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY, "Could not communicate with GHN", e);
+        }
+    }
+
+    // Thực hiện API thay đổi dữ liệu và bảo toàn trạng thái chưa xác định.
+    private <T> T executeOperation(Supplier<GhnResponse<T>> action) {
+        try {
+            GhnResponse<T> response = action.get();
+
+            if (response == null || !Integer.valueOf(200).equals(response.getCode())
+                    || response.getData() == null) {
+                throw new GhnOperationException("GHN operation outcome is unknown", true);
+            }
+
+            return response.getData();
+
+        } catch (ResourceAccessException e) {
+            throw new GhnOperationException("GHN connection timeout or unavailable", true, e);
+
+        } catch (RestClientException e) {
+            throw new GhnOperationException("Could not determine GHN operation result", true, e);
         }
     }
 }

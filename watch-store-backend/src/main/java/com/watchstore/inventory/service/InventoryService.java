@@ -41,6 +41,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Propagation;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -394,57 +395,108 @@ public class InventoryService {
         }
     }
 
-    @Transactional
+    // Xuất kho khi đơn hàng thực sự được bàn giao cho đơn vị vận chuyển.
+    @Transactional(propagation = Propagation.MANDATORY)
     public void deductReservedStock(UUID orderId, User actor) {
-        // 1. Khóa đơn và variant khi thực sự bàn giao hàng cho GHN.
+
+        // 1. Khóa đơn hàng và toàn bộ variant theo thứ tự ID.
         Order order = lockOrder(orderId);
         validateOrderStatus(order, OrderStatus.CONFIRMED, OrderStatus.SHIPPING);
+
         List<OrderItem> items = getOrderItems(orderId);
         Map<Long, ProductVariant> variants = lockOrderVariants(items);
         Map<Long, StockBalance> balances = new HashMap<>();
+
         boolean alreadySold = true;
+
+        // 2. Kiểm tra tồn kho và lịch sử xuất hàng của từng variant.
         for (OrderItem item : items) {
-            Long id = item.getVariant().getId();
-            StockBalance balance = getStockBalance(orderId, id);
-            balances.put(id, balance);
-            if (balance.sold() != item.getQuantity() || balance.remainingReserved() != 0 || balance.returned() != 0) {
+            Long variantId = item.getVariant().getId();
+            ProductVariant variant = variants.get(variantId);
+            int quantity = item.getQuantity();
+
+            validateQuantity(quantity);
+            validateStockState(variant.getStockQuantity(), variant.getReservedQuantity());
+
+            StockBalance balance = getStockBalance(orderId, variantId);
+            balances.put(variantId, balance);
+
+            if (balance.reserved() != quantity || balance.sold() != quantity ||
+                    balance.remainingReserved() != 0 || balance.released() != 0 ||
+                    balance.returned() != 0) {
                 alreadySold = false;
             }
         }
-        if (alreadySold) return;
-        validateOrderStatus(order, OrderStatus.CONFIRMED);
 
-        // 2. Kiểm tra giữ đủ hàng và gán đủ serial cho từng dòng.
+        // 3. Kiểm tra toàn bộ serial đang được liên kết với đơn hàng.
         List<OrderItemSerial> assignments = activeOrderAssignments(orderId);
         Map<Long, Long> counts = new HashMap<>();
+        Set<Long> serialIds = new HashSet<>();
+        Map<Long, SerialNumber> lockedSerials = new LinkedHashMap<>();
+
         for (OrderItemSerial assignment : assignments) {
-            counts.merge(assignment.getOrderItem().getId(), 1L, Long::sum);
+            OrderItem item = assignment.getOrderItem();
+            Long variantId = item.getVariant().getId();
+            Long serialId = assignment.getSerialNumber().getId();
+
+            if (!serialIds.add(serialId)) {
+                throw conflict("Duplicate assigned serial: " + serialId);
+            }
+
+            SerialNumber serial = lockSerial(serialId);
+            SerialNumberStatus expected = alreadySold
+                    ? SerialNumberStatus.SOLD : SerialNumberStatus.RESERVED;
+
+            if (serial.getStatus() != expected ||
+                    !Objects.equals(serial.getVariant().getId(), variantId) ||
+                    !Objects.equals(assignment.getVariantId(), variantId)) {
+                throw conflict("Invalid assigned serial: " + serial.getSerialNumber());
+            }
+
+            counts.merge(item.getId(), 1L, Long::sum);
+            lockedSerials.put(serialId, serial);
         }
+
+        // 4. Kiểm tra số lượng serial của từng dòng sản phẩm.
         for (OrderItem item : items) {
-            StockBalance balance = balances.get(item.getVariant().getId());
-            int quantity = item.getQuantity();
-            if (balance.reserved() != quantity || balance.remainingReserved() != quantity ||
-                    balance.sold() != 0 || balance.released() != 0 || counts.getOrDefault(item.getId(), 0L) != quantity) {
-                throw conflict("Invalid reserved stock or assigned serial quantity: " + item.getId());
+            if (counts.getOrDefault(item.getId(), 0L) != item.getQuantity().longValue()) {
+                throw conflict("Invalid assigned serial quantity: " + item.getId());
             }
         }
 
-        // 3. Chuyển serial sang SOLD; chưa kích hoạt bảo hành.
-        LocalDateTime now = LocalDateTime.now();
-        for (OrderItemSerial assignment : assignments) {
-            SerialNumber serial = lockSerial(assignment.getSerialNumber().getId());
-            if (serial.getStatus() != SerialNumberStatus.RESERVED ||
-                    !Objects.equals(serial.getVariant().getId(), assignment.getVariantId())) {
-                throw conflict("Invalid reserved serial: " + serial.getSerialNumber());
+        // 5. Không xuất kho lần nữa nếu đơn đã được xuất đầy đủ.
+        if (alreadySold) return;
+
+        validateOrderStatus(order, OrderStatus.CONFIRMED);
+
+        // 6. Kiểm tra toàn bộ reservation trước khi thay đổi dữ liệu.
+        for (OrderItem item : items) {
+            Long variantId = item.getVariant().getId();
+            ProductVariant variant = variants.get(variantId);
+            StockBalance balance = balances.get(variantId);
+            int quantity = item.getQuantity();
+
+            if (balance.reserved() != quantity || balance.remainingReserved() != quantity ||
+                    balance.sold() != 0 || balance.released() != 0 || balance.returned() != 0 ||
+                    variant.getStockQuantity() < quantity ||
+                    variant.getReservedQuantity() < quantity) {
+                throw conflict("Invalid reserved stock: " + variant.getSku());
             }
+        }
+
+        // 7. Chuyển serial sang SOLD, chưa kích hoạt bảo hành.
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+
+        for (SerialNumber serial : lockedSerials.values()) {
             serial.setStatus(SerialNumberStatus.SOLD);
             serial.setSoldAt(now);
         }
 
-        // 4. Giảm đồng thời stock và reserved, ghi SALE.
+        // 8. Giảm stock, reserved và ghi lịch sử giao dịch SALE.
         for (OrderItem item : items) {
-            changeStock(variants.get(item.getVariant().getId()), order, InventoryTransactionType.SALE,
-                    item.getQuantity(), actor, "Xuất hàng cho đơn " + order.getOrderCode());
+            changeStock(variants.get(item.getVariant().getId()), order,
+                    InventoryTransactionType.SALE, item.getQuantity(), actor,
+                    "Xuất hàng cho đơn " + order.getOrderCode());
         }
     }
 
@@ -643,6 +695,82 @@ public class InventoryService {
         assignment.setReleasedAt(LocalDateTime.now());
         assignment.setReleaseReason(normalizeReason(reason));
         assignment.setReleasedBy(actor);
+    }
+
+    // Kiểm tra tồn kho và serial trước khi tạo vận đơn.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void validateShipmentReadiness(UUID orderId) {
+
+        // 1. Khóa đơn hàng và kiểm tra trạng thái.
+        Order order = lockOrder(orderId);
+        validateOrderStatus(order, OrderStatus.CONFIRMED);
+
+        // 2. Lấy danh sách sản phẩm và khóa variant theo thứ tự ID.
+        List<OrderItem> items = getOrderItems(orderId);
+        Map<Long, ProductVariant> variants = lockOrderVariants(items);
+
+        // 3. Kiểm tra reservation của từng dòng sản phẩm.
+        for (OrderItem item : items) {
+            validateQuantity(item.getQuantity());
+
+            Long variantId = item.getVariant().getId();
+            ProductVariant variant = variants.get(variantId);
+            int quantity = item.getQuantity();
+
+            validateStockState(
+                    variant.getStockQuantity(),
+                    variant.getReservedQuantity());
+
+            StockBalance balance = getStockBalance(orderId, variantId);
+
+            if (balance.reserved() != quantity
+                    || balance.remainingReserved() != quantity
+                    || balance.released() != 0
+                    || balance.sold() != 0
+                    || balance.returned() != 0
+                    || variant.getReservedQuantity() < quantity) {
+
+                throw conflict("Invalid reserved stock for variant: "
+                        + variant.getSku());
+            }
+        }
+
+        // 4. Lấy toàn bộ serial đang phân bổ theo thứ tự ID.
+        List<OrderItemSerial> assignments = activeOrderAssignments(orderId);
+        Map<Long, Long> assignedCounts = new HashMap<>();
+        Set<Long> serialIds = new HashSet<>();
+
+        // 5. Khóa và kiểm tra trạng thái từng serial.
+        for (OrderItemSerial assignment : assignments) {
+            OrderItem item = assignment.getOrderItem();
+            SerialNumber serial = lockSerial(
+                    assignment.getSerialNumber().getId());
+
+            Long variantId = item.getVariant().getId();
+
+            if (!serialIds.add(serial.getId())
+                    || serial.getStatus() != SerialNumberStatus.RESERVED
+                    || !Objects.equals(serial.getVariant().getId(), variantId)
+                    || !Objects.equals(assignment.getVariantId(), variantId)) {
+
+                throw conflict("Invalid assigned serial: "
+                        + serial.getSerialNumber());
+            }
+
+            assignedCounts.merge(item.getId(), 1L, Long::sum);
+        }
+
+        // 6. Kiểm tra mỗi dòng sản phẩm đã được gán đủ serial.
+        for (OrderItem item : items) {
+            if (assignedCounts.getOrDefault(item.getId(), 0L)
+                    != item.getQuantity().longValue()) {
+
+                throw conflict("Invalid assigned serial quantity for order item: "
+                        + item.getId());
+            }
+        }
+
+        // Chỉ kiểm tra dữ liệu, không thay đổi tồn kho hoặc serial.
     }
 
     // VALIDATION

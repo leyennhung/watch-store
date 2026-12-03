@@ -8,6 +8,6 @@ import lombok.Data;
 public class OrderCancelRequest {
 
     @NotBlank(message = "Cancellation reason is required")
-    @Size(max = 500, message = "Cancellation reason must not exceed 500 characters")
+    @Size(max = 255, message = "Cancellation reason must not exceed 255 characters")
     private String reason;
 }

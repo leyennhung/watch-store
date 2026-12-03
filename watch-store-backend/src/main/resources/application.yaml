@@ -36,6 +36,16 @@ ghn:
   from-district-id: ${GHN_FROM_DISTRICT_ID:}
   from-ward-code: ${GHN_FROM_WARD_CODE:}
 
+  mock:
+    enabled: ${GHN_MOCK_ENABLED:false}
+    tracking-code: ${GHN_MOCK_TRACKING_CODE:}
+    status: ${GHN_MOCK_STATUS:ready_to_pick}
+
+  shipment:
+    payment-type-id: 1
+    required-note: CHOXEMHANGKHONGTHU
+    max-cod-amount: 50000000
+
   # Thời gian chờ khi gọi GHN
   connect-timeout: 5s
   read-timeout: 10s

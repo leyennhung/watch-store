@@ -12,6 +12,7 @@ import AdminOrderCosts from './AdminOrderCosts';
 import AdminOrderAudit from './AdminOrderAudit';
 import AdminOrderSidebar from './AdminOrderSidebar';
 import AdminOrderActions from './AdminOrderActions';
+import AdminOrderShipments from './AdminOrderShipments';
 
 type Props = {
   userId: string;
@@ -109,10 +110,32 @@ export default function AdminOrderDetailView({ userId, orderId, canManage }: Pro
       {/* Bố cục chi tiết: nội dung chính và sidebar */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
-          <AdminOrderProcess order={order} />
-          <AdminOrderItems userId={userId} order={order} canManage={canManage} />
-          <AdminOrderCosts order={order} />
-          <AdminOrderAudit histories={order.statusHistory} isFetching={isFetching} onRefresh={() => void refetch()} />
+           {/* Tiến trình xử lý đơn hàng */}
+            <AdminOrderProcess order={order} />
+
+            {/* Danh sách sản phẩm và phân bổ serial */}
+            <AdminOrderItems
+            userId={userId} order={order}
+            canManage={canManage && !isFetching}
+            />
+
+            {/* Quản lý vận đơn và đồng bộ GHN */}
+            <AdminOrderShipments
+            key={`${userId}:${order.orderId}`}
+            userId={userId} order={order}
+            canManage={canManage}
+            orderFetching={isFetching}
+            />
+
+            {/* Thông tin chi phí đơn hàng */}
+            <AdminOrderCosts order={order} />
+
+            {/* Lịch sử thay đổi trạng thái */}
+            <AdminOrderAudit
+            histories={order.statusHistory}
+            isFetching={isFetching}
+            onRefresh={() => void refetch()}
+            />
         </div>
 
         <aside className="min-w-0 space-y-4">

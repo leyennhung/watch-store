@@ -6,13 +6,12 @@ import com.watchstore.shipping.enums.ShippingProvider;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ShipmentRepository
-        extends JpaRepository<Shipment, UUID> {
+public interface ShipmentRepository extends JpaRepository<Shipment, UUID> {
 
     List<Shipment> findByOrder_IdOrderByCreatedAtDesc(UUID orderId);
 
@@ -49,4 +48,19 @@ public interface ShipmentRepository
     // kiểm tra đơn đã có bản ghi shipment chưa
     boolean existsByOrder_Id(UUID orderId);
 
+    // Kiểm tra vận đơn thuộc đúng đơn hàng.
+    Optional<Shipment> findByIdAndOrder_Id(UUID id, UUID orderId);
+
+    // Kiểm tra đơn hàng có vận đơn đang chặn thao tác.
+    boolean existsByOrder_IdAndStatusNotIn(
+            UUID orderId, Collection<ShipmentStatus> statuses);
+
+    // Tìm vận đơn đang chặn thao tác.
+    Optional<Shipment> findFirstByOrder_IdAndStatusNotIn(
+            UUID orderId, Collection<ShipmentStatus> statuses);
+
+    default boolean existsBlockingShipment(UUID orderId) {
+        return existsByOrder_IdAndStatusNotIn(orderId,
+                List.of(ShipmentStatus.CANCELLED, ShipmentStatus.CREATE_FAILED));
+    }
 }

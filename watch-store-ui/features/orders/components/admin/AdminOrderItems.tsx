@@ -4,6 +4,7 @@ import type { AdminOrderDetailResponse } from '../../types/order-admin.type';
 import { formatOrderPrice, formatOrderAttributes } from '../../utils/order-format';
 import AdminOrderSection from './AdminOrderSection';
 import AdminOrderSerials from './AdminOrderSerials';
+import {canManageOrderSerials, isOrderPaymentValid,} from '../../utils/order-policy';
 
 type Props = {
   userId: string;
@@ -13,18 +14,19 @@ type Props = {
 
 export default function AdminOrderItems({ userId, order, canManage }: Props) {
   // Kiểm tra điều kiện thanh toán để phân bổ serial.
-  const validPayment =
-    (order.paymentMethod === 'COD' && order.paymentStatus === 'UNPAID') ||
-    (order.paymentMethod === 'VNPAY' && order.paymentStatus === 'PAID');
+//   const validPayment =
+//     (order.paymentMethod === 'COD' && order.paymentStatus === 'UNPAID') ||
+//     (order.paymentMethod === 'VNPAY' && order.paymentStatus === 'PAID');
 
   // Chỉ cho phép thay đổi serial khi đơn đã xác nhận và chưa tạo vận đơn.
-  const canManageSerials =
-    canManage && order.status === 'CONFIRMED' &&
-    order.shipments.length === 0 && !order.shippedAt &&
-    !order.deliveredAt && !order.completedAt && !order.cancelledAt;
+//   const canManageSerials =
+//     canManage && order.status === 'CONFIRMED' &&
+//     order.shipments.length === 0 && !order.shippedAt &&
+//     !order.deliveredAt && !order.completedAt && !order.cancelledAt;
+     const canManageSerials = canManage && canManageOrderSerials(order);
 
   // Gán serial yêu cầu thanh toán hợp lệ, thu hồi không yêu cầu.
-  const canAssignSerials = canManageSerials && validPayment;
+  const canAssignSerials = canManageSerials && isOrderPaymentValid(order);
   const canReleaseSerials = canManageSerials;
 
   return (

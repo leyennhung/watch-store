@@ -1,6 +1,7 @@
 package com.watchstore.shipping.entity;
 
 import com.watchstore.order.entity.Order;
+import com.watchstore.shipping.enums.ShipmentOperation;
 import com.watchstore.shipping.enums.ShipmentStatus;
 import com.watchstore.shipping.enums.ShippingProvider;
 import jakarta.persistence.*;
@@ -103,6 +104,28 @@ public class Shipment {
 
     @Column(name = "failure_reason", length = 500)
     private String failureReason;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "pending_operation", length = 20)
+    private ShipmentOperation pendingOperation;
+
+    @Column(name = "request_payload", columnDefinition = "LONGTEXT")
+    private String requestPayload;
+
+    @Column(name = "operation_started_at")
+    private LocalDateTime operationStartedAt;
+
+    @Column(name = "last_synced_at")
+    private LocalDateTime lastSyncedAt;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "active_order_id", insertable = false, updatable = false)
+    private String activeOrderId;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

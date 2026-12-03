@@ -26,6 +26,29 @@ public class GhnProperties {
     private Duration readTimeout = Duration.ofSeconds(10); //Thời gian tối đa chờ response
     private Packaging packaging = new Packaging(); //Cấu hình đóng gói sản phẩm
 
+    private Shipment shipment = new Shipment();
+
+    private Mock mock = new Mock();
+
+    // Cấu hình giả lập trạng thái GHN trong môi trường phát triển.
+    @Getter
+    @Setter
+    public static class Mock {
+        private boolean enabled = false;
+        private String trackingCode;
+        private String status = "ready_to_pick";
+    }
+
+    // Cấu hình tạo vận đơn GHN.
+    @Getter
+    @Setter
+    public static class Shipment {
+
+        private int paymentTypeId = 1;
+        private String requiredNote = "CHOXEMHANGKHONGTHU";
+        private long maxCodAmount = 50000000;
+    }
+
     // Cấu hình đóng gói sản phẩm đồng hồ.
     @Getter
     @Setter

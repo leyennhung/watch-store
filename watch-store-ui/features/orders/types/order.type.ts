@@ -3,7 +3,8 @@ import type {
   PaymentStatus,
 } from '@/features/payment/types/payment.type';
 import { OrderSerialResponse } from './order-serial.type';
-
+import type { OrderShipmentResponse } from '@/features/shipping/types/shipment.type';
+export type { OrderShipmentResponse } from '@/features/shipping/types/shipment.type';
 // Trạng thái đơn hàng.
 export type OrderStatus =
   | 'PENDING_PAYMENT'
@@ -131,20 +132,6 @@ export interface OrderPaymentResponse {
   expiresAt?: string | null;
   refundedAt?: string | null;
   createdAt: string;
-}
-
-export interface OrderShipmentResponse {
-  shipmentId: string;
-  provider: string;
-  status: string;
-
-  trackingCode?: string | null;
-
-  expectedDeliveryAt?: string | null;
-  pickedUpAt?: string | null;
-  deliveredAt?: string | null;
-  returnedAt?: string | null;
-  cancelledAt?: string | null;
 }
 
 export interface OrderStatusHistoryResponse {
