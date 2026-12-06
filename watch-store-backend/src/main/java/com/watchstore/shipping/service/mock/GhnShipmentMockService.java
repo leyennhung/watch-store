@@ -12,7 +12,7 @@ import java.util.Set;
 
 @Slf4j
 @Service
-@Profile({"dev", "test"})
+@Profile("(dev | test) & !prod")
 @RequiredArgsConstructor
 public class GhnShipmentMockService {
 

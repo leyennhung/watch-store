@@ -46,6 +46,15 @@ ghn:
     required-note: CHOXEMHANGKHONGTHU
     max-cod-amount: 50000000
 
+  webhook:
+    sandbox-enabled: ${GHN_SANDBOX_WEBHOOK_ENABLED:false}
+
+  sync:
+    enabled: ${GHN_SYNC_ENABLED:false}
+    fixed-delay-ms: ${GHN_SYNC_FIXED_DELAY_MS:300000}
+    initial-delay-ms: ${GHN_SYNC_INITIAL_DELAY_MS:30000}
+    batch-size: ${GHN_SYNC_BATCH_SIZE:20}
+
   # Thời gian chờ khi gọi GHN
   connect-timeout: 5s
   read-timeout: 10s

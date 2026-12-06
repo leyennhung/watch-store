@@ -59,6 +59,38 @@ public interface ShipmentRepository extends JpaRepository<Shipment, UUID> {
     Optional<Shipment> findFirstByOrder_IdAndStatusNotIn(
             UUID orderId, Collection<ShipmentStatus> statuses);
 
+    // Phân trang theo ID để lỗi của một vận đơn không làm nghẽn cả hàng đợi.
+    interface SyncCandidate {
+        UUID getShipmentId();
+        UUID getOrderId();
+    }
+
+    @Query("""
+        SELECT s.id AS shipmentId, s.order.id AS orderId FROM Shipment s
+        WHERE s.provider = :provider AND s.status IN :statuses
+          AND s.order.status IN :orderStatuses
+          AND (:cursor IS NULL OR s.id > :cursor)
+          AND (s.status NOT IN :processing OR s.operationStartedAt IS NULL
+               OR s.operationStartedAt <= :cutoff)
+        ORDER BY s.id ASC
+    """)
+    List<SyncCandidate> findSyncCandidates(
+            @Param("provider") ShippingProvider provider,
+            @Param("statuses") Collection<ShipmentStatus> statuses,
+            @Param("orderStatuses") Collection<com.watchstore.order.enums.OrderStatus> orderStatuses,
+            @Param("cursor") UUID cursor,
+            @Param("processing") Collection<ShipmentStatus> processing,
+            @Param("cutoff") java.time.LocalDateTime cutoff,
+            org.springframework.data.domain.Pageable pageable);
+
+    @Query("""
+        SELECT s.id AS shipmentId, s.order.id AS orderId FROM Shipment s
+        WHERE s.provider = :provider AND s.trackingCode = :trackingCode
+    """)
+    Optional<SyncCandidate> findSyncCandidate(
+            @Param("provider") ShippingProvider provider,
+            @Param("trackingCode") String trackingCode);
+
     default boolean existsBlockingShipment(UUID orderId) {
         return existsByOrder_IdAndStatusNotIn(orderId,
                 List.of(ShipmentStatus.CANCELLED, ShipmentStatus.CREATE_FAILED));

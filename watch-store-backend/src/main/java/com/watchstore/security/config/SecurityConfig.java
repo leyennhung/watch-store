@@ -47,18 +47,18 @@ public class SecurityConfig {
 
                 // 3. Phân quyền Request
                 .authorizeHttpRequests(auth -> auth
-                        // Cho phép TẤT CẢ các request Preflight (OPTIONS) đi qua mà không cần xác thực
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                                // Cho phép TẤT CẢ các request Preflight (OPTIONS) đi qua mà không cần xác thực
+                                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // Công khai các endpoint Auth
-                        .requestMatchers(
-                                "/api/v1/auth/register",
-                                "/api/v1/auth/login",
-                                "/api/v1/auth/refresh",
-                                "/api/v1/auth/verify-email",
-                                "/api/v1/auth/logout",
-                                "/api/v1/auth/forgot-password/**"
-                        ).permitAll()
+                                // Công khai các endpoint Auth
+                                .requestMatchers(
+                                        "/api/v1/auth/register",
+                                        "/api/v1/auth/login",
+                                        "/api/v1/auth/refresh",
+                                        "/api/v1/auth/verify-email",
+                                        "/api/v1/auth/logout",
+                                        "/api/v1/auth/forgot-password/**"
+                                ).permitAll()
 
                                 // Public GET APIs
                                 .requestMatchers(
@@ -72,14 +72,14 @@ public class SecurityConfig {
                                         "/api/v1/movements"
                                 ).permitAll()
 
-                        // Bảo vệ logout-all
-                        .requestMatchers("/api/v1/auth/logout-all").authenticated()
+                                // Bảo vệ logout-all
+                                .requestMatchers("/api/v1/auth/logout-all").authenticated()
 
-                        // Client / Member APIs
-                        .requestMatchers("/api/v1/users/me").authenticated()
+                                // Client / Member APIs
+                                .requestMatchers("/api/v1/users/me").authenticated()
 
                                 // Giỏ hàng, checkout, vận chuyển và đặt hàng.
-                        .requestMatchers(
+                                .requestMatchers(
                                         "/api/v1/cart/**",
                                         "/api/v1/checkout/**",
                                         "/api/v1/shipping/ghn/**",
@@ -87,16 +87,16 @@ public class SecurityConfig {
                                 ).hasRole("CUSTOMER")
 
                                 // VNPay gọi IPN và chuyển hướng khách hàng về hệ thống.
-                        .requestMatchers(
+                                .requestMatchers(
                                         HttpMethod.GET,
                                         "/api/v1/payments/vnpay/ipn",
                                         "/api/v1/payments/vnpay/return"
                                 ).permitAll()
 
-                        // Dashboard
+                                // Dashboard
 //                        .requestMatchers("/api/v1/dashboard/full/**").hasAnyAuthority("DASHBOARD_FULL_READ", "ROLE_ADMIN")
 //                        .requestMatchers("/api/v1/dashboard/limited/**").hasAnyAuthority("DASHBOARD_FULL_READ", "ROLE_ADMIN")
-                        // Management / Staff / Admin APIs (Phân quyền chi tiết)
+                                // Management / Staff / Admin APIs (Phân quyền chi tiết)
                                 // Dashboard
                                 .requestMatchers(HttpMethod.GET, "/api/v1/admin/dashboard/**").hasAnyAuthority("ROLE_ADMIN", "DASHBOARD_READ")
 
@@ -179,6 +179,9 @@ public class SecurityConfig {
                                 ).hasAnyAuthority("ROLE_ADMIN", "BRAND_MANAGE")
 
                                 // Order
+                                .requestMatchers("/api/v1/mgmt/shipping/ghn/sandbox/**")
+                                .hasAnyAuthority("ROLE_ADMIN", "ORDER_MANAGE")
+
                                 .requestMatchers(HttpMethod.GET, "/api/v1/mgmt/orders/**")
                                 .hasAnyAuthority("ROLE_ADMIN", "ORDER_READ", "ORDER_MANAGE")
 
@@ -306,7 +309,7 @@ public class SecurityConfig {
                                 // Các API admin chưa khai báo phía trên chỉ ADMIN được truy cập
                                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 
-                        .anyRequest().authenticated()
+                                .anyRequest().authenticated()
                 )
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)

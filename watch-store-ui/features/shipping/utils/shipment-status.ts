@@ -124,10 +124,34 @@ export function getShipmentResultMessage(
   action: 'create' | 'sync' | 'cancel',
 ): { type: 'success' | 'warning' | 'error'; message: string } {
   if (needsShipmentReconciliation(shipment) || isProcessingShipment(shipment.status)) {
-    return {
-      type: 'warning',
-      message: 'Kết quả vận đơn chưa được xác định. Vui lòng đồng bộ để đối soát với GHN.',
-    };
+    // Thông báo riêng cho các trạng thái liên quan đến hoàn hàng.
+      if (action === 'sync') {
+        if (shipment.status === 'DELIVERY_FAILED') {
+          return {
+            type: 'warning',
+            message: 'Giao hàng thất bại. GHN có thể tiếp tục giao lại hoặc hoàn hàng.',
+          };
+        }
+
+        if (shipment.status === 'RETURNING') {
+          return {
+            type: 'warning',
+            message: 'GHN đang hoàn hàng về cửa hàng.',
+          };
+        }
+
+        if (shipment.status === 'RETURNED') {
+          return {
+            type: 'success',
+            message: 'GHN đã xác nhận hoàn hàng. Vui lòng kiểm tra trạng thái kiểm nhận của đơn hàng.',
+          };
+        }
+      }
+
+      return {
+        type: 'success',
+        message: `Đã đồng bộ vận đơn: ${getShipmentStatusLabel(shipment.status)}.`,
+      };
   }
 
   if (shipment.status === 'CREATE_FAILED') {
@@ -168,4 +192,14 @@ export function isShipmentAfterPickup(status: ShipmentStatus): boolean {
 export function hasShipmentHandover(shipment: OrderShipmentResponse): boolean {
   return Boolean(shipment.pickedUpAt) ||
     isShipmentAfterPickup(shipment.status);
+}
+
+// Kiểm tra vận đơn GHN đã hoàn hàng và có đầy đủ bằng chứng.
+export function isShipmentReturned(shipment: OrderShipmentResponse): boolean {
+  return shipment.provider === 'GHN' &&
+    shipment.status === 'RETURNED' &&
+    Boolean(shipment.trackingCode?.trim()) &&
+    Boolean(shipment.pickedUpAt) &&
+    Boolean(shipment.returnedAt) &&
+    !shipment.cancelledAt;
 }
