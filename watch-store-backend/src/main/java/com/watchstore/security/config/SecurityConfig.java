@@ -63,6 +63,7 @@ public class SecurityConfig {
                                 // Public GET APIs
                                 .requestMatchers(
                                         HttpMethod.GET,
+                                        "/api/v1/warranties/lookup",
                                         "/api/v1/home/**",
                                         "/api/v1/brands/**",
                                         "/api/v1/categories/**",

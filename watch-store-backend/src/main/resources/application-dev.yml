@@ -44,7 +44,7 @@ logging:
     root: INFO
     com.watchstore: DEBUG
     com.watchstore.payment.integration.vnpay: DEBUG
-    org.hibernate.SQL: DEBUG
+#    org.hibernate.SQL: DEBUG
     com.watchstore.shipping: DEBUG
 
 jwt:

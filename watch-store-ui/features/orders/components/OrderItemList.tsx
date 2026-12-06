@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { ImageOff, ShieldCheck, Package, Barcode, ShieldX } from 'lucide-react';
+import { ImageOff, ShieldCheck, Package, Barcode, ShieldX, ArrowUpRight } from 'lucide-react';
+
 import type { OrderItemResponse, OrderStatus } from '../types/order.type';
-import {formatOrderPrice, formatOrderAttributes, formatWarrantyDate, formatOrderDate,} from '../utils/order-format';
+import { formatOrderPrice, formatOrderAttributes, formatWarrantyDate, formatOrderDate } from '../utils/order-format';
 
 type Props = {
   items: OrderItemResponse[];
@@ -10,7 +11,10 @@ type Props = {
   showSerials?: boolean;
 };
 
-export default function OrderItemList({items, orderStatus, showWarranty = false, showSerials = false}: Props) {
+export default function OrderItemList({
+  items, orderStatus, showWarranty = false, showSerials = false,
+}: Props) {
+
   // Hiển thị khi đơn hàng không có sản phẩm.
   if (items.length === 0) {
     return (
@@ -20,6 +24,11 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
       </div>
     );
   }
+
+  // Kiểm tra trạng thái đơn hàng.
+  const isReturned = orderStatus === 'RETURNED';
+  const isReturning = orderStatus === 'RETURNING';
+  const isDelivered = orderStatus === 'DELIVERED' || orderStatus === 'COMPLETED';
 
   return (
     <div className="divide-y divide-gray-100">
@@ -34,14 +43,10 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
           item.warrantyDuration > 0 &&
           (item.warrantyUnit === 'MONTH' || item.warrantyUnit === 'YEAR');
 
-        // Kiểm tra sản phẩm đã được hoàn trả.
-        const isReturned = orderStatus === 'RETURNED';
-        const isReturning = orderStatus === 'RETURNING';
-
         // Đếm serial đã được ghi nhận thu hồi bảo hành.
         const revokedCount = new Set(
           serials.filter(serial => Boolean(serial.warrantyRevokedAt))
-            .map(serial => serial.serialId)
+            .map(serial => serial.serialId),
         ).size;
 
         // Đếm serial có thông tin bảo hành và chưa bị thu hồi.
@@ -49,8 +54,8 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
           serials.filter(serial =>
             serial.status !== 'RETURNED' &&
             !serial.warrantyRevokedAt &&
-            Boolean(serial.warrantyStartDate && serial.warrantyEndDate)
-          ).map(serial => serial.serialId)
+            Boolean(serial.warrantyStartDate && serial.warrantyEndDate),
+          ).map(serial => serial.serialId),
         ).size;
 
         const warrantyRecorded = !isReturned && hasWarranty &&
@@ -62,7 +67,7 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
 
             {/* Ảnh sản phẩm tại thời điểm đặt hàng */}
             <Link href={productUrl}
-              className="group flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 transition-colors hover:border-[#9a7b3c] sm:h-28 sm:w-28">
+              className="group flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 transition-colors hover:border-[#9a7b3c] sm:h-28 sm:w-28">
               {item.imageUrl ? (
                 <img src={item.imageUrl} alt={item.productName} loading="lazy"
                   className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105" />
@@ -77,6 +82,7 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
             {/* Thông tin sản phẩm và thành tiền */}
             <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-5">
               <div className="min-w-0 space-y-2">
+
                 <Link href={productUrl}
                   className="line-clamp-2 text-sm font-semibold leading-relaxed text-gray-900 transition-colors hover:text-[#9a7b3c] sm:text-base">
                   {item.productName}
@@ -153,9 +159,7 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
                             Có {revokedCount} serial đã bị thu hồi bảo hành.
                           </p>
                         ) : (
-                          <p className={`text-[11px] ${
-                            warrantyRecorded ? 'font-medium text-emerald-700' : 'text-gray-500'
-                          }`}>
+                          <p className={`text-[11px] ${warrantyRecorded ? 'font-medium text-emerald-700' : 'text-gray-500'}`}>
                             {warrantyRecorded
                               ? 'Đã ghi nhận thông tin bảo hành.'
                               : serials.length > 0
@@ -171,6 +175,7 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
                 {/* Serial lịch sử và thông tin bảo hành từng sản phẩm */}
                 {showSerials && serials.length > 0 && (
                   <div className="mt-3 space-y-2 rounded-lg border border-[#e9e4da] bg-[#faf8f3] p-3">
+
                     <div className="flex items-center gap-2">
                       <Barcode size={16} className="shrink-0 text-[#9a7b3c]" />
                       <p className="text-xs font-semibold text-[#0f1f3d]">
@@ -186,6 +191,15 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
 
                       // Không hiển thị bảo hành như còn hiệu lực sau khi hoàn hàng.
                       const warrantyClosed = isReturned || serialReturned || warrantyRevoked;
+
+                      // Chỉ cho phép tra cứu từ giao dịch mua đã giao thành công.
+                      const canLookupWarranty = showWarranty && hasWarranty && isDelivered &&
+                        !isReturning && !warrantyClosed && Boolean(serial.serialNumber?.trim());
+
+                      // Truyền serial sang trang tra cứu bảo hành.
+                      const warrantyUrl = `/warranty?${new URLSearchParams({
+                        serialNumber: serial.serialNumber,
+                      }).toString()}`;
 
                       return (
                         <div key={serial.serialId}
@@ -234,6 +248,7 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
                                   ? 'bg-amber-50 text-amber-800'
                                   : 'bg-emerald-50 text-emerald-800'
                             }`}>
+
                               {warrantyClosed && (
                                 <p className="mb-2 text-[10px] font-medium">
                                   Thông tin bảo hành trước khi hoàn hàng
@@ -247,6 +262,7 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
                                     {formatWarrantyDate(serial.warrantyStartDate)}
                                   </p>
                                 </div>
+
                                 <div>
                                   <p className="text-[10px] opacity-80">Ngày hết hạn</p>
                                   <p className="mt-0.5 text-xs font-semibold">
@@ -260,6 +276,18 @@ export default function OrderItemList({items, orderStatus, showWarranty = false,
                                   Thông tin bảo hành chưa đầy đủ.
                                 </p>
                               )}
+                            </div>
+                          )}
+
+                          {/* Tra cứu bảo hành theo từng serial */}
+                          {canLookupWarranty && (
+                            <div className="border-t border-stone-100 pt-2">
+                              <Link href={warrantyUrl} prefetch={false}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-[#9a7b3c]/30 bg-[#faf8f3] px-2.5 py-1.5 text-[11px] font-medium text-[#9a7b3c] transition hover:border-[#9a7b3c] hover:bg-[#9a7b3c] hover:text-white">
+                                <ShieldCheck size={14} className="shrink-0" />
+                                Tra cứu bảo hành
+                                <ArrowUpRight size={12} className="shrink-0" />
+                              </Link>
                             </div>
                           )}
                         </div>

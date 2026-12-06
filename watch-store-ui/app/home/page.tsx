@@ -5,10 +5,10 @@ import { homeService } from '@/features/home/services/homeService';
 import type { BrandHomeResponse, CategoryHomeResponse} from '@/features/home/types/home.type';
 import Hero from '@/features/home/components/Hero';
 import Heritage from '@/features/home/components/Heritage';
-import Booking from '@/features/home/components/Booking';
 import CategorySection from '@/features/home/components/CategorySection';
 import BrandSection from '@/features/home/components/BrandSection';
 import ProductSection from '@/features/home/components/ProductSection';
+import Warranty from '@/features/home/components/Warranty';
 
 export default function HomePage() {
   const [brands, setBrands] = useState<BrandHomeResponse[]>([]);
@@ -94,8 +94,8 @@ export default function HomePage() {
       {/* 7. Thương hiệu */}
       {!loading && <BrandSection brands={brands} />}
 
-      {/* 8. Đặt lịch */}
-      <Booking />
+      {/* 8. Hậu mãi */}
+      <Warranty />
     </main>
   );
 }

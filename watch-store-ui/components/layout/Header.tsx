@@ -8,7 +8,7 @@ import { useStore } from '@/features/home/components/StoreProvider';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 import { useCart } from '@/features/cart/hooks/useCart';
-
+import { ShieldCheck } from 'lucide-react';
 import {
   HeartIcon,
   BagIcon,
@@ -187,6 +187,12 @@ export default function Header() {
               </button>
             )}
           </div>
+
+          {/* TRA CỨU BẢO HÀNH */}
+          <Link href="/warranty" aria-label="Tra cứu bảo hành"
+            title="Tra cứu bảo hành" className={actionBtnCls}>
+            <ShieldCheck size={20} strokeWidth={1.7} />
+          </Link>
 
           {/* YÊU THÍCH */}
           <Link
