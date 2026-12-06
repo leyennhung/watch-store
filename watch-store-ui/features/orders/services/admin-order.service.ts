@@ -1,5 +1,5 @@
 import { http } from '@/lib/http/http-client';
-import type {AdminOrderFilterParams, AdminOrderPageResponse, AdminOrderDetailResponse, AdminOrderStatsResponse, OrderActionResponse, OrderReturnReceiveRequest,} from '../types/order-admin.type';
+import type {AdminOrderFilterParams, AdminOrderPageResponse, AdminOrderDetailResponse, AdminOrderStatsResponse, OrderActionResponse, OrderReturnReceiveRequest, PaymentRefundResponse,} from '../types/order-admin.type';
 import { OrderCancelRequest } from '../types/order.type';
 
 export const adminOrderService = {
@@ -71,4 +71,11 @@ export const adminOrderService = {
   // Admin/Staff kiểm nhận toàn bộ hàng hoàn từ GHN.
     receiveReturn: (orderId: string, payload: OrderReturnReceiveRequest): Promise<OrderActionResponse> =>
       http.post<OrderActionResponse>(`/mgmt/orders/(orderId)}/returns/receive`, payload),
+
+    // hoàn tiền thủ công
+     refund(transactionRef: string): Promise<PaymentRefundResponse> {
+    return http.post<PaymentRefundResponse>(
+      `/mgmt/payments/${encodeURIComponent(transactionRef)}/refund`,
+    );
+  },
 };

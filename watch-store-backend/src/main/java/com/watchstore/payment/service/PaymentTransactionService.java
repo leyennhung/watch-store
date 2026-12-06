@@ -156,7 +156,7 @@ public class PaymentTransactionService {
         VnpayPaymentResult paymentResult = VnpayPaymentResult.builder()
                 .transactionRef(response.getTransactionRef())
                 .amount(response.getAmount())
-                .responseCode(response.getResponseCode())
+                .responseCode(null)
                 .transactionStatus(transactionStatus)
                 .transactionNo(response.getTransactionNo())
                 .bankCode(response.getBankCode())
@@ -253,7 +253,10 @@ public class PaymentTransactionService {
         }
 
         // 3.7. Lưu kết quả giao dịch đã xác minh.
-        payment.setResponseCode(data.getResponseCode());
+        if (!"QUERYDR".equals(data.getSource())) {
+            payment.setResponseCode(data.getResponseCode());
+        }
+        payment.setConfirmationSource(data.getSource());
         payment.setTransactionStatus(data.getTransactionStatus());
         payment.setProviderResponse(data.getProviderResponse());
 

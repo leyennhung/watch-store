@@ -10,8 +10,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -19,34 +17,36 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class VnpayPaymentProvider {
-    private static final ZoneId ZONE_ID = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
     private final VnpayProperties properties;
 
     // Tạo URL thanh toán từ thông tin Payment đã lưu.
     public String createPaymentUrl(Payment payment, String ipAddress) {
-        validateConfig();
-        LocalDateTime now = LocalDateTime.now(ZONE_ID);
-        if (payment.getExpiresAt() == null || !payment.getExpiresAt().isAfter(now)) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Payment has expired");
+        // 1. Kiểm tra cấu hình và thời hạn thanh toán.
+        validateConfig();
+
+        LocalDateTime now = VnpayDateUtils.now();
+
+        if (payment.getExpiresAt() == null || !payment.getExpiresAt().isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment has expired");
         }
 
+        // 2. Chuẩn hóa số tiền theo định dạng VNPay.
         String amount = payment.getAmount()
                 .multiply(BigDecimal.valueOf(100))
                 .toBigIntegerExact()
                 .toString();
 
-        if (!amount.matches("^[0-9]{1,12}$")
-                || payment.getAmount().signum() <= 0) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid VNPay amount");
+        if (!amount.matches("^[0-9]{1,12}$") || payment.getAmount().signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid VNPay amount");
         }
 
+        // 3. Sử dụng ngày tạo giao dịch đã lưu.
+        String createDate = VnpayDateUtils.getTransactionDate(payment);
+        String expireDate = VnpayDateUtils.format(payment.getExpiresAt());
+
+        // 4. Xây dựng tham số thanh toán.
         Map<String, String> params = new HashMap<>();
 
         params.put("vnp_Version", properties.getVersion());
@@ -60,34 +60,29 @@ public class VnpayPaymentProvider {
         params.put("vnp_OrderInfo", "Thanh toan don hang " + payment.getTransactionRef());
         params.put("vnp_ReturnUrl", properties.getReturnUrl());
         params.put("vnp_IpAddr", ipAddress);
-        params.put("vnp_CreateDate", payment.getCreatedAt().format(DATE_FORMATTER));
-        params.put("vnp_ExpireDate", payment.getExpiresAt().format(DATE_FORMATTER));
-        log.info("[VNPAY CREATE] ref={}, createDate={}, expireDate={}",
-                payment.getTransactionRef(),
-                params.get("vnp_CreateDate"),
-                params.get("vnp_ExpireDate"));
-        log.info("[VNPAY CREATE] ref={}, now={}, createdAt={}, expiresAt={}, createDate={}, expireDate={}",
-                payment.getTransactionRef(),
-                LocalDateTime.now(ZONE_ID),
-                payment.getCreatedAt(),
-                payment.getExpiresAt(),
-                params.get("vnp_CreateDate"),
-                params.get("vnp_ExpireDate"));
+        params.put("vnp_CreateDate", createDate);
+        params.put("vnp_ExpireDate", expireDate);
+
+        log.info("[VNPAY CREATE] ref={}, now={}, createDate={}, expireDate={}",
+                payment.getTransactionRef(), now, createDate, expireDate);
+
+        // 5. Ký dữ liệu và tạo URL thanh toán.
         String query = VnpaySignatureUtils.buildQuery(params);
         String signature = VnpaySignatureUtils.sign(properties.getSecretKey(), query);
+
         return properties.getPayUrl() + "?" + query + "&vnp_SecureHash=" + signature;
     }
 
-    // Xác thực dữ liệu callback.
+    // Xác thực chữ ký và merchant của callback.
     public boolean verifyCallback(Map<String, String> params) {
         validateConfig();
+
         return properties.getTmnCode().equals(params.get("vnp_TmnCode"))
                 && VnpaySignatureUtils.verify(properties.getSecretKey(), params);
     }
 
     // Kiểm tra cấu hình VNPay.
     public void validateConfig() {
-
         if (isBlank(properties.getTmnCode())
                 || isBlank(properties.getSecretKey())
                 || isBlank(properties.getPayUrl())

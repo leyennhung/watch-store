@@ -8,6 +8,7 @@ import com.watchstore.payment.config.VnpayProperties;
 import com.watchstore.payment.dto.request.VnpayQueryRequest;
 import com.watchstore.payment.dto.response.VnpayQueryResponse;
 import com.watchstore.payment.entity.Payment;
+import com.watchstore.payment.enums.PaymentMethod;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,9 +19,6 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -28,11 +26,6 @@ import java.util.UUID;
 @Slf4j
 @Component
 public class VnpayQueryClient {
-
-    private static final ZoneId ZONE_ID = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter DATE_FORMATTER =
-            DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-
     private final VnpayProperties properties;
     private final VnpayPaymentProvider vnpayProvider;
     private final RestClient restClient;
@@ -106,27 +99,25 @@ public class VnpayQueryClient {
     private void validatePayment(Payment payment) {
 
         if (payment == null
+                || payment.getPaymentMethod() != PaymentMethod.VNPAY
                 || payment.getCreatedAt() == null
                 || isBlank(payment.getTransactionRef())) {
 
-            throw new IllegalStateException(
-                    "Invalid payment query information");
+            throw new IllegalStateException("Invalid VNPay payment query information");
         }
     }
 
     // Tạo request QueryDR và chữ ký tương ứng.
     private VnpayQueryRequest buildRequest(Payment payment) {
 
-        String requestId = UUID.randomUUID()
-                .toString()
-                .replace("-", "");
+        // 1. Tạo mã yêu cầu duy nhất cho mỗi lần truy vấn.
+        String requestId = UUID.randomUUID().toString().replace("-", "");
 
-        String transactionDate = payment.getCreatedAt()
-                .format(DATE_FORMATTER);
+        // 2. Sử dụng ngày tạo giao dịch ban đầu và thời điểm truy vấn hiện tại.
+        String transactionDate = VnpayDateUtils.getTransactionDate(payment);
+        String createDate = VnpayDateUtils.format(VnpayDateUtils.now());
 
-        String createDate = LocalDateTime.now(ZONE_ID)
-                .format(DATE_FORMATTER);
-
+        // 3. Xây dựng dữ liệu truy vấn.
         VnpayQueryRequest request = VnpayQueryRequest.builder()
                 .requestId(requestId)
                 .version(properties.getVersion())
@@ -139,14 +130,9 @@ public class VnpayQueryClient {
                 .orderInfo("Query payment " + payment.getTransactionRef())
                 .build();
 
-        // Tạo chuỗi dữ liệu và ký HMAC-SHA512.
-        String hashData =
-                VnpaySignatureUtils.buildQueryRequestData(request);
-
-        String signature =
-                VnpaySignatureUtils.sign(properties.getSecretKey(), hashData);
-
-        log.debug("[VNPAY QUERY HASH DATA] {}", hashData);
+        // 4. Tạo chữ ký HMAC-SHA512.
+        String hashData = VnpaySignatureUtils.buildQueryRequestData(request);
+        String signature = VnpaySignatureUtils.sign(properties.getSecretKey(), hashData);
 
         log.debug("[VNPAY QUERY HASH LENGTH] {}", signature.length());
 

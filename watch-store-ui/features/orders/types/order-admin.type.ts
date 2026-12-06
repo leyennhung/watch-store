@@ -86,3 +86,22 @@ export interface OrderReturnReceiveRequest {
   serials: OrderReturnSerialRequest[];
   reason: string;
 }
+
+// refund
+export type PaymentRefundStatus =
+  | 'SUBMITTING'
+  | 'PROCESSING'
+  | 'SUCCEEDED'
+  | 'REJECTED'
+  | 'REQUIRES_REVIEW';
+
+export interface PaymentRefundResponse {
+  requestId: string;
+  transactionRef: string;
+  amount: number;
+  status: PaymentRefundStatus;
+  providerResponseCode: string | null;
+  providerTransactionStatus: string | null;
+  providerRefundNo: string | null;
+  updatedAt: string;
+}

@@ -88,7 +88,7 @@ vnpay:
   connect-timeout: 5s
   read-timeout: 10s
   # Mặc định không xử lý thanh toán trực tiếp từ Return URL.
-  process-return-enabled: false
+  process-return-enabled: true
 
 payment:
   expiration: ${PAYMENT_EXPIRATION:15m}

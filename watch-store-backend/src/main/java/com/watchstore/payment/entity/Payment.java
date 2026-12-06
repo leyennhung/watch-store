@@ -11,6 +11,7 @@ import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 @Entity
@@ -80,6 +81,17 @@ public class Payment {
     @Column(name = "failure_reason", length = 500)
     private String failureReason;
 
+    @Column(name = "confirmation_source", length = 20)
+    private String confirmationSource;
+    @Column(name = "query_response_code", length = 20)
+    private String queryResponseCode;
+    @Column(name = "query_response_message", length = 500)
+    private String queryResponseMessage;
+    @Column(name = "last_reconciled_at")
+    private LocalDateTime lastReconciledAt;
+    @Column(name = "vnp_create_date", length = 14)
+    private String vnpCreateDate;
+
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
@@ -96,13 +108,22 @@ public class Payment {
     private LocalDateTime updatedAt;
 
     private static final ZoneId ZONE_ID = ZoneId.of("Asia/Ho_Chi_Minh");
-
+    private static final DateTimeFormatter VNPAY_DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now(ZONE_ID);
+
         createdAt = now;
         updatedAt = now;
+
+        // Lưu ngày tạo giao dịch VNPay để sử dụng khi thanh toán và đối soát.
+        if (paymentMethod == PaymentMethod.VNPAY &&
+                (vnpCreateDate == null || vnpCreateDate.isBlank())) {
+            vnpCreateDate = createdAt.format(VNPAY_DATE_FORMATTER);
+        }
     }
+
 
     @PreUpdate
     protected void onUpdate() {

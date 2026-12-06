@@ -13,6 +13,7 @@ import AdminOrderAudit from './AdminOrderAudit';
 import AdminOrderSidebar from './AdminOrderSidebar';
 import AdminOrderActions from './AdminOrderActions';
 import AdminOrderShipments from './AdminOrderShipments';
+import AdminOrderRefundAction from './AdminOrderRefundAction';
 
 type Props = {
   userId: string;
@@ -184,6 +185,19 @@ export default function AdminOrderDetailView({
               userId={userId} order={order} canManage={canManage}
               orderFetching={isFetching} />
           )}
+
+          {isAdmin && canManage && order.status === 'CANCELLED' &&
+            order.payments
+              .filter(payment => payment.paymentMethod === 'VNPAY')
+              .map(payment => (
+                <AdminOrderRefundAction
+                  key={payment.paymentId}
+                  userId={userId}
+                  orderId={order.orderId}
+                  payment={payment}
+                  orderFetching={isFetching}
+                />
+              ))}
 
           {/* Thông tin khách hàng, người nhận và thanh toán */}
           <AdminOrderSidebar order={order} />

@@ -13,6 +13,8 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import com.watchstore.payment.dto.request.VnpayRefundRequest;
+import com.watchstore.payment.dto.response.VnpayRefundResponse;
 
 public final class VnpaySignatureUtils {
 
@@ -126,5 +128,49 @@ public final class VnpaySignatureUtils {
 
     private static String encode(String value) {
         return URLEncoder.encode(value, StandardCharsets.US_ASCII);
+    }
+
+    // Tạo dữ liệu ký request hoàn tiền theo thứ tự VNPay.
+    public static String buildRefundRequestData(VnpayRefundRequest request) {
+        return join(
+                request.getRequestId(),
+                request.getVersion(),
+                request.getCommand(),
+                request.getTmnCode(),
+                request.getTransactionType(),
+                request.getTransactionRef(),
+                request.getAmount(),
+                request.getOriginalTransactionNo(),
+                request.getOriginalTransactionDate(),
+                request.getCreateBy(),
+                request.getCreateDate(),
+                request.getIpAddress(),
+                request.getOrderInfo()
+        );
+    }
+
+    // Xác minh chữ ký phản hồi hoàn tiền.
+    public static boolean verifyRefundResponse(String secret, VnpayRefundResponse response) {
+        if (response == null) {
+            return false;
+        }
+
+        String data = join(
+                response.getResponseId(),
+                response.getCommand(),
+                response.getResponseCode(),
+                response.getMessage(),
+                response.getTmnCode(),
+                response.getTransactionRef(),
+                response.getAmount(),
+                response.getBankCode(),
+                response.getPayDate(),
+                response.getTransactionNo(),
+                response.getTransactionType(),
+                response.getTransactionStatus(),
+                response.getOrderInfo()
+        );
+
+        return verifyHash(secret, data, response.getSecureHash());
     }
 }
