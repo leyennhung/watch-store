@@ -70,6 +70,9 @@ public interface ShipmentRepository extends JpaRepository<Shipment, UUID> {
         WHERE s.provider = :provider AND s.status IN :statuses
           AND s.order.status IN :orderStatuses
           AND (:cursor IS NULL OR s.id > :cursor)
+          AND (s.status <> com.watchstore.shipping.enums.ShipmentStatus.RECONCILIATION_REQUIRED
+               OR (s.manualReviewRequired = false AND
+                   (s.nextReconciliationAt IS NULL OR s.nextReconciliationAt <= :now)))
           AND (s.status NOT IN :processing OR s.operationStartedAt IS NULL
                OR s.operationStartedAt <= :cutoff)
         ORDER BY s.id ASC
@@ -81,6 +84,7 @@ public interface ShipmentRepository extends JpaRepository<Shipment, UUID> {
             @Param("cursor") UUID cursor,
             @Param("processing") Collection<ShipmentStatus> processing,
             @Param("cutoff") java.time.LocalDateTime cutoff,
+            @Param("now") java.time.LocalDateTime now,
             org.springframework.data.domain.Pageable pageable);
 
     @Query("""

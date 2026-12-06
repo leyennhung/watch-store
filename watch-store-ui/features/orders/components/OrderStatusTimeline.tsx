@@ -10,8 +10,9 @@ type Props = {
 };
 
 type StepKey = 'CREATED' | OrderStatus;
+type Step = { key: StepKey; label: string };
 
-const STEPS: { key: StepKey; label: string }[] = [
+const STEPS: Step[] = [
   { key: 'CREATED', label: 'Đặt hàng' },
   { key: 'CONFIRMED', label: 'Xác nhận' },
   { key: 'SHIPPING', label: 'Vận chuyển' },
@@ -19,28 +20,45 @@ const STEPS: { key: StepKey; label: string }[] = [
   { key: 'COMPLETED', label: 'Hoàn thành' },
 ];
 
-const EXCEPTION_STATUSES: OrderStatus[] = [
-  'CANCELLED', 'EXPIRED', 'RETURNING', 'RETURNED',
+const RETURN_STEPS: Step[] = [
+  { key: 'RETURNING', label: 'Đang hoàn hàng' },
+  { key: 'RETURNED', label: 'Đã hoàn hàng' },
 ];
 
-export default function OrderStatusTimeline({ status, histories, createdAt }: Props) {
-  const isException = EXCEPTION_STATUSES.includes(status);
+export default function OrderStatusTimeline({
+  status, histories, createdAt,
+}: Props) {
+  const isCancelled = status === 'CANCELLED' || status === 'EXPIRED';
+  const isReturning = status === 'RETURNING';
+  const isReturned = status === 'RETURNED';
+  const isReturnFlow = isReturning || isReturned;
   const isPending = status === 'PENDING_PAYMENT' || status === 'PENDING_CONFIRMATION';
   const statusLabel = ORDER_STATUS_CONFIG[status]?.label ?? status;
 
-  // Sắp xếp lịch sử theo thời gian tăng dần, không thay đổi dữ liệu gốc.
+  // Sắp xếp lịch sử theo thời gian, không thay đổi dữ liệu gốc.
   const sortedHistories = [...histories].sort(
     (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id
   );
 
-  // Các trạng thái đã được ghi nhận từ Backend.
+  // Chỉ ghi nhận những trạng thái có dữ liệu thực tế từ Backend.
   const reachedStatuses = new Set<OrderStatus>([
     status, ...sortedHistories.map(h => h.newStatus),
   ]);
 
-  const currentIndex = STEPS.findIndex(step => step.key === status);
+  // Xây dựng tiến trình riêng cho đơn hàng hoàn trả.
+  const steps = isReturnFlow
+    ? [
+        ...STEPS.filter(step =>
+          step.key !== 'COMPLETED' &&
+          (step.key !== 'DELIVERED' || reachedStatuses.has('DELIVERED'))
+        ),
+        ...RETURN_STEPS,
+      ]
+    : STEPS;
 
-  // Lấy thời gian đầu tiên của từng giai đoạn.
+  const currentIndex = steps.findIndex(step => step.key === status);
+
+  // Lấy thời gian ghi nhận đầu tiên của từng trạng thái.
   const times: Partial<Record<StepKey, string>> = {
     CREATED: createdAt ?? sortedHistories[0]?.createdAt,
   };
@@ -49,12 +67,10 @@ export default function OrderStatusTimeline({ status, histories, createdAt }: Pr
     times[history.newStatus] ??= history.createdAt;
   }
 
-  // Lịch sử mới nhất hiển thị trước.
   const latestHistories = [...sortedHistories].reverse();
 
   return (
     <section className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
-
       {/* Tiêu đề */}
       <div className="flex items-center gap-3 border-b border-[#e9e4da] bg-[#faf8f3] px-4 py-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#eee7d8] text-[#9a7b3c]">
@@ -71,13 +87,14 @@ export default function OrderStatusTimeline({ status, histories, createdAt }: Pr
       </div>
 
       <div className="p-4 sm:p-5">
-
-        {/* Thông báo trạng thái ngoại lệ */}
-        {isException && (
+        {/* Thông báo trạng thái hủy hoặc hoàn hàng */}
+        {(isCancelled || isReturnFlow) && (
           <div className={`mb-4 flex items-start gap-2 rounded-lg border p-3 text-xs ${
-            status === 'CANCELLED' || status === 'EXPIRED'
+            isCancelled
               ? 'border-red-100 bg-red-50 text-red-700'
-              : 'border-amber-200 bg-amber-50 text-amber-700'
+              : isReturned
+                ? 'border-emerald-100 bg-emerald-50 text-emerald-700'
+                : 'border-amber-200 bg-amber-50 text-amber-700'
           }`}>
             <AlertCircle size={17} className="shrink-0" />
             <div>
@@ -85,29 +102,35 @@ export default function OrderStatusTimeline({ status, histories, createdAt }: Pr
               <p className="mt-1 leading-relaxed">
                 {status === 'CANCELLED' && 'Đơn hàng đã được hủy.'}
                 {status === 'EXPIRED' && 'Đơn hàng đã hết thời hạn thanh toán.'}
-                {status === 'RETURNING' && 'Đơn hàng đang được xử lý trả hàng.'}
-                {status === 'RETURNED' && 'Đơn hàng đã được trả lại.'}
+                {isReturning && 'Đơn hàng đang trong quá trình hoàn hàng và kiểm nhận.'}
+                {isReturned && 'Cửa hàng đã hoàn tất kiểm nhận hàng hoàn.'}
               </p>
             </div>
           </div>
         )}
 
-        {/* Tiến trình đơn hàng */}
-        <ol className="grid gap-4 sm:grid-cols-5 sm:gap-3">
-          {STEPS.map((step, index) => {
+        {/* Tiến trình giao hàng hoặc hoàn hàng */}
+        <ol className={`grid gap-4 sm:gap-3 ${
+          steps.length === 6 ? 'sm:grid-cols-6' : 'sm:grid-cols-5'
+        }`}>
+          {steps.map((step, index) => {
             const at = times[step.key];
 
-            const done =
-                step.key === 'CREATED' ||
-                reachedStatuses.has(step.key) ||
-                (!isException && currentIndex >= 0 && index <= currentIndex);
+            const done = step.key === 'CREATED' ||
+              reachedStatuses.has(step.key) ||
+              (!isCancelled && !isReturnFlow &&
+                currentIndex >= 0 && index <= currentIndex);
 
-            const current = !isException && (
+            const current = !isCancelled && (
               status === step.key || (step.key === 'CREATED' && isPending)
             );
 
             const circleClass = current
-              ? 'bg-[#9a7b3c] text-white'
+              ? isReturning
+                ? 'bg-amber-500 text-white'
+                : isReturned
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-[#9a7b3c] text-white'
               : done
                 ? 'bg-[#0f1f3d] text-white'
                 : 'bg-stone-100 text-stone-400';
@@ -119,13 +142,12 @@ export default function OrderStatusTimeline({ status, histories, createdAt }: Pr
             return (
               <li key={step.key} aria-current={current ? 'step' : undefined}
                 className="flex min-w-0 items-start gap-3 sm:block">
-
                 <div className="flex items-center gap-2">
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${circleClass}`}>
                     {done ? <Check size={17} strokeWidth={2} /> : index + 1}
                   </span>
 
-                  {index < STEPS.length - 1 && (
+                  {index < steps.length - 1 && (
                     <span className={`hidden h-0.5 flex-1 rounded-full sm:block ${
                       done ? 'bg-[#0f1f3d]' : 'bg-stone-200'
                     }`} />
@@ -146,7 +168,7 @@ export default function OrderStatusTimeline({ status, histories, createdAt }: Pr
         </ol>
 
         {/* Trạng thái hiện tại */}
-        {!isException && (
+        {!isCancelled && !isReturnFlow && (
           <div className="mt-4 rounded-lg bg-[#f6f2e9] px-3 py-2.5 text-xs text-[#9a7b3c]">
             Trạng thái hiện tại: <span className="font-semibold">{statusLabel}</span>
           </div>
@@ -171,7 +193,6 @@ export default function OrderStatusTimeline({ status, histories, createdAt }: Pr
 
                 return (
                   <li key={history.id} className="relative flex items-start gap-3 pb-4 last:pb-0">
-
                     {index < latestHistories.length - 1 && (
                       <span className="absolute left-[5px] top-3 h-full w-px bg-stone-200" />
                     )}

@@ -43,5 +43,5 @@ export default function AdminOrderDetailPage() {
   }
 
   // Hiển thị chi tiết đơn hàng và truyền quyền quản lý.
-  return <AdminOrderDetailView key={`${userId}:${id}`} userId={userId} orderId={id} canManage={canManage} />;
+  return <AdminOrderDetailView key={`${userId}:${id}`} userId={userId} orderId={id} canManage={canManage} isAdmin={isAdmin} />;
 }

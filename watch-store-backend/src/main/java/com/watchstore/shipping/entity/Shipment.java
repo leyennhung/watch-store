@@ -123,6 +123,36 @@ public class Shipment {
     @Column(name = "active_order_id", insertable = false, updatable = false)
     private String activeOrderId;
 
+    @Column(name = "reconciliation_attempts", nullable = false)
+    @Builder.Default
+    private int reconciliationAttempts = 0;
+
+    @Column(name = "last_reconciliation_at")
+    private LocalDateTime lastReconciliationAt;
+
+    @Column(name = "next_reconciliation_at")
+    private LocalDateTime nextReconciliationAt;
+
+    @Column(name = "last_reconciliation_error", length = 500)
+    private String lastReconciliationError;
+
+    @Column(name = "manual_review_required", nullable = false)
+    @Builder.Default
+    private boolean manualReviewRequired = false;
+
+    @Column(name = "reconciliation_note", length = 500)
+    private String reconciliationNote;
+
+    @Column(name = "reconciliation_resolved_by", length = 100)
+    private String reconciliationResolvedBy;
+
+    @Column(name = "reconciliation_resolved_at")
+    private LocalDateTime reconciliationResolvedAt;
+
+    @Column(name = "consecutive_not_found", nullable = false)
+    @Builder.Default
+    private int consecutiveNotFound = 0;
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version;

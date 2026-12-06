@@ -24,6 +24,15 @@ public class AdminShipmentController {
                     "hasAnyAuthority('ORDER_READ', 'ORDER_MANAGE'))";
 
     private final ShipmentService shipmentService;
+    private final com.watchstore.shipping.service.ShipmentReconciliationService reconciliationService;
+
+    @PostMapping("/{shipmentId}/reconciliation/resolve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ShipmentActionResponse resolveReconciliation(@PathVariable UUID orderId,
+                                                        @PathVariable UUID shipmentId,
+                                                        @Valid @RequestBody com.watchstore.shipping.dto.request.ShipmentReconciliationRequest request) {
+        return reconciliationService.resolve(orderId, shipmentId, request);
+    }
 
     // Tạo vận đơn GHN.
     @PostMapping

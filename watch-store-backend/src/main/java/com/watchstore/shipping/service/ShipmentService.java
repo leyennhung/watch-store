@@ -56,8 +56,8 @@ public class ShipmentService {
             response = ghnShipmentService.createOrder(context.getRequest());
 
         } catch (GhnOperationException e) {
-            log.warn("GHN create outcome unknown: shipmentId={}",
-                    context.getShipmentId());
+            log.warn("GHN create outcome unknown: shipmentId={}, category={}",
+                    context.getShipmentId(), e.getMessage());
 
             return shipmentTransactionService.markReconciliationRequired(
                     orderId, context.getShipmentId(),

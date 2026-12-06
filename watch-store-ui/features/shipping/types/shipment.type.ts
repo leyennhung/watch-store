@@ -25,10 +25,26 @@ export type ShipmentRequiredNote =
   | 'CHOXEMHANGKHONGTHU'
   | 'KHONGCHOXEMHANG';
 
+// Thao tác vận đơn chưa xác định được kết quả.
+export type ShipmentPendingOperation = 'CREATE' | 'CANCEL';
+
+// Phương án xử lý đối soát thủ công.
+export type ShipmentReconciliationResolution =
+  | 'LINK_EXISTING'
+  | 'CONFIRM_NOT_CREATED';
+
 // Request tạo vận đơn.
 export interface ShipmentCreateRequest {
   requiredNote?: ShipmentRequiredNote;
   note?: string | null;
+}
+
+// Request xử lý đối soát thủ công trên GHN Sandbox.
+export interface ShipmentReconciliationRequest {
+  resolution: ShipmentReconciliationResolution;
+  trackingCode?: string;
+  reason: string;
+  verifiedInSandbox: boolean;
 }
 
 // Thông tin vận đơn rút gọn trong chi tiết đơn hàng.
@@ -67,6 +83,23 @@ export interface ShipmentActionResponse extends OrderShipmentResponse {
 
   reconciliationRequired: boolean;
   failureReason?: string | null;
+
+  // Thông tin thao tác tạo/hủy đang chờ xác minh.
+  pendingOperation?: ShipmentPendingOperation | null;
+  operationStartedAt?: string | null;
+
+  // Thông tin theo dõi quá trình đối soát tự động.
+  reconciliationAttempts: number;
+  consecutiveNotFound: number;
+  lastReconciliationAt?: string | null;
+  nextReconciliationAt?: string | null;
+  lastReconciliationError?: string | null;
+  manualReviewRequired: boolean;
+
+  // Thông tin xử lý đối soát thủ công.
+  reconciliationNote?: string | null;
+  reconciliationResolvedBy?: string | null;
+  reconciliationResolvedAt?: string | null;
 
   lastSyncedAt?: string | null;
   createdAt: string;

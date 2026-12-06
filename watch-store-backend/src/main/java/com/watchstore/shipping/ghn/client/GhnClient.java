@@ -16,6 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.watchstore.shipping.ghn.dto.request.*;
 import com.watchstore.shipping.ghn.exception.GhnOperationException;
 import java.util.List;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.watchstore.shipping.ghn.exception.GhnLookupException;
+import org.springframework.web.client.RestClientResponseException;
 import java.util.function.Supplier;
 
 @Component
@@ -93,7 +96,7 @@ public class GhnClient {
 
     // Tra cứu vận đơn theo mã GHN.
     public GhnOrderDetailResponse getOrderDetail(String orderCode) {
-        return execute(() -> restClient.post()
+        return executeLookup(() -> restClient.post()
                 .uri("/v2/shipping-order/detail")
                 .header("ShopId", String.valueOf(properties.getShopId()))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -104,7 +107,7 @@ public class GhnClient {
 
     // Tra cứu vận đơn theo mã yêu cầu nội bộ.
     public GhnOrderDetailResponse getOrderDetailByClientCode(String clientOrderCode) {
-        return execute(() -> restClient.post()
+        return executeLookup(() -> restClient.post()
                 .uri("/v2/shipping-order/detail-by-client-code")
                 .header("ShopId", String.valueOf(properties.getShopId()))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -122,6 +125,41 @@ public class GhnClient {
                 .body(GhnCancelOrderRequest.builder().orderCodes(List.of(orderCode)).build())
                 .retrieve()
                 .body(new ParameterizedTypeReference<GhnResponse<List<GhnCancelOrderResponse>>>() {}));
+    }
+
+    // Phân loại lỗi tra cứu, không suy diễn lỗi 400 là tạo thất bại.
+    private <T> T executeLookup(Supplier<GhnResponse<T>> action) {
+        try {
+            GhnResponse<T> response = action.get();
+            if (response != null && Integer.valueOf(200).equals(response.getCode())
+                    && response.getData() != null) return response.getData();
+            throw lookupError(response == null ? null : response.getCode(),
+                    response == null ? null : response.getMessage());
+        } catch (RestClientResponseException e) {
+            if (e.getStatusCode().value() == 400) {
+                try {
+                    var body = new ObjectMapper().readTree(e.getResponseBodyAsString());
+                    throw lookupError(body.path("code").asInt(), body.path("message").asText());
+                } catch (com.fasterxml.jackson.core.JsonProcessingException ignored) {
+                    throw new GhnLookupException("INVALID_RESPONSE");
+                }
+            }
+            throw new GhnLookupException(e.getStatusCode().value() == 401 ||
+                    e.getStatusCode().value() == 403 ? "AUTH_ERROR" : "HTTP_ERROR");
+        } catch (ResourceAccessException e) {
+            throw new GhnLookupException("CONNECTION_ERROR");
+        } catch (RestClientException e) {
+            throw new GhnLookupException("INVALID_RESPONSE");
+        }
+    }
+
+    private GhnLookupException lookupError(Integer code, String message) {
+        if (Integer.valueOf(400).equals(code) && message != null &&
+                message.contains("corev2_tenant_order_detail_by_client_order_code") &&
+                message.contains("Đơn hàng không tồn tại")) {
+            return new GhnLookupException("NOT_FOUND");
+        }
+        return new GhnLookupException("GHN_LOOKUP_ERROR");
     }
 
     //  PRIVATE HELPERS

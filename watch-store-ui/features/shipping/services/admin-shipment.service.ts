@@ -1,5 +1,8 @@
 import { http } from '@/lib/http/http-client';
-import type { ShipmentCreateRequest, ShipmentActionResponse } from '../types/shipment.type';
+import type {
+  ShipmentCreateRequest, ShipmentActionResponse,
+  ShipmentReconciliationRequest,
+} from '../types/shipment.type';
 
 // Xây dựng đường dẫn API quản lý vận đơn của đơn hàng.
 function shipmentPath(orderId: string, shipmentId?: string): string {
@@ -27,4 +30,12 @@ export const adminShipmentService = {
   // Hủy vận đơn trước khi bàn giao cho đơn vị vận chuyển.
   cancelShipment: (orderId: string, shipmentId: string): Promise<ShipmentActionResponse> =>
     http.post<ShipmentActionResponse>(`${shipmentPath(orderId, shipmentId)}/cancel`, {}),
+
+  // Xử lý đối soát thủ công sau khi xác minh kết quả trên GHN Sandbox.
+  resolveReconciliation: (
+    orderId: string, shipmentId: string, payload: ShipmentReconciliationRequest,
+  ): Promise<ShipmentActionResponse> =>
+    http.post<ShipmentActionResponse>(
+      `${shipmentPath(orderId, shipmentId)}/reconciliation/resolve`, payload,
+    ),
 };

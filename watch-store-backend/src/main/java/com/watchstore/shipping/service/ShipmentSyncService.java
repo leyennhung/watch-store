@@ -20,10 +20,22 @@ public class ShipmentSyncService {
     private final GhnShipmentService ghnShipmentService;
     private final ObjectProvider<GhnShipmentMockService> mockServiceProvider;
 
-    // Tra cứu lại vận đơn trên GHN
+    // Luồng nội bộ dùng chung; không gọi trực tiếp từ API không phân quyền.
     public ShipmentActionResponse sync(UUID orderId, UUID shipmentId) {
         ShipmentOperationContext context = shipmentTransactionService.prepareSync(orderId, shipmentId);
-        return shipmentTransactionService.applySyncResult(context, fetchShipmentDetail(context));
+        try {
+            return shipmentTransactionService.applySyncResult(context, fetchShipmentDetail(context));
+        } catch (RuntimeException e) {
+            if (context.getStatus() != com.watchstore.shipping.enums.ShipmentStatus.RECONCILIATION_REQUIRED) {
+                if (e instanceof com.watchstore.shipping.ghn.exception.GhnLookupException lookup)
+                    throw new org.springframework.web.server.ResponseStatusException(
+                            org.springframework.http.HttpStatus.BAD_GATEWAY, "GHN lookup failed: " + lookup.getCategory());
+                throw e;
+            }
+            String category = e instanceof com.watchstore.shipping.ghn.exception.GhnLookupException lookup
+                    ? lookup.getCategory() : "SYNC_OR_APPLY_ERROR";
+            return shipmentTransactionService.recordSyncFailure(context, category);
+        }
     }
 
     // Lấy thông tin vận đơn từ GHN, ưu tiên Mock nếu được cấu hình.

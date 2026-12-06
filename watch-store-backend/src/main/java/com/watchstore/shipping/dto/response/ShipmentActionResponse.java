@@ -2,6 +2,7 @@ package com.watchstore.shipping.dto.response;
 
 import com.watchstore.shipping.enums.ShipmentStatus;
 import com.watchstore.shipping.enums.ShippingProvider;
+import com.watchstore.shipping.enums.ShipmentOperation;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -35,6 +36,17 @@ public class ShipmentActionResponse {
     private Integer width;
     private Integer height;
 
+    private int consecutiveNotFound;
+    private int reconciliationAttempts;
+    private LocalDateTime lastReconciliationAt;
+    private LocalDateTime nextReconciliationAt;
+    private String lastReconciliationError;
+    private boolean manualReviewRequired;
+    private String reconciliationNote;
+    private String reconciliationResolvedBy;
+    private LocalDateTime reconciliationResolvedAt;
+    private ShipmentOperation pendingOperation;
+    private LocalDateTime operationStartedAt;
     private boolean reconciliationRequired;
     private String failureReason;
 

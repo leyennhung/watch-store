@@ -1,6 +1,7 @@
 import type {
   ShipmentStatus, ShipmentRequiredNote,
   OrderShipmentResponse, ShipmentActionResponse,
+  ShipmentReconciliationResolution,
 } from '../types/shipment.type';
 
 // Nhãn hiển thị trạng thái vận đơn.
@@ -54,9 +55,47 @@ export const SHIPMENT_REQUIRED_NOTES: {
 // Thời gian chờ trước khi cho phép đối soát thao tác bị gián đoạn.
 export const SHIPMENT_OPERATION_TIMEOUT = 2 * 60 * 1000;
 
+// Cấu hình hiển thị và kiểm tra điều kiện đối soát.
+export const SHIPMENT_RECONCILIATION_MAX_ATTEMPTS = 5;
+export const SHIPMENT_RECONCILIATION_MIN_NOT_FOUND = 2;
+export const SHIPMENT_POLLING_INTERVAL = 30_000;
+
+// Nhãn lỗi đối soát trả về từ Backend.
+const RECONCILIATION_ERROR_LABEL: Record<string, string> = {
+  NOT_FOUND: 'GHN không tìm thấy vận đơn theo mã tham chiếu.',
+  TIMEOUT: 'Quá thời gian chờ phản hồi từ GHN.',
+  NETWORK_ERROR: 'Không thể kết nối đến hệ thống GHN.',
+  AUTH_ERROR: 'Không thể xác thực thông tin kết nối GHN.',
+  UNAUTHORIZED: 'Thông tin xác thực GHN không hợp lệ.',
+  SERVER_ERROR: 'Hệ thống GHN đang gặp sự cố.',
+  INVALID_RESPONSE: 'Dữ liệu phản hồi từ GHN không hợp lệ.',
+  UNKNOWN: 'Chưa xác định được kết quả xử lý từ GHN.',
+};
+
 // Lấy nhãn trạng thái, hỗ trợ trạng thái mới chưa được FE khai báo.
 export function getShipmentStatusLabel(status: ShipmentStatus): string {
   return SHIPMENT_STATUS_LABEL[status] ?? status;
+}
+
+// Lấy nội dung lỗi đối soát phù hợp để hiển thị trên giao diện.
+export function getReconciliationErrorLabel(error?: string | null): string {
+  if (!error) return 'Chưa có kết quả đối soát.';
+
+  return RECONCILIATION_ERROR_LABEL[error] ??
+    'Chưa thể xác minh kết quả với GHN. Vui lòng kiểm tra lại.';
+}
+
+// Lấy nhãn thao tác đang cần đối soát.
+export function getShipmentOperationLabel(shipment: ShipmentActionResponse): string {
+  if (shipment.pendingOperation === 'CREATE' || shipment.status === 'CREATING') {
+    return 'Tạo vận đơn';
+  }
+
+  if (shipment.pendingOperation === 'CANCEL' || shipment.status === 'CANCELLING') {
+    return 'Hủy vận đơn';
+  }
+
+  return 'Đồng bộ vận đơn';
 }
 
 // Kiểm tra vận đơn có đang chặn nghiệp vụ Order hay không.
@@ -77,6 +116,7 @@ export function isProcessingShipment(status: ShipmentStatus): boolean {
 // Kiểm tra vận đơn có kết quả chưa xác định hoặc cần đối soát.
 export function needsShipmentReconciliation(shipment: ShipmentActionResponse): boolean {
   return shipment.reconciliationRequired ||
+    shipment.manualReviewRequired ||
     shipment.status === 'RECONCILIATION_REQUIRED';
 }
 
@@ -84,31 +124,38 @@ export function needsShipmentReconciliation(shipment: ShipmentActionResponse): b
 export function isShipmentCancellable(shipment: ShipmentActionResponse): boolean {
   return shipment.provider === 'GHN' &&
     (shipment.status === 'CREATED' || shipment.status === 'PICKING_UP') &&
-    Boolean(shipment.trackingCode) &&
+    Boolean(shipment.trackingCode?.trim()) &&
     !hasShipmentHandover(shipment) &&
     !shipment.deliveredAt && !shipment.returnedAt && !shipment.cancelledAt &&
+    !shipment.pendingOperation &&
     !needsShipmentReconciliation(shipment) &&
     !shipment.failureReason;
 }
 
 // Chuyển thời gian Backend về timestamp theo múi giờ Việt Nam.
 function toTimestamp(value: string): number {
-  const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
-  return Date.parse(hasTimezone ? value : `${value}+07:00`);
+  const normalized = value.trim().replace(' ', 'T');
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized);
+
+  return Date.parse(hasTimezone ? normalized : `${normalized}+07:00`);
 }
 
 // Kiểm tra thao tác tạo/hủy đã vượt quá thời gian chờ hay chưa.
-export function isShipmentOperationExpired(shipment: ShipmentActionResponse, now = Date.now()): boolean {
+export function isShipmentOperationExpired(
+  shipment: ShipmentActionResponse, now = Date.now(),
+): boolean {
   if (!isProcessingShipment(shipment.status)) return false;
 
-  const updatedAt = toTimestamp(shipment.updatedAt);
-  return Number.isFinite(updatedAt) && now - updatedAt >= SHIPMENT_OPERATION_TIMEOUT;
+  const startedAt = toTimestamp(shipment.operationStartedAt || shipment.updatedAt);
+
+  return Number.isFinite(startedAt) &&
+    now - startedAt >= SHIPMENT_OPERATION_TIMEOUT;
 }
 
 // Kiểm tra vận đơn có thể đồng bộ hoặc đối soát với GHN.
 export function canSyncShipment(shipment: ShipmentActionResponse, now = Date.now()): boolean {
   if (shipment.provider !== 'GHN' || shipment.status === 'CREATE_FAILED') return false;
-  if (!shipment.trackingCode && !shipment.clientOrderCode) return false;
+  if (!shipment.trackingCode?.trim() && !shipment.clientOrderCode?.trim()) return false;
 
   // Không đồng bộ khi thao tác tạo/hủy vẫn đang được thực hiện.
   if (isProcessingShipment(shipment.status)) {
@@ -118,48 +165,83 @@ export function canSyncShipment(shipment: ShipmentActionResponse, now = Date.now
   return true;
 }
 
+// Kiểm tra vận đơn có thể xử lý đối soát thủ công.
+export function canResolveShipmentReconciliation(shipment: ShipmentActionResponse): boolean {
+  return shipment.provider === 'GHN' &&
+    shipment.status === 'RECONCILIATION_REQUIRED' &&
+    needsShipmentReconciliation(shipment) &&
+    Boolean(shipment.clientOrderCode?.trim());
+}
+
+// Kiểm tra có thể xác minh và liên kết vận đơn đã tồn tại hay không.
+export function canLinkExistingShipment(shipment: ShipmentActionResponse): boolean {
+  return canResolveShipmentReconciliation(shipment) &&
+    shipment.pendingOperation === 'CREATE' &&
+    !shipment.trackingCode?.trim() &&
+    !hasShipmentHandover(shipment) &&
+    !shipment.cancelledAt;
+}
+
+// Kiểm tra điều kiện xác nhận vận đơn chưa được tạo trên GHN Sandbox.
+export function canConfirmShipmentNotCreated(shipment: ShipmentActionResponse): boolean {
+  return canLinkExistingShipment(shipment) &&
+    (shipment.consecutiveNotFound ?? 0) >= SHIPMENT_RECONCILIATION_MIN_NOT_FOUND;
+}
+
+// Kiểm tra phương án xử lý đối soát được lựa chọn.
+export function canApplyReconciliationResolution(
+  shipment: ShipmentActionResponse,
+  resolution: ShipmentReconciliationResolution,
+): boolean {
+  return resolution === 'LINK_EXISTING'
+    ? canLinkExistingShipment(shipment)
+    : canConfirmShipmentNotCreated(shipment);
+}
+
+// Kiểm tra vận đơn cần tự động tải lại dữ liệu từ Backend.
+export function shouldPollShipment(shipment: ShipmentActionResponse): boolean {
+  if (['CREATE_FAILED', 'CANCELLED', 'RETURNED'].includes(shipment.status)) {
+    return false;
+  }
+
+  return isProcessingShipment(shipment.status) ||
+    needsShipmentReconciliation(shipment) ||
+    [
+      'PENDING', 'CREATED', 'PICKING_UP', 'PICKED_UP',
+      'IN_TRANSIT', 'DELIVERING', 'DELIVERY_FAILED',
+      'DELIVERED', 'RETURNING',
+    ].includes(shipment.status);
+}
+
 // Tạo thông báo phù hợp với kết quả nghiệp vụ, không chỉ dựa vào HTTP 200.
 export function getShipmentResultMessage(
   shipment: ShipmentActionResponse,
-  action: 'create' | 'sync' | 'cancel',
+  action: 'create' | 'sync' | 'cancel' | 'resolve',
 ): { type: 'success' | 'warning' | 'error'; message: string } {
-  if (needsShipmentReconciliation(shipment) || isProcessingShipment(shipment.status)) {
-    // Thông báo riêng cho các trạng thái liên quan đến hoàn hàng.
-      if (action === 'sync') {
-        if (shipment.status === 'DELIVERY_FAILED') {
-          return {
-            type: 'warning',
-            message: 'Giao hàng thất bại. GHN có thể tiếp tục giao lại hoặc hoàn hàng.',
-          };
-        }
+  if (needsShipmentReconciliation(shipment)) {
+    return {
+      type: 'warning',
+      message: shipment.manualReviewRequired
+        ? 'Chưa xác định được kết quả GHN. Cần Admin kiểm tra thủ công.'
+        : 'Vận đơn cần đối soát. Chưa xác định được kết quả xử lý từ GHN.',
+    };
+  }
 
-        if (shipment.status === 'RETURNING') {
-          return {
-            type: 'warning',
-            message: 'GHN đang hoàn hàng về cửa hàng.',
-          };
-        }
-
-        if (shipment.status === 'RETURNED') {
-          return {
-            type: 'success',
-            message: 'GHN đã xác nhận hoàn hàng. Vui lòng kiểm tra trạng thái kiểm nhận của đơn hàng.',
-          };
-        }
-      }
-
-      return {
-        type: 'success',
-        message: `Đã đồng bộ vận đơn: ${getShipmentStatusLabel(shipment.status)}.`,
-      };
+  if (isProcessingShipment(shipment.status)) {
+    return { type: 'warning', message: 'Đang chờ xác nhận kết quả từ GHN.' };
   }
 
   if (shipment.status === 'CREATE_FAILED') {
-    return { type: 'error', message: shipment.failureReason || 'Tạo vận đơn thất bại.' };
+    return action === 'resolve'
+      ? {
+          type: 'success',
+          message: 'Đã giải quyết đối soát. Có thể tạo vận đơn mới nếu đủ điều kiện.',
+        }
+      : { type: 'error', message: 'Tạo vận đơn thất bại. Vui lòng kiểm tra lại.' };
   }
 
   if (shipment.failureReason) {
-    return { type: 'warning', message: shipment.failureReason };
+    return { type: 'warning', message: 'Vận đơn còn thông tin cần kiểm tra.' };
   }
 
   if (action === 'cancel') {
@@ -169,14 +251,36 @@ export function getShipmentResultMessage(
   }
 
   if (action === 'create') {
-    return shipment.trackingCode && !['PENDING', 'CANCELLED'].includes(shipment.status)
+    return shipment.trackingCode &&
+      !['PENDING', 'CANCELLED'].includes(shipment.status)
       ? { type: 'success', message: `Đã tạo vận đơn ${shipment.trackingCode}.` }
       : { type: 'warning', message: 'Chưa xác nhận được kết quả tạo vận đơn.' };
   }
 
+  // Thông báo riêng cho các trạng thái liên quan đến hoàn hàng.
+  if (shipment.status === 'DELIVERY_FAILED') {
+    return {
+      type: 'warning',
+      message: 'Giao hàng thất bại. GHN có thể tiếp tục giao lại hoặc hoàn hàng.',
+    };
+  }
+
+  if (shipment.status === 'RETURNING') {
+    return { type: 'warning', message: 'GHN đang hoàn hàng về cửa hàng.' };
+  }
+
+  if (shipment.status === 'RETURNED') {
+    return {
+      type: 'success',
+      message: 'GHN đã xác nhận hoàn hàng. Vui lòng kiểm tra trạng thái kiểm nhận của đơn hàng.',
+    };
+  }
+
   return {
     type: 'success',
-    message: `Đã đồng bộ vận đơn: ${getShipmentStatusLabel(shipment.status)}.`,
+    message: action === 'resolve'
+      ? `Đã xử lý đối soát: ${getShipmentStatusLabel(shipment.status)}.`
+      : `Đã đồng bộ vận đơn: ${getShipmentStatusLabel(shipment.status)}.`,
   };
 }
 

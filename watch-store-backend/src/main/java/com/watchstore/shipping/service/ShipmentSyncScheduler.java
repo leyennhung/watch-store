@@ -39,10 +39,10 @@ public class ShipmentSyncScheduler {
                 ShipmentStatus.CANCELLED, ShipmentStatus.CREATE_FAILED, ShipmentStatus.RETURNED));
         var orderStatuses = EnumSet.of(OrderStatus.CONFIRMED, OrderStatus.SHIPPING,
                 OrderStatus.DELIVERED, OrderStatus.RETURNING);
-      // xác định vận đơn bị gián đoạn
         var candidates = repository.findSyncCandidates(ShippingProvider.GHN, statuses, orderStatuses,
                 cursor, List.of(ShipmentStatus.CREATING, ShipmentStatus.CANCELLING),
                 LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).minusMinutes(2),
+                LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")),
                 PageRequest.of(0, Math.max(1, Math.min(batchSize, 100))));
 
         // Mỗi vận đơn được xử lý độc lập, lỗi sẽ được thử lại ở vòng quét sau.

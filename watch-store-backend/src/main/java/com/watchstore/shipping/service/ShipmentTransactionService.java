@@ -183,6 +183,15 @@ public class ShipmentTransactionService {
         // 2. Đánh dấu đang xử lý hủy.
         shipment.setStatus(ShipmentStatus.CANCELLING);
         shipment.setPendingOperation(ShipmentOperation.CANCEL);
+        shipment.setReconciliationAttempts(0);
+        shipment.setConsecutiveNotFound(0);
+        shipment.setLastReconciliationAt(null);
+        shipment.setNextReconciliationAt(null);
+        shipment.setLastReconciliationError(null);
+        shipment.setManualReviewRequired(false);
+        shipment.setReconciliationResolvedAt(null);
+        shipment.setReconciliationResolvedBy(null);
+        shipment.setReconciliationNote(null);
         shipment.setOperationStartedAt(now());
         shipment.setFailureReason(null);
 
@@ -288,12 +297,14 @@ public class ShipmentTransactionService {
             shipment.setProviderResponse(toJson(response));
             shipment.setLastSyncedAt(now());
             shipment.setFailureReason("Unknown GHN shipment status");
+            if (current == ShipmentStatus.RECONCILIATION_REQUIRED) recordAttempt(shipment, "UNKNOWN_STATUS");
             return saveResponse(shipment);
         }
 
         // 5. Không cho phép trạng thái cũ ghi đè tiến trình vận chuyển.
         if (!canApplyStatus(shipment, target)) {
             shipment.setFailureReason("Conflicting GHN shipment status: " + response.getStatus());
+            if (current == ShipmentStatus.RECONCILIATION_REQUIRED) recordAttempt(shipment, "CONFLICTING_STATUS");
             shipment.setLastSyncedAt(now());
             return saveResponse(shipment);
         }
@@ -320,6 +331,7 @@ public class ShipmentTransactionService {
 
             shipment.setStatus(ShipmentStatus.RECONCILIATION_REQUIRED);
             shipment.setFailureReason("GHN cancellation has not been confirmed");
+            recordAttempt(shipment, "CANCEL_NOT_CONFIRMED");
             return saveResponse(shipment);
         }
 
@@ -352,6 +364,22 @@ public class ShipmentTransactionService {
         // 10. Kết thúc thao tác và lưu toàn bộ dữ liệu trong cùng transaction.
         clearOperation(shipment);
 
+        return saveResponse(shipment);
+    }
+
+    // Ghi nhận người xử lý trong cùng transaction với kết quả đối soát.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ShipmentActionResponse applyManualSyncResult(ShipmentOperationContext context,
+                                                        GhnOrderDetailResponse response, String reason, String actor) {
+        lockOrder(context.getOrderId());
+        Shipment shipment = lockShipment(context.getOrderId(), context.getShipmentId());
+        if (!matchesContext(shipment, context)) throw conflict("Shipment changed; refresh and retry");
+        if (isBlank(actor) || isBlank(reason)) throw conflict("Resolution audit is required");
+        applySyncResult(context, response);
+        shipment.setReconciliationNote(normalizeReason(reason));
+        shipment.setReconciliationResolvedBy(actor);
+        if (shipment.getStatus() != ShipmentStatus.RECONCILIATION_REQUIRED)
+            shipment.setReconciliationResolvedAt(now());
         return saveResponse(shipment);
     }
 
@@ -408,6 +436,66 @@ public class ShipmentTransactionService {
         shipment.setStatus(ShipmentStatus.RECONCILIATION_REQUIRED);
         shipment.setFailureReason(normalizeReason(reason));
 
+        return saveResponse(shipment);
+    }
+
+    // Lưu lỗi trong transaction độc lập sau khi HTTP hoặc apply thất bại.
+    @Transactional(isolation = Isolation.READ_COMMITTED, propagation =
+            org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public ShipmentActionResponse recordSyncFailure(ShipmentOperationContext context, String category) {
+        lockOrder(context.getOrderId());
+        Shipment shipment = lockShipment(context.getOrderId(), context.getShipmentId());
+        if (!matchesContext(shipment, context)) return shipmentMapper.toActionResponse(shipment);
+        if (shipment.getStatus() != ShipmentStatus.RECONCILIATION_REQUIRED) {
+            throw conflict("Shipment sync failed: " + category);
+        }
+        recordAttempt(shipment, category);
+        return saveResponse(shipment);
+    }
+
+    private boolean matchesContext(Shipment shipment, ShipmentOperationContext context) {
+        return Objects.equals(shipment.getVersion(), context.getVersion())
+                && shipment.getStatus() == context.getStatus()
+                && shipment.getPendingOperation() == context.getPendingOperation();
+    }
+
+    private void recordAttempt(Shipment shipment, String category) {
+        int attempts = Math.min(5, shipment.getReconciliationAttempts() + 1);
+        shipment.setReconciliationAttempts(attempts);
+        shipment.setLastReconciliationAt(now());
+        shipment.setLastReconciliationError(normalizeReason(category));
+        shipment.setConsecutiveNotFound("NOT_FOUND".equals(category)
+                ? Math.min(5, shipment.getConsecutiveNotFound() + 1) : 0);
+        shipment.setManualReviewRequired(attempts >= 5);
+        long[] delays = {1, 2, 5, 10, 15};
+        shipment.setNextReconciliationAt(attempts >= 5 ? null : now().plusMinutes(delays[attempts - 1]));
+    }
+
+    // Chỉ gọi sau khi tra cứu Sandbox mới nhất trả NOT_FOUND và Admin xác minh độc lập.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ShipmentActionResponse confirmNotCreated(ShipmentOperationContext context, String reason, String actor) {
+        Order order = lockOrder(context.getOrderId());
+        Shipment shipment = lockShipment(order.getId(), context.getShipmentId());
+        if (!matchesContext(shipment, context)
+                || shipment.getStatus() != ShipmentStatus.RECONCILIATION_REQUIRED
+                || shipment.getPendingOperation() != ShipmentOperation.CREATE
+                || !isBlank(shipment.getTrackingCode())
+                || shipment.getPickedUpAt() != null || shipment.getDeliveredAt() != null
+                || shipment.getReturnedAt() != null || shipment.getCancelledAt() != null
+                || order.getStatus() != OrderStatus.CONFIRMED || order.getShippedAt() != null
+                || order.getDeliveredAt() != null || order.getCompletedAt() != null
+                || order.getCancelledAt() != null
+                || shipment.getConsecutiveNotFound() < 2
+                || !"NOT_FOUND".equals(shipment.getLastReconciliationError())
+                || isBlank(actor) || isBlank(reason)) {
+            throw conflict("Shipment is not eligible for manual resolution");
+        }
+        shipment.setStatus(ShipmentStatus.CREATE_FAILED);
+        clearOperation(shipment);
+        shipment.setFailureReason("Sandbox creation absence manually confirmed");
+        shipment.setReconciliationNote(normalizeReason(reason));
+        shipment.setReconciliationResolvedBy(actor);
+        shipment.setReconciliationResolvedAt(now());
         return saveResponse(shipment);
     }
 
@@ -596,6 +684,9 @@ public class ShipmentTransactionService {
     }
 
     private void clearOperation(Shipment shipment) {
+        if (shipment.getReconciliationAttempts() > 0) shipment.setReconciliationResolvedAt(now());
+        shipment.setNextReconciliationAt(null);
+        shipment.setManualReviewRequired(false);
         shipment.setPendingOperation(null);
         shipment.setOperationStartedAt(null);
         shipment.setFailureReason(null);

@@ -2,6 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { adminShipmentService } from '../services/admin-shipment.service';
+import {
+  shouldPollShipment, SHIPMENT_POLLING_INTERVAL,
+} from '../utils/shipment-status';
 
 // Quản lý query key vận đơn dành riêng cho từng tài khoản Admin/Staff.
 export const adminShipmentKeys = {
@@ -21,7 +24,9 @@ export const adminShipmentKeys = {
 };
 
 // Lấy danh sách vận đơn của một đơn hàng.
-export function useAdminShipments(userId: string, orderId: string, enabled = true) {
+export function useAdminShipments(
+  userId: string, orderId: string, enabled = true, pollingEnabled = true,
+) {
   return useQuery({
     queryKey: adminShipmentKeys.list(userId, orderId),
     queryFn: () => adminShipmentService.getShipments(orderId),
@@ -31,6 +36,12 @@ export function useAdminShipments(userId: string, orderId: string, enabled = tru
     staleTime: 0,
     gcTime: 5 * 60 * 1000,
 
+    // Tự động tải lại dữ liệu khi vận đơn còn cần theo dõi.
+    refetchInterval: query =>
+      pollingEnabled && query.state.data?.some(shouldPollShipment)
+        ? SHIPMENT_POLLING_INTERVAL : false,
+
+    refetchIntervalInBackground: false,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
     retry: false,
@@ -39,7 +50,8 @@ export function useAdminShipments(userId: string, orderId: string, enabled = tru
 
 // Lấy thông tin chi tiết của một vận đơn.
 export function useAdminShipmentDetail(
-  userId: string, orderId: string, shipmentId: string, enabled = true,
+  userId: string, orderId: string, shipmentId: string,
+  enabled = true, pollingEnabled = true,
 ) {
   return useQuery({
     queryKey: adminShipmentKeys.detail(userId, orderId, shipmentId),
@@ -50,6 +62,12 @@ export function useAdminShipmentDetail(
     staleTime: 0,
     gcTime: 5 * 60 * 1000,
 
+    // Tự động tải lại chi tiết vận đơn đang vận chuyển hoặc cần đối soát.
+    refetchInterval: query =>
+      pollingEnabled && query.state.data && shouldPollShipment(query.state.data)
+        ? SHIPMENT_POLLING_INTERVAL : false,
+
+    refetchIntervalInBackground: false,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
     retry: false,

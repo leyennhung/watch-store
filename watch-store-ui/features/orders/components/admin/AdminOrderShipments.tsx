@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   PackageCheck, Truck, Plus, RefreshCw, AlertCircle,
@@ -17,19 +17,27 @@ import {
 
 import { useAdminShipments } from '@/features/shipping/hooks/useAdminShipments';
 import { useAdminShipmentActions } from '@/features/shipping/hooks/useAdminShipmentActions';
-import { getShipmentResultMessage, hasBlockingShipment, canSyncShipment } from '@/features/shipping/utils/shipment-status';
+import {
+  getShipmentResultMessage, hasBlockingShipment, canSyncShipment,
+  needsShipmentReconciliation, canLinkExistingShipment,
+  canApplyReconciliationResolution,
+} from '@/features/shipping/utils/shipment-status';
 
-import type { ShipmentActionResponse, ShipmentCreateRequest } from '@/features/shipping/types/shipment.type';
-
+import type {
+  ShipmentActionResponse, ShipmentCreateRequest,
+  ShipmentReconciliationRequest,
+} from '@/features/shipping/types/shipment.type';
 import AdminShipmentList from '@/features/shipping/components/admin/AdminShipmentList';
 import AdminShipmentCreateDialog from '@/features/shipping/components/admin/AdminShipmentCreateDialog';
 import AdminShipmentCancelDialog from '@/features/shipping/components/admin/AdminShipmentCancelDialog';
 import { formatOrderDate } from '../../utils/order-format';
+import AdminShipmentReconciliationDialog from '@/features/shipping/components/admin/AdminShipmentReconciliationDialog';
 
 type Props = {
   userId: string;
   order: AdminOrderDetailResponse;
   canManage: boolean;
+  canResolveReconciliation?: boolean;
   orderFetching?: boolean;
 };
 
@@ -40,23 +48,19 @@ type Feedback = {
 
 // Tích hợp chức năng quản lý vận đơn vào trang chi tiết đơn hàng.
 export default function AdminOrderShipments({
-  userId, order, canManage, orderFetching = false,
+  userId, order, canManage, orderFetching = false, canResolveReconciliation = false,
 }: Props) {
   const queryClient = useQueryClient();
   const actionLock = useRef(false);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [resolveId, setResolveId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-
-  // Lấy danh sách vận đơn đầy đủ từ API Shipping.
-  const {
-    data: shipments = [], isLoading, isError, isFetching, refetch,
-  } = useAdminShipments(userId, order.orderId);
 
   // Đồng bộ cache Order và Serial sau khi thay đổi vận đơn.
   async function refreshOrderData() {
-    await Promise.all([
+    await Promise.allSettled([
       queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(userId, order.orderId) }),
       queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists(userId) }),
       queryClient.invalidateQueries({ queryKey: adminOrderKeys.stats(userId) }),
@@ -66,11 +70,59 @@ export default function AdminOrderShipments({
 
   // Khởi tạo các mutation quản lý vận đơn.
   const {
-    createShipment, syncShipment, cancelShipment, isSubmitting, resetActions,
+    createShipment, syncShipment, cancelShipment,
+    resolveReconciliation, isSubmitting, resetActions,
   } = useAdminShipmentActions(userId, order.orderId, refreshOrderData);
+
+  // Kiểm tra có hộp thoại thao tác vận đơn đang mở hay không.
+  const hasOpenDialog = createOpen || Boolean(cancelId) || Boolean(resolveId);
+
+  // Lấy danh sách vận đơn đầy đủ từ API Shipping.
+  const {
+    data: shipments = [], isLoading, isError, isFetching, refetch,
+  } = useAdminShipments(
+    userId, order.orderId, true,
+    !isSubmitting && !hasOpenDialog &&
+      !['COMPLETED', 'CANCELLED', 'EXPIRED', 'RETURNED'].includes(order.status),
+  );
 
   // Chặn thao tác khi dữ liệu Order hoặc Shipment chưa được cập nhật.
   const dataReady = !isLoading && !isError && !isFetching && !orderFetching;
+
+  // Đồng bộ dữ liệu Order khi Scheduler thay đổi trạng thái vận đơn.
+  const shipmentSnapshotRef = useRef<string | null>(null);
+
+  const shipmentSnapshot = JSON.stringify(
+    shipments.map(shipment => ({
+      shipmentId: shipment.shipmentId,
+      status: shipment.status,
+      trackingCode: shipment.trackingCode,
+      pickedUpAt: shipment.pickedUpAt,
+      deliveredAt: shipment.deliveredAt,
+      returnedAt: shipment.returnedAt,
+      cancelledAt: shipment.cancelledAt,
+    })).sort((a, b) => a.shipmentId.localeCompare(b.shipmentId)),
+  );
+
+  useEffect(() => {
+    if (isLoading || isError || isFetching) return;
+
+    const previous = shipmentSnapshotRef.current;
+    shipmentSnapshotRef.current = shipmentSnapshot;
+
+    if (previous === shipmentSnapshot) return;
+
+    // Cập nhật các khu vực nghiệp vụ khi trạng thái vận đơn thay đổi.
+    void Promise.allSettled([
+      queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(userId, order.orderId) }),
+      queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists(userId) }),
+      queryClient.invalidateQueries({ queryKey: adminOrderKeys.stats(userId) }),
+      queryClient.invalidateQueries({ queryKey: adminOrderSerialKeys.user(userId) }),
+    ]);
+  }, [
+    shipmentSnapshot, isLoading, isError, isFetching,
+    queryClient, userId, order.orderId,
+  ]);
 
   // Kiểm tra trạng thái nghiệp vụ của đơn hàng.
     const isReturning = order.status === 'RETURNING';
@@ -121,6 +173,41 @@ export default function AdminOrderShipments({
   const selectedShipment = shipments.find(item => item.shipmentId === cancelId);
   const reservedQuantity = getReservedSerialQuantity(order);
 
+  // Lấy vận đơn đang được lựa chọn để xử lý đối soát.
+  const selectedReconciliation = shipments.find(item => item.shipmentId === resolveId);
+
+  // Kiểm tra đơn hàng còn vận đơn chưa xác định được kết quả GHN.
+  const hasReconciliation = shipments.some(needsShipmentReconciliation);
+
+  // Kiểm tra điều kiện xử lý đối soát thủ công.
+  function allowResolve(shipment: ShipmentActionResponse): boolean {
+    const allowed = canManage && canResolveReconciliation && dataReady &&
+      order.status === 'CONFIRMED' &&
+      !order.shippedAt && !order.deliveredAt &&
+      !order.completedAt && !order.cancelledAt &&
+      canLinkExistingShipment(shipment);
+
+    console.log('[RECONCILIATION POLICY]', {
+      canManage,
+      canResolveReconciliation,
+      dataReady,
+      orderStatus: order.status,
+      shippedAt: order.shippedAt,
+      deliveredAt: order.deliveredAt,
+      completedAt: order.completedAt,
+      cancelledAt: order.cancelledAt,
+      shipmentStatus: shipment.status,
+      pendingOperation: shipment.pendingOperation,
+      reconciliationRequired: shipment.reconciliationRequired,
+      manualReviewRequired: shipment.manualReviewRequired,
+      trackingCode: shipment.trackingCode,
+      canLinkExisting: canLinkExistingShipment(shipment),
+      allowed,
+    });
+
+    return allowed;
+  }
+
   // Kiểm tra điều kiện hủy dựa trên dữ liệu Order và Shipment mới nhất.
   function allowCancel(shipment: ShipmentActionResponse): boolean {
     return canManage && dataReady && canCancelShipment(order, shipment);
@@ -128,7 +215,7 @@ export default function AdminOrderShipments({
 
   // Mở hộp thoại tạo vận đơn và xóa kết quả thao tác cũ.
   function openCreate() {
-    if (!allowCreate || isSubmitting || actionLock.current) return;
+    if (!allowCreate || isSubmitting || actionLock.current || hasOpenDialog) return;
 
     resetActions();
     setFeedback(null);
@@ -171,7 +258,7 @@ export default function AdminOrderShipments({
   // Đồng bộ trạng thái vận đơn từ GHN và cập nhật dữ liệu liên quan.
   async function handleSync(shipment: ShipmentActionResponse) {
     if (!canManage || !dataReady || !canSyncShipment(shipment) ||
-        isSubmitting || actionLock.current) return;
+    isSubmitting || actionLock.current || hasOpenDialog) return;
 
     actionLock.current = true;
     setFeedback(null);
@@ -192,7 +279,7 @@ export default function AdminOrderShipments({
 
   // Mở hộp thoại xác nhận hủy vận đơn được lựa chọn.
   function openCancel(shipment: ShipmentActionResponse) {
-    if (!allowCancel(shipment) || isSubmitting || actionLock.current) return;
+   if (!allowCancel(shipment) || isSubmitting || actionLock.current || hasOpenDialog) return;
 
     resetActions();
     setFeedback(null);
@@ -226,6 +313,55 @@ export default function AdminOrderShipments({
         message: error instanceof Error ? error.message : 'Không thể hủy vận đơn.',
       });
       setCancelId(null);
+    } finally {
+      actionLock.current = false;
+    }
+  }
+
+  // Mở hộp thoại xử lý đối soát vận đơn được lựa chọn.
+function openResolve(shipment: ShipmentActionResponse) {
+  if (!allowResolve(shipment) || isSubmitting ||
+      actionLock.current || hasOpenDialog) return;
+
+  resetActions();
+  setFeedback(null);
+  setResolveId(shipment.shipmentId);
+}
+
+// Đóng hộp thoại xử lý đối soát khi không có request đang thực hiện.
+function closeResolve() {
+  if (isSubmitting || actionLock.current) return;
+
+  setResolveId(null);
+  resolveReconciliation.reset();
+}
+
+  // Gửi yêu cầu xử lý đối soát và cập nhật dữ liệu liên quan.
+  async function handleResolve(payload: ShipmentReconciliationRequest) {
+    if (!selectedReconciliation || !allowResolve(selectedReconciliation) ||
+        !canApplyReconciliationResolution(selectedReconciliation, payload.resolution) ||
+        !payload.verifiedInSandbox || !payload.reason.trim() ||
+        isSubmitting || actionLock.current) return;
+
+    actionLock.current = true;
+    setFeedback(null);
+
+    try {
+      const result = await resolveReconciliation.mutateAsync({
+        shipmentId: selectedReconciliation.shipmentId,
+        payload,
+      });
+
+      setFeedback(getShipmentResultMessage(result, 'resolve'));
+      setResolveId(null);
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message: error instanceof Error
+          ? error.message : 'Không thể xử lý đối soát vận đơn.',
+      });
+
+      // Giữ dialog để Admin kiểm tra lỗi và điều chỉnh thông tin.
     } finally {
       actionLock.current = false;
     }
@@ -424,6 +560,32 @@ export default function AdminOrderShipments({
         </div>
       )}
 
+      {/* Cảnh báo đơn hàng đang bị chặn do vận đơn cần đối soát */}
+    {hasReconciliation && (
+      <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
+        <AlertTriangle size={22} className="shrink-0 text-amber-600" />
+
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-amber-800">
+            Đơn hàng có vận đơn cần đối soát
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-amber-700">
+            Chưa xác định được kết quả xử lý từ GHN. Không thể tạo vận đơn mới,
+            hủy đơn hàng hoặc thay đổi serial cho đến khi vận đơn được xử lý.
+          </p>
+
+          {shipments.some(shipment =>
+            needsShipmentReconciliation(shipment) && shipment.manualReviewRequired,
+          ) && (
+            <p className="mt-2 text-[11px] font-medium text-amber-800">
+              Đã dừng đối soát tự động đối với vận đơn cần kiểm tra thủ công.
+              Vui lòng liên hệ Admin để xử lý.
+            </p>
+          )}
+        </div>
+      </div>
+    )}
+
       {/* Tiến độ chuẩn bị sản phẩm trước khi tạo vận đơn */}
       {canManage && order.status === 'CONFIRMED' && !hasActiveShipment && (
         <div className="mt-4 rounded-lg bg-[#f6f2e9] p-3">
@@ -467,11 +629,20 @@ export default function AdminOrderShipments({
             </button>
           </div>
         ) : (
-          <AdminShipmentList shipments={shipments} canManage={canManage}
-            isSubmitting={isSubmitting || !dataReady}
-            syncingId={syncShipment.isPending ? syncShipment.variables : undefined}
-            cancellingId={cancelShipment.isPending ? cancelShipment.variables : undefined}
-            canCancel={allowCancel} onSync={shipment => void handleSync(shipment)} onCancel={openCancel} />
+          <AdminShipmentList
+              shipments={shipments}
+              canManage={canManage}
+              isSubmitting={isSubmitting || !dataReady || hasOpenDialog}
+              syncingId={syncShipment.isPending ? syncShipment.variables : undefined}
+              cancellingId={cancelShipment.isPending ? cancelShipment.variables : undefined}
+              resolvingId={resolveReconciliation.isPending
+                ? resolveReconciliation.variables?.shipmentId : undefined}
+              canCancel={allowCancel}
+              canResolve={allowResolve}
+              onSync={shipment => void handleSync(shipment)}
+              onCancel={openCancel}
+              onResolve={openResolve}
+            />
         )}
       </div>
 
@@ -490,6 +661,19 @@ export default function AdminOrderShipments({
           canCancel={allowCancel(selectedShipment)} isSubmitting={isSubmitting}
           error={cancelShipment.error?.message} onClose={closeCancel}
           onConfirm={() => void handleCancel()} />
+      )}
+
+      {/* Hộp thoại xử lý đối soát vận đơn */}
+      {selectedReconciliation && (
+        <AdminShipmentReconciliationDialog
+          key={selectedReconciliation.shipmentId}
+          shipment={selectedReconciliation}
+          canResolve={allowResolve(selectedReconciliation)}
+          isSubmitting={isSubmitting}
+          error={resolveReconciliation.error?.message}
+          onClose={closeResolve}
+          onConfirm={payload => void handleResolve(payload)}
+        />
       )}
     </section>
   );
