@@ -40,6 +40,7 @@ function normalizeFilters(params: AdminOrderFilterParams): AdminOrderFilterParam
     status: statuses.length > 0 ? statuses : undefined,
     paymentMethod: params.paymentMethod,
     paymentStatus: params.paymentStatus,
+    returnRequestStatus: params.returnRequestStatus,
     userId: params.userId?.trim() || undefined,
     fromDate: params.fromDate || undefined,
     toDate: params.toDate || undefined,

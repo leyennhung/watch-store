@@ -58,6 +58,45 @@ public class GhnShipmentRequestMapper {
                 .build();
     }
 
+    // Vận đơn trả là một chuyến mới từ khách về kho, với COD bằng 0.
+    public GhnCreateOrderRequest toReturnRequest(Order order, List<OrderItem> items,
+            GhnPackageInfo packageInfo, String clientCode, String pickupAddress) {
+        var warehouse = properties.getReturnWarehouse();
+        String warehouseName = normalizeWarehouseSetting(warehouse.getName());
+        String warehousePhone = normalizeWarehouseSetting(warehouse.getPhone());
+        String warehouseAddress = normalizeWarehouseSetting(warehouse.getAddress());
+        if (warehouseName == null || warehousePhone == null
+                || warehouseAddress == null || warehouse.getServiceTypeId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "GHN return warehouse configuration is incomplete");
+        }
+        return GhnCreateOrderRequest.builder()
+                .clientOrderCode(clientCode)
+                .fromName(order.getRecipientName())
+                .fromPhone(order.getRecipientPhone())
+                .fromAddress(pickupAddress)
+                .fromProvinceName(order.getProvinceName())
+                .fromDistrictName(order.getDistrictName())
+                .fromWardName(order.getWardName())
+                .toName(warehouseName)
+                .toPhone(warehousePhone)
+                .toAddress(warehouseAddress)
+                .toDistrictId(properties.getFromDistrictId())
+                .toWardCode(properties.getFromWardCode())
+                .serviceTypeId(warehouse.getServiceTypeId())
+                .paymentTypeId(1)
+                .requiredNote(properties.getShipment().getRequiredNote())
+                .weight(packageInfo.getWeight())
+                .length(packageInfo.getLength())
+                .width(packageInfo.getWidth())
+                .height(packageInfo.getHeight())
+                .insuranceValue(packageInfo.getInsuranceValue())
+                .codAmount(0L)
+                .content("Tra hang " + order.getOrderCode())
+                .items(items.stream().map(this::toItemRequest).toList())
+                .build();
+    }
+
     // Mapping sản phẩm tại thời điểm đặt hàng.
     private GhnOrderItemRequest toItemRequest(OrderItem item) {
         return GhnOrderItemRequest.builder()
@@ -98,5 +137,17 @@ public class GhnShipmentRequestMapper {
 
     private String normalize(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    // Một số cách nạp .env giữ nguyên dấu nháy bao quanh giá trị cấu hình.
+    private String normalizeWarehouseSetting(String value) {
+        String normalized = normalize(value);
+        if (normalized == null || normalized.length() < 2) return normalized;
+
+        if ((normalized.startsWith("\"") && normalized.endsWith("\""))
+                || (normalized.startsWith("'") && normalized.endsWith("'"))) {
+            return normalize(normalized.substring(1, normalized.length() - 1));
+        }
+        return normalized;
     }
 }

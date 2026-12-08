@@ -1,6 +1,7 @@
 import { http } from '@/lib/http/http-client';
 import type {AdminOrderFilterParams, AdminOrderPageResponse, AdminOrderDetailResponse, AdminOrderStatsResponse, OrderActionResponse, OrderReturnReceiveRequest, PaymentRefundResponse,} from '../types/order-admin.type';
-import { OrderCancelRequest } from '../types/order.type';
+import type { OrderCancelRequest, OrderReturnRequestResponse } from '../types/order.type';
+import type { ReviewOrderReturnRequest } from '../types/order-admin.type';
 
 export const adminOrderService = {
   // Lấy danh sách đơn hàng có phân trang và bộ lọc.
@@ -26,6 +27,7 @@ export const adminOrderService = {
     // Lọc theo thông tin thanh toán.
     if (params.paymentMethod) query.set('paymentMethod', params.paymentMethod);
     if (params.paymentStatus) query.set('paymentStatus', params.paymentStatus);
+    if (params.returnRequestStatus) query.set('returnRequestStatus', params.returnRequestStatus);
 
     // Lọc theo tài khoản khách hàng.
     if (params.userId) query.set('userId', params.userId);
@@ -70,7 +72,19 @@ export const adminOrderService = {
       ),
   // Admin/Staff kiểm nhận toàn bộ hàng hoàn từ GHN.
     receiveReturn: (orderId: string, payload: OrderReturnReceiveRequest): Promise<OrderActionResponse> =>
-      http.post<OrderActionResponse>(`/mgmt/orders/(orderId)}/returns/receive`, payload),
+      http.post<OrderActionResponse>(`/mgmt/orders/${encodeURIComponent(orderId)}/returns/receive`, payload),
+
+  getReturnRequest: (orderId: string): Promise<OrderReturnRequestResponse> =>
+    http.get<OrderReturnRequestResponse>(`/mgmt/orders/${encodeURIComponent(orderId)}/return-request`),
+
+  reviewReturnRequest: (orderId: string, payload: ReviewOrderReturnRequest): Promise<OrderReturnRequestResponse> =>
+    http.patch<OrderReturnRequestResponse>(`/mgmt/orders/${encodeURIComponent(orderId)}/return-request`, payload),
+
+  receiveCustomerReturn: (orderId: string, payload: OrderReturnReceiveRequest): Promise<OrderActionResponse> =>
+    http.post<OrderActionResponse>(`/mgmt/orders/${encodeURIComponent(orderId)}/return-request/receive`, payload),
+
+  syncReturnShipment: (orderId: string): Promise<OrderReturnRequestResponse> =>
+    http.post<OrderReturnRequestResponse>(`/mgmt/orders/${encodeURIComponent(orderId)}/return-request/shipment/sync`),
 
     // hoàn tiền thủ công
      refund(transactionRef: string): Promise<PaymentRefundResponse> {

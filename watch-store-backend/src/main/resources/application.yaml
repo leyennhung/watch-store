@@ -35,6 +35,11 @@ ghn:
   # Địa chỉ kho gửi hàng
   from-district-id: ${GHN_FROM_DISTRICT_ID:}
   from-ward-code: ${GHN_FROM_WARD_CODE:}
+  return-warehouse:
+    name: ${GHN_RETURN_WAREHOUSE_NAME:}
+    phone: ${GHN_RETURN_WAREHOUSE_PHONE:}
+    address: ${GHN_RETURN_WAREHOUSE_ADDRESS:}
+    service-type-id: ${GHN_RETURN_SERVICE_TYPE_ID:2}
 
   mock:
     enabled: ${GHN_MOCK_ENABLED:false}
@@ -92,6 +97,9 @@ vnpay:
 
 payment:
   expiration: ${PAYMENT_EXPIRATION:15m}
+  refund:
+    recovery-interval-ms: ${REFUND_RECOVERY_INTERVAL_MS:60000}
+    stale-after-minutes: ${REFUND_STALE_AFTER_MINUTES:30}
 
 management:
   endpoints:

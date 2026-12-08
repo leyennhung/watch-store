@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
+import com.watchstore.payment.service.PaymentRefundTransactionService;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -35,7 +35,7 @@ import java.util.UUID;
 public class OrderCancellationService {
 
     private static final ZoneId ZONE_ID = ZoneId.of("Asia/Ho_Chi_Minh");
-
+    private final PaymentRefundTransactionService refundTransactions;
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final ShipmentRepository shipmentRepository;
@@ -63,8 +63,9 @@ public class OrderCancellationService {
     }
 
     // Xử lý nghiệp vụ hủy đơn dùng chung.
-    private OrderActionResponse cancelOrder(UUID orderId, OrderCancelRequest request,
-                                            User actor, OrderStatusSource source, boolean customer) {
+    private OrderActionResponse cancelOrder(
+            UUID orderId, OrderCancelRequest request,
+            User actor, OrderStatusSource source, boolean customer) {
 
         // 1. Chuẩn hóa lý do và khóa đơn hàng.
         String reason = normalizeReason(request.getReason());
@@ -72,37 +73,44 @@ public class OrderCancellationService {
         Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> notFound("Order not found"));
 
-        // 2. Customer chỉ được hủy đơn hàng của chính mình.
+        // 2. Kiểm tra quyền sở hữu.
         if (customer && !Objects.equals(order.getUser().getId(), actor.getId())) {
             throw notFound("Order not found");
         }
 
-        // 3. Không thực hiện hủy và giải phóng kho lần thứ hai.
+        // 3. Không hủy đơn và giải phóng kho lần thứ hai.
         if (order.getStatus() == OrderStatus.CANCELLED) {
             return toActionResponse(order);
         }
 
-        // 4. Kiểm tra trạng thái và điều kiện vận chuyển.
+        // 4. Kiểm tra điều kiện hủy.
         OrderStatus oldStatus = order.getStatus();
         validateCancellationStatus(order, customer);
         transitionPolicy.validate(oldStatus, OrderStatus.CANCELLED);
         validateShipment(order);
 
-        // 5. Khóa và xử lý trạng thái thanh toán.
+        // 5. Xử lý thanh toán.
         List<Payment> payments = paymentRepository.findAllByOrderIdForUpdate(orderId);
         updateCancellationPayment(order, payments);
 
-        // 6. Giải phóng tồn kho đã giữ và serial đang được gán.
+        // 6. Giải phóng tồn kho.
         inventoryService.releaseStock(orderId, actor, reason);
 
-        // 7. Cập nhật thông tin hủy đơn và ghi lịch sử.
+        // 7. Cập nhật trạng thái đơn hàng.
         order.setCancellationReason(reason);
         order.setCancelledAt(LocalDateTime.now(ZONE_ID));
 
         orderStatusService.transition(order, oldStatus, OrderStatus.CANCELLED,
                 source, actor, reason);
 
-        // 8. Đồng bộ thay đổi xuống database trước khi trả kết quả.
+        // 8. Tạo yêu cầu hoàn tiền nội bộ.
+        for (Payment payment : payments) {
+            if (payment.getStatus() == PaymentStatus.REFUND_PENDING) {
+                refundTransactions.createPendingRefund(
+                        payment.getTransactionRef(), actor.getId(), reason);
+            }
+        }
+
         orderRepository.flush();
 
         return toActionResponse(order);
@@ -190,29 +198,28 @@ public class OrderCancellationService {
     // VNPay đã thu tiền: ghi nhận nghĩa vụ hoàn tiền, chưa gọi API refund.
     private void cancelVnpayPayment(Order order, List<Payment> payments) {
 
-        // Giai đoạn này chỉ xử lý đơn có đúng một giao dịch đã thanh toán.
         if (order.getPaymentStatus() != PaymentStatus.PAID || payments.size() != 1) {
             throw conflict("VNPay payment requires reconciliation before cancellation");
         }
 
         Payment payment = payments.get(0);
 
-        // Kiểm tra giao dịch đã được xác nhận thanh toán hợp lệ.
         if (payment.getPaymentMethod() != PaymentMethod.VNPAY ||
                 payment.getStatus() != PaymentStatus.PAID ||
                 payment.getPaidAt() == null ||
+                !"00".equals(payment.getTransactionStatus()) ||
                 payment.getProviderTransactionNo() == null ||
-                payment.getProviderTransactionNo().isBlank() ||
+                !payment.getProviderTransactionNo().matches("[0-9]{1,15}") ||
                 !"VND".equals(payment.getCurrency()) ||
                 payment.getAmount() == null ||
                 payment.getAmount().signum() <= 0 ||
                 payment.getAmount().compareTo(order.getTotalAmount()) != 0 ||
+                payment.getRefundedAmount() == null ||
                 hasRefundedAmount(payment)) {
 
             throw conflict("Invalid VNPay payment state");
         }
 
-        // Chỉ đánh dấu chờ hoàn tiền, không xác nhận đã hoàn tiền.
         payment.setStatus(PaymentStatus.REFUND_PENDING);
         order.setPaymentStatus(PaymentStatus.REFUND_PENDING);
     }

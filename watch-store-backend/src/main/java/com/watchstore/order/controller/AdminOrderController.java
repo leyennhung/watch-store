@@ -2,11 +2,9 @@ package com.watchstore.order.controller;
 
 import com.watchstore.order.dto.request.AdminOrderFilterRequest;
 import com.watchstore.order.dto.request.OrderCancelRequest;
+import com.watchstore.order.dto.request.ReviewOrderReturnRequest;
 import com.watchstore.order.dto.response.*;
-import com.watchstore.order.service.AdminOrderQueryService;
-import com.watchstore.order.service.OrderCancellationService;
-import com.watchstore.order.service.OrderCompletionService;
-import com.watchstore.order.service.OrderLifecycleService;
+import com.watchstore.order.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,7 +20,9 @@ public class AdminOrderController {
     private final OrderLifecycleService orderLifecycleService;
     private final OrderCancellationService orderCancellationService;
     private final OrderCompletionService orderCompletionService;
-    private final com.watchstore.order.service.OrderReturnService orderReturnService;
+    private final OrderReturnService orderReturnService;
+    private final OrderReturnRequestService orderReturnRequestService;
+    private final CustomerReturnShippingService customerReturnShippingService;
 
     // Lấy thống kê tổng quan đơn hàng.
     @GetMapping("/stats")
@@ -71,4 +71,31 @@ public class AdminOrderController {
                                              @Valid @RequestBody com.watchstore.order.dto.request.OrderReturnReceiveRequest request) {
         return orderReturnService.receive(orderId, request);
     }
+
+    @GetMapping("/{orderId}/return-request")
+    public OrderReturnRequestResponse get(@PathVariable UUID orderId) {
+        return orderReturnRequestService.getAdmin(orderId);
+    }
+
+    @PatchMapping("/{orderId}/return-request")
+    public OrderReturnRequestResponse review(
+            @PathVariable UUID orderId,
+            @Valid @RequestBody ReviewOrderReturnRequest input
+    ) {
+        return customerReturnShippingService.review(orderId, input);
+    }
+
+    @PostMapping("/{orderId}/return-request/shipment/sync")
+    public OrderReturnRequestResponse syncReturnShipment(@PathVariable UUID orderId) {
+        return customerReturnShippingService.sync(orderId);
+    }
+    @PostMapping("/{orderId}/return-request/receive")
+    public OrderActionResponse receiveCustomerReturn(
+            @PathVariable UUID orderId,
+            @Valid @RequestBody com.watchstore.order.dto.request.OrderReturnReceiveRequest request
+    ) {
+        return orderReturnService.receiveCustomerReturn(orderId, request);
+    }
+
+
 }

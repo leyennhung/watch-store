@@ -103,7 +103,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       {
         href: '/admin/consultants',
         label: 'Trò chuyện',
-        // permissions: ['CUSTOMER_SUPPORT'],
+        permissions: ['CUSTOMER_SUPPORT'],
       },
     ],
   },

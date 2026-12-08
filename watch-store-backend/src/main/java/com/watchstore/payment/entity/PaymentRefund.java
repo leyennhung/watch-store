@@ -1,12 +1,7 @@
 package com.watchstore.payment.entity;
 
 import com.watchstore.payment.enums.PaymentRefundStatus;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,6 +30,10 @@ public class PaymentRefund {
     @Column(name = "requested_by", length = 36, nullable = false)
     private UUID requestedBy;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "processed_by", length = 36)
+    private UUID processedBy;
+
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
 
@@ -42,6 +41,9 @@ public class PaymentRefund {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 24)
     private PaymentRefundStatus status;
+
+    @Column(length = 255)
+    private String reason;
 
     @Column(name = "provider_response_code", length = 2)
     private String providerResponseCode;
@@ -52,39 +54,77 @@ public class PaymentRefund {
     @Column(name = "provider_refund_no", length = 15)
     private String providerRefundNo;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "provider_message", length = 500)
+    private String providerMessage;
+
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    public PaymentRefund(
-            String requestId,
-            UUID paymentId,
-            UUID requestedBy,
-            BigDecimal amount,
-            LocalDateTime now
-    ) {
+    public PaymentRefund(String requestId, UUID paymentId, UUID requestedBy,
+                         BigDecimal amount, String reason, LocalDateTime now) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Refund amount must be positive");
+        }
+
         this.requestId = requestId;
         this.paymentId = paymentId;
         this.requestedBy = requestedBy;
         this.amount = amount;
-        this.status = PaymentRefundStatus.SUBMITTING;
+        this.reason = reason;
+        this.status = PaymentRefundStatus.PENDING;
         this.createdAt = now;
         this.updatedAt = now;
     }
 
-    public void recordResult(
-            PaymentRefundStatus status,
-            String responseCode,
-            String transactionStatus,
-            String refundNo,
-            LocalDateTime now
-    ) {
-        this.status = status;
-        this.providerResponseCode = responseCode;
-        this.providerTransactionStatus = transactionStatus;
-        this.providerRefundNo = refundNo;
+    // Chỉ yêu cầu PENDING mới được phép gửi sang VNPay.
+    public void markSubmitting(UUID actorId, LocalDateTime now) {
+        if (status != PaymentRefundStatus.PENDING) {
+            throw new IllegalStateException("Refund is not pending");
+        }
+
+        this.status = PaymentRefundStatus.SUBMITTING;
+        this.processedBy = actorId;
+        this.submittedAt = now;
         this.updatedAt = now;
+    }
+
+    // Ghi nhận kết quả từ VNPay hoặc kết quả đối soát đã xác minh.
+    public void recordResult(PaymentRefundStatus nextStatus, String responseCode,
+                             String transactionStatus, String refundNo,
+                             String message, LocalDateTime now) {
+
+        if (status != PaymentRefundStatus.SUBMITTING &&
+                status != PaymentRefundStatus.PROCESSING &&
+                status != PaymentRefundStatus.REQUIRES_REVIEW) {
+            throw new IllegalStateException("Refund cannot be updated");
+        }
+
+        if (nextStatus == null || nextStatus == PaymentRefundStatus.PENDING ||
+                nextStatus == PaymentRefundStatus.SUBMITTING) {
+            throw new IllegalArgumentException("Invalid refund result");
+        }
+
+        this.status = nextStatus;
+
+        if (responseCode != null) this.providerResponseCode = responseCode;
+        if (transactionStatus != null) this.providerTransactionStatus = transactionStatus;
+        if (refundNo != null) this.providerRefundNo = refundNo;
+
+        this.providerMessage = message;
+        this.updatedAt = now;
+
+        if (nextStatus == PaymentRefundStatus.SUCCEEDED ||
+                nextStatus == PaymentRefundStatus.REJECTED) {
+            this.completedAt = now;
+        }
     }
 }

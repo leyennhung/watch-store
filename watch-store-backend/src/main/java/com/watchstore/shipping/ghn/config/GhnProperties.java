@@ -27,6 +27,16 @@ public class GhnProperties {
     private Packaging packaging = new Packaging(); //Cấu hình đóng gói sản phẩm
 
     private Shipment shipment = new Shipment();
+    private ReturnWarehouse returnWarehouse = new ReturnWarehouse();
+
+    @Getter
+    @Setter
+    public static class ReturnWarehouse {
+        private String name;
+        private String phone;
+        private String address;
+        private int serviceTypeId = 2;
+    }
 
     private Mock mock = new Mock();
 

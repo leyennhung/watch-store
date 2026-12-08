@@ -20,6 +20,14 @@ public class GhnCreateOrderRequest {
     private String note;
     private String clientOrderCode;
 
+    // Chỉ gửi khi điểm lấy khác địa chỉ của shop.
+    private String fromName;
+    private String fromPhone;
+    private String fromAddress;
+    private String fromProvinceName;
+    private String fromDistrictName;
+    private String fromWardName;
+
     // Thông tin người nhận.
     private String toName;
     private String toPhone;

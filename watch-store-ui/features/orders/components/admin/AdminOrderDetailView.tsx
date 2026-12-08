@@ -14,6 +14,7 @@ import AdminOrderSidebar from './AdminOrderSidebar';
 import AdminOrderActions from './AdminOrderActions';
 import AdminOrderShipments from './AdminOrderShipments';
 import AdminOrderRefundAction from './AdminOrderRefundAction';
+import AdminCustomerReturnRequest from './AdminCustomerReturnRequest';
 
 type Props = {
   userId: string;
@@ -186,7 +187,13 @@ export default function AdminOrderDetailView({
               orderFetching={isFetching} />
           )}
 
-          {isAdmin && canManage && order.status === 'CANCELLED' &&
+          {canManage && (
+            <AdminCustomerReturnRequest key={`admin-return:${userId}:${order.orderId}`}
+              userId={userId} order={order} orderFetching={isFetching} />
+          )}
+
+          {isAdmin && canManage &&
+            (order.status === 'CANCELLED' || order.status === 'RETURNED') &&
             order.payments
               .filter(payment => payment.paymentMethod === 'VNPAY')
               .map(payment => (

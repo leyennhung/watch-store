@@ -3,22 +3,18 @@ package com.watchstore.payment.service;
 import com.watchstore.payment.config.VnpayProperties;
 import com.watchstore.payment.dto.request.VnpayRefundRequest;
 import com.watchstore.payment.dto.response.PaymentRefundResponse;
+import com.watchstore.payment.dto.response.RefundSubmission;
 import com.watchstore.payment.dto.response.VnpayRefundResponse;
-import com.watchstore.payment.entity.Payment;
 import com.watchstore.payment.enums.PaymentRefundStatus;
+import com.watchstore.payment.integration.vnpay.RefundGateway;
 import com.watchstore.payment.integration.vnpay.VnpayDateUtils;
-import com.watchstore.payment.integration.vnpay.VnpayRefundClient;
 import com.watchstore.payment.integration.vnpay.VnpaySignatureUtils;
-import com.watchstore.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -28,210 +24,174 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PaymentRefundService {
 
-    private final PaymentRepository paymentRepository;
     private final PaymentRefundTransactionService transactions;
     private final VnpayProperties properties;
-    private final VnpayRefundClient client;
+    private final RefundGateway client;
 
     @Transactional(propagation = Propagation.NEVER)
-    public PaymentRefundResponse refund(String transactionRef, UUID requestedBy) {
-        Payment payment = paymentRepository.findByTransactionRef(transactionRef)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Payment not found"));
+    public PaymentRefundResponse refund(String transactionRef, UUID processedBy) {
 
-        // Kiểm tra dữ liệu tạo request trước khi lưu trạng thái SUBMITTING.
-        String requestId = UUID.randomUUID().toString().replace("-", "");
-        String originalDate = VnpayDateUtils.getTransactionDate(payment);
-        String ipAddress = properties.getQueryIpAddress();
+        var submission = transactions.prepareRefund(
+                transactionRef, processedBy, isConfigurationReady());
 
-        if (ipAddress == null || ipAddress.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "VNPay API IP address is required");
+        if (!submission.isShouldSubmit()) {
+            return submission.getResponse();
         }
 
-        var refund = transactions.createRefund(transactionRef, requestId, requestedBy);
-        if (!requestId.equals(refund.getRequestId())) {
-            return transactions.toResponse(transactionRef, refund);
-        }
-
-        var request = VnpayRefundRequest.builder()
-                .requestId(requestId)
-                .version(properties.getVersion())
-                .tmnCode(properties.getTmnCode())
-                .transactionRef(transactionRef)
-                .amount(refund.getAmount().movePointRight(2).toBigIntegerExact().toString())
-                .originalTransactionNo(payment.getProviderTransactionNo())
-                .originalTransactionDate(originalDate)
-                .createBy(requestedBy.toString().replace("-", ""))
-                .createDate(VnpayDateUtils.format(refund.getCreatedAt()))
-                .ipAddress(ipAddress)
-                .orderInfo("Hoan tien " + requestId)
-                .build();
-
-        log.debug(
-                "Sending VNPay refund. ref={}, requestId={}, tmnCode={}, type={}, "
-                        + "originalTransactionNo={}, transactionDate={}, createDate={}, "
-                        + "amount={}, ipAddress={}",
-                transactionRef,
-                requestId,
-                request.getTmnCode(),
-                request.getTransactionType(),
-                request.getOriginalTransactionNo(),
-                request.getOriginalTransactionDate(),
-                request.getCreateDate(),
-                request.getAmount(),
-                request.getIpAddress()
-        );
-
+        String requestId = submission.getRequestId();
+        VnpayRefundRequest request;
         VnpayRefundResponse response;
+
         try {
+            request = buildRequest(submission, processedBy);
+
+            log.info("Submitting VNPay refund. ref={}, requestId={}, amount={}",
+                    transactionRef, requestId, request.getAmount());
+
             response = client.refund(request);
-        } catch (RestClientResponseException e) {
-            log.warn("VNPay refund HTTP error. ref={}, requestId={}, httpStatus={}",
-                    transactionRef, requestId, e.getStatusCode().value());
 
-            return transactions.finishRefund(
-                    transactionRef, requestId, PaymentRefundStatus.REQUIRES_REVIEW,
-                    null, null, null);
         } catch (RestClientException e) {
-            log.warn("VNPay refund request failed. ref={}, requestId={}, errorType={}",
-                    transactionRef, requestId, e.getClass().getSimpleName());
+            log.warn("VNPay refund request failed. requestId={}, error={}",
+                    requestId, e.getClass().getSimpleName());
 
-            return transactions.finishRefund(
-                    transactionRef, requestId, PaymentRefundStatus.REQUIRES_REVIEW,
-                    null, null, null);
+            return requiresReview(transactionRef, requestId,
+                    null, "VNPAY_REQUEST_FAILED");
+
+        } catch (RuntimeException e) {
+            log.error("Refund submission error. requestId={}", requestId, e);
+
+            return requiresReview(transactionRef, requestId,
+                    null, "REFUND_SUBMISSION_ERROR");
         }
 
         String responseCode = response == null
                 ? null : twoDigitCode(response.getResponseCode());
-        String transactionStatus = response == null
-                ? null : twoDigitCode(response.getTransactionStatus());
-        String verificationFailure = getVerificationFailure(request, response);
 
-        if (responseCode != null && !"00".equals(responseCode)) {
-            log.warn(
-                    "VNPay refund returned an error code. ref={}, requestId={}, code={}, "
-                            + "providerStatus={}, message={}, hasSignature={}, verification={}",
-                    transactionRef,
-                    requestId,
-                    responseCode,
-                    transactionStatus,
-                    summarizeMessage(response.getMessage()),
-                    hasSignature(response),
-                    verificationFailure == null ? "verified" : verificationFailure
-            );
-        } else if (verificationFailure != null) {
-            log.warn(
-                    "VNPay refund response could not be verified. ref={}, requestId={}, "
-                            + "code={}, providerStatus={}, hasSignature={}, reason={}",
-                    transactionRef,
-                    requestId,
-                    responseCode,
-                    transactionStatus,
-                    hasSignature(response),
-                    verificationFailure
-            );
+        String failure;
+
+        try {
+            failure = getVerificationFailure(request, response);
+        } catch (RuntimeException e) {
+            log.error("Refund verification error. requestId={}", requestId, e);
+            failure = "RESPONSE_VERIFICATION_ERROR";
         }
 
-        if (verificationFailure != null) {
-            return transactions.finishRefund(
-                    transactionRef, requestId, PaymentRefundStatus.REQUIRES_REVIEW,
-                    responseCode, null, null);
+        if (failure != null) {
+            log.warn("Unverified refund response. requestId={}, code={}, reason={}",
+                    requestId, responseCode, failure);
+
+            return requiresReview(
+                    transactionRef, requestId, responseCode, failure);
         }
 
-        String refundNo = response.getTransactionNo();
-        PaymentRefundStatus refundStatus = resolveStatus(responseCode, transactionStatus);
+        String transactionStatus = twoDigitCode(response.getTransactionStatus());
+        PaymentRefundStatus status = resolveStatus(responseCode, transactionStatus);
 
-        log.info(
-                "VNPay refund response verified. ref={}, requestId={}, code={}, "
-                        + "providerStatus={}, refundStatus={}",
-                transactionRef, requestId, responseCode, transactionStatus, refundStatus
-        );
+        log.info("Verified refund response. requestId={}, code={}, status={}",
+                requestId, responseCode, status);
 
         return transactions.finishRefund(
-                transactionRef, requestId, refundStatus, responseCode, transactionStatus, refundNo);
+                transactionRef, requestId, status, responseCode,
+                transactionStatus, response.getTransactionNo(),
+                summarizeMessage(response.getMessage()));
     }
 
-    // Trả về nguyên nhân đầu tiên khiến phản hồi không thể xác minh.
+    private VnpayRefundRequest buildRequest(
+            RefundSubmission submission, UUID processedBy) {
+
+        return VnpayRefundRequest.builder()
+                .requestId(submission.getRequestId())
+                .version(properties.getVersion())
+                .tmnCode(properties.getTmnCode())
+                .transactionRef(submission.getTransactionRef())
+                .amount(submission.getAmount().movePointRight(2)
+                        .toBigIntegerExact().toString())
+                .originalTransactionNo(submission.getOriginalTransactionNo())
+                .originalTransactionDate(submission.getOriginalTransactionDate())
+                .createBy(processedBy.toString().replace("-", ""))
+                .createDate(VnpayDateUtils.format(submission.getSubmittedAt()))
+                .ipAddress(properties.getQueryIpAddress())
+                .orderInfo("Hoan tien " + submission.getRequestId())
+                .build();
+    }
+
+    private PaymentRefundResponse requiresReview(
+            String transactionRef, String requestId,
+            String responseCode, String message) {
+
+        return transactions.finishRefund(
+                transactionRef, requestId, PaymentRefundStatus.REQUIRES_REVIEW,
+                responseCode, null, null, message);
+    }
+
     private String getVerificationFailure(
-            VnpayRefundRequest request, VnpayRefundResponse response
-    ) {
-        if (response == null) {
-            return "EMPTY_RESPONSE";
-        }
+            VnpayRefundRequest request, VnpayRefundResponse response) {
 
-        if (!hasSignature(response)) {
-            return "MISSING_SIGNATURE";
-        }
+        if (response == null) return "EMPTY_RESPONSE";
+        if (isBlank(response.getSecureHash())) return "MISSING_SIGNATURE";
 
-        if (!VnpaySignatureUtils.verifyRefundResponse(properties.getSecretKey(), response)) {
+        if (!VnpaySignatureUtils.verifyRefundResponse(
+                properties.getSecretKey(), response))
             return "INVALID_SIGNATURE";
-        }
 
-        if (!Objects.equals(request.getCommand(), response.getCommand())) {
+        if (!Objects.equals(request.getCommand(), response.getCommand()))
             return "COMMAND_MISMATCH";
-        }
 
-        if (!Objects.equals(request.getTmnCode(), response.getTmnCode())) {
+        if (!Objects.equals(request.getTmnCode(), response.getTmnCode()))
             return "MERCHANT_MISMATCH";
-        }
 
-        if (!Objects.equals(request.getTransactionRef(), response.getTransactionRef())) {
+        if (!Objects.equals(request.getTransactionRef(), response.getTransactionRef()))
             return "TRANSACTION_REF_MISMATCH";
-        }
 
-        if (!Objects.equals(request.getAmount(), response.getAmount())) {
+        if (!Objects.equals(request.getAmount(), response.getAmount()))
             return "AMOUNT_MISMATCH";
-        }
 
-        if (!Objects.equals(request.getTransactionType(), response.getTransactionType())) {
+        if (!Objects.equals(request.getTransactionType(), response.getTransactionType()))
             return "TRANSACTION_TYPE_MISMATCH";
-        }
 
-        if (!Objects.equals(request.getOrderInfo(), response.getOrderInfo())) {
+        if (!Objects.equals(request.getOrderInfo(), response.getOrderInfo()))
             return "ORDER_INFO_MISMATCH";
-        }
 
-        if (response.getTransactionNo() == null
-                || !response.getTransactionNo().matches("[0-9]{1,15}")) {
+        if (response.getTransactionNo() == null ||
+                !response.getTransactionNo().matches("[0-9]{1,15}"))
             return "INVALID_REFUND_TRANSACTION_NO";
-        }
 
         return null;
     }
 
-    private PaymentRefundStatus resolveStatus(String responseCode, String transactionStatus) {
-        if ("09".equals(transactionStatus)) {
-            return PaymentRefundStatus.REJECTED;
-        }
+    private PaymentRefundStatus resolveStatus(
+            String responseCode, String transactionStatus) {
 
-        if (!"00".equals(responseCode) || transactionStatus == null) {
+        if (!"00".equals(responseCode) || transactionStatus == null)
             return PaymentRefundStatus.REQUIRES_REVIEW;
-        }
 
         return switch (transactionStatus) {
             case "00" -> PaymentRefundStatus.SUCCEEDED;
             case "05", "06" -> PaymentRefundStatus.PROCESSING;
+            case "09" -> PaymentRefundStatus.REJECTED;
             default -> PaymentRefundStatus.REQUIRES_REVIEW;
         };
     }
 
-    private boolean hasSignature(VnpayRefundResponse response) {
-        return response != null
-                && response.getSecureHash() != null
-                && !response.getSecureHash().isBlank();
+    private boolean isConfigurationReady() {
+        return !isBlank(properties.getTmnCode()) &&
+                !isBlank(properties.getSecretKey()) &&
+                !isBlank(properties.getQueryIpAddress()) &&
+                !isBlank(properties.getVersion()) &&
+                !isBlank(properties.getVnpApiUrl());
     }
 
     private String summarizeMessage(String value) {
-        if (value == null || value.isBlank()) {
-            return "(empty)";
-        }
-
-        String singleLine = value.replaceAll("\\p{Cntrl}", " ").trim();
-        return singleLine.substring(0, Math.min(singleLine.length(), 200));
+        if (isBlank(value)) return null;
+        String message = value.replaceAll("\\p{Cntrl}", " ").trim();
+        return message.substring(0, Math.min(message.length(), 500));
     }
 
     private String twoDigitCode(String value) {
         return value != null && value.matches("[0-9]{2}") ? value : null;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

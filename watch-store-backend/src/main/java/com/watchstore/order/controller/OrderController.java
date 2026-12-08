@@ -1,13 +1,11 @@
 package com.watchstore.order.controller;
 
 import com.watchstore.order.dto.request.CreateOrderRequest;
+import com.watchstore.order.dto.request.CreateOrderReturnRequest;
 import com.watchstore.order.dto.request.OrderCancelRequest;
 import com.watchstore.order.dto.request.OrderFilterRequest;
 import com.watchstore.order.dto.response.*;
-import com.watchstore.order.service.OrderCancellationService;
-import com.watchstore.order.service.OrderCompletionService;
-import com.watchstore.order.service.OrderQueryService;
-import com.watchstore.order.service.OrderService;
+import com.watchstore.order.service.*;
 import com.watchstore.security.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -27,6 +25,7 @@ public class OrderController {
     private final OrderQueryService orderQueryService;
     private final OrderCancellationService orderCancellationService;
     private final OrderCompletionService orderCompletionService;
+    private final OrderReturnRequestService requests;
 
     // Tạo đơn hàng từ báo giá Checkout.
     @PostMapping
@@ -67,5 +66,18 @@ public class OrderController {
     @PostMapping("/{orderId}/complete")
     public OrderActionResponse complete(@PathVariable UUID orderId) {
         return orderCompletionService.completeCustomer(orderId);
+    }
+
+    @GetMapping("/{orderId}/return-request")
+    public OrderReturnRequestResponse get(@PathVariable UUID orderId) {
+        return requests.getCustomer(orderId);
+    }
+
+    @PostMapping("/{orderId}/return-request")
+    public OrderReturnRequestResponse create(
+            @PathVariable UUID orderId,
+            @Valid @RequestBody CreateOrderReturnRequest input
+    ) {
+        return requests.create(orderId, input);
     }
 }

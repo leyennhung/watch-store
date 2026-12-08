@@ -3,13 +3,15 @@ package com.watchstore.payment.integration.vnpay;
 import com.watchstore.payment.config.VnpayProperties;
 import com.watchstore.payment.dto.request.VnpayRefundRequest;
 import com.watchstore.payment.dto.response.VnpayRefundResponse;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
-public class VnpayRefundClient {
+@Profile("!refund-demo")
+public class VnpayRefundClient implements RefundGateway {
 
     private final VnpayProperties properties;
     private final RestClient restClient;
@@ -28,11 +30,14 @@ public class VnpayRefundClient {
                 .build();
     }
 
+    @Override
     public VnpayRefundResponse refund(VnpayRefundRequest request) {
-        String data = VnpaySignatureUtils.buildRefundRequestData(request);
-        String signature = VnpaySignatureUtils.sign(properties.getSecretKey(), data);
 
-        VnpayRefundRequest signedRequest = request.toBuilder()
+        String data = VnpaySignatureUtils.buildRefundRequestData(request);
+        String signature = VnpaySignatureUtils.sign(
+                properties.getSecretKey(), data);
+
+        var signedRequest = request.toBuilder()
                 .secureHash(signature)
                 .build();
 

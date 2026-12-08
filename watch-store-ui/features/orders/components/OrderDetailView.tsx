@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { SHIPMENT_STATUS_LABEL } from '@/features/shipping/utils/shipment-status';
 import OrderActions from './OrderActions';
+import { useCustomerOrderReturnDetails } from '../hooks/useOrderReturnRequest';
+import { getReturnProgress, returnRequestStatusClasses } from '../utils/order-return-status';
 import OrderStatusTimeline from './OrderStatusTimeline';
 import OrderItemList from './OrderItemList';
 import { OrderStatusBadge, PaymentStatusBadge } from './OrderStatusBadge';
@@ -83,6 +85,13 @@ function PriceRow({ label, children }: { label: string; children: ReactNode }) {
 
 export default function OrderDetailView({ userId, orderId }: Props) {
   const { data: order, isLoading, isFetching, isError, refetch } = useOrderDetail(userId, orderId);
+  const canShowReturnProgress = order?.status === 'DELIVERED'
+    || order?.status === 'COMPLETED' || order?.status === 'RETURNING';
+  const returnRequest = useCustomerOrderReturnDetails(userId, orderId, canShowReturnProgress);
+  const returnStatus = returnRequest.data?.status;
+  const activeReturnStatus = canShowReturnProgress &&
+    (returnStatus === 'REQUESTED' || returnStatus === 'APPROVED')
+    ? returnStatus : null;
 
   if (isLoading) return <OrderLoading />;
 
@@ -137,11 +146,19 @@ export default function OrderDetailView({ userId, orderId }: Props) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
               <OrderStatusBadge status={order.status} />
+              {activeReturnStatus && returnRequest.data && (
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${returnRequestStatusClasses[activeReturnStatus]}`}>
+                  {getReturnProgress(returnRequest.data)}
+                </span>
+              )}
 
               <button type="button" disabled={isFetching}
-                onClick={() => void refetch()}
+                onClick={() => {
+                  void refetch();
+                  if (canShowReturnProgress) void returnRequest.refetch();
+                }}
                 title="Cập nhật đơn hàng" aria-label="Cập nhật đơn hàng"
                 className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:bg-[#faf8f3] disabled:opacity-50">
                 <RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />

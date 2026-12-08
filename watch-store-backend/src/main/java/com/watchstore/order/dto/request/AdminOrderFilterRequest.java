@@ -1,6 +1,7 @@
 package com.watchstore.order.dto.request;
 
 import com.watchstore.order.enums.OrderStatus;
+import com.watchstore.order.enums.OrderReturnRequestStatus;
 import com.watchstore.payment.enums.PaymentMethod;
 import com.watchstore.payment.enums.PaymentStatus;
 import jakarta.validation.constraints.*;
@@ -18,6 +19,7 @@ public class AdminOrderFilterRequest {
     private String q;
 
     private List<OrderStatus> status;
+    private OrderReturnRequestStatus returnRequestStatus;
     private PaymentMethod paymentMethod;
     private PaymentStatus paymentStatus;
     private UUID userId;

@@ -5,7 +5,8 @@ import {
   ClipboardList, Clock3, Truck, CircleCheck, Wallet, AlertCircle,
   LoaderCircle, type LucideIcon,} from 'lucide-react';
 import { useAdminOrders } from '../../hooks/useAdminOrders';
-import type { OrderStatus } from '../../types/order.type';
+import type { OrderReturnRequestStatus, OrderStatus } from '../../types/order.type';
+import { orderReturnRequestLabels } from '../../utils/order-return-status';
 import type { AdminOrderFilterParams, AdminOrderListResponse, AdminOrderSort } from '../../types/order-admin.type';
 import type { PaymentMethod, PaymentStatus } from '@/features/payment/types/payment.type';
 import { formatOrderDate, formatOrderPrice } from '../../utils/order-format';
@@ -109,6 +110,7 @@ export default function AdminOrderListView({ userId }: Props) {
   const [search, setSearch] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('');
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | ''>('');
+  const [returnRequestStatus, setReturnRequestStatus] = useState<OrderReturnRequestStatus | ''>('');
   const [sort, setSort] = useState<AdminOrderSort>('newest');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -131,6 +133,7 @@ export default function AdminOrderListView({ userId }: Props) {
     status: resolveStatus(tab),
     paymentMethod: paymentMethod || undefined,
     paymentStatus: paymentStatus || undefined,
+    returnRequestStatus: returnRequestStatus || undefined,
     fromDate: fromDate || undefined,
     toDate: toDate || undefined,
     sort,
@@ -152,13 +155,15 @@ export default function AdminOrderListView({ userId }: Props) {
   const currentPage = data?.page ?? page;
 
   const invalidDate = Boolean(fromDate && toDate && fromDate > toDate);
-  const hasFilters = tab !== 'ALL' || !!q || !!paymentMethod || !!paymentStatus || !!fromDate || !!toDate || sort !== 'newest';
+  const hasFilters = tab !== 'ALL' || !!q || !!paymentMethod || !!paymentStatus ||
+    !!returnRequestStatus || !!fromDate || !!toDate || sort !== 'newest';
   // Giới hạn số nút phân trang để không làm vỡ giao diện.
   const startPage = Math.max(0, Math.min(page - 2, totalPages - 5));
   const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, i) => startPage + i);
 
   function resetFilters() {
     setTab('ALL');
+    setReturnRequestStatus('');
     setQ('');
     setSearch('');
     setPaymentMethod('');
@@ -325,6 +330,18 @@ export default function AdminOrderListView({ userId }: Props) {
                 {Object.entries(ADMIN_PAYMENT_STATUS).map(([key, item]) => (
                 <option key={key} value={key}>{item.label}</option>
                 ))}
+            </select>
+
+            <select value={returnRequestStatus} aria-label="Yêu cầu hoàn hàng"
+              onChange={event => {
+                setReturnRequestStatus(event.target.value as OrderReturnRequestStatus | '');
+                setPage(0);
+              }}
+              className={`${INPUT} w-[150px] shrink-0`}>
+              <option value="">Yêu cầu hoàn hàng</option>
+              {Object.entries(orderReturnRequestLabels).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
 
             {/* Sắp xếp */}

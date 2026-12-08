@@ -1,4 +1,5 @@
 import { http } from '@/lib/http/http-client';
+import type { CreateOrderReturnRequest, OrderReturnRequestResponse } from '../types/order.type';
 
 import type {CreateOrderRequest,CreateOrderResponse, OrderActionResponse, OrderCancelRequest, OrderDetailResponse, OrderFilterParams, OrderPageResponse,} from '../types/order.type';
 
@@ -45,4 +46,10 @@ export const orderService = {
       `/orders/${encodeURIComponent(orderId)}/complete`,
       {},
     ),
+
+  getReturnRequest: (orderId: string): Promise<OrderReturnRequestResponse> =>
+    http.get<OrderReturnRequestResponse>(`/orders/${encodeURIComponent(orderId)}/return-request`),
+
+  createReturnRequest: (orderId: string, payload: CreateOrderReturnRequest): Promise<OrderReturnRequestResponse> =>
+    http.post<OrderReturnRequestResponse>(`/orders/${encodeURIComponent(orderId)}/return-request`, payload),
 };

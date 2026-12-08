@@ -21,6 +21,7 @@ export interface AdminOrderFilterParams {
   status?: OrderStatus | OrderStatus[];
   paymentMethod?: PaymentMethod;
   paymentStatus?: PaymentStatus;
+  returnRequestStatus?: import('./order.type').OrderReturnRequestStatus;
   userId?: string;
   fromDate?: string;
   toDate?: string;
@@ -82,6 +83,11 @@ export interface OrderReturnSerialRequest {
 }
 
 // Request kiểm nhận toàn bộ hàng hoàn từ GHN.
+export interface ReviewOrderReturnRequest {
+  approved: boolean;
+  note: string;
+}
+
 export interface OrderReturnReceiveRequest {
   serials: OrderReturnSerialRequest[];
   reason: string;

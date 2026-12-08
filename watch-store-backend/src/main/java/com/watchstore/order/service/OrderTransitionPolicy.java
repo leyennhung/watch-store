@@ -14,9 +14,10 @@ public class OrderTransitionPolicy {
     private static final Map<OrderStatus, Set<OrderStatus>> TRANSITIONS = Map.of(
             OrderStatus.PENDING_PAYMENT, Set.of(OrderStatus.PENDING_CONFIRMATION, OrderStatus.CANCELLED, OrderStatus.EXPIRED),
             OrderStatus.PENDING_CONFIRMATION, Set.of(OrderStatus.CONFIRMED, OrderStatus.CANCELLED),
-            OrderStatus.CONFIRMED, Set.of(OrderStatus.SHIPPING, OrderStatus.CANCELLED),
+            OrderStatus.CONFIRMED, Set.of(OrderStatus.SHIPPING, OrderStatus.CANCELLED,  OrderStatus.RETURNING),
             OrderStatus.SHIPPING, Set.of(OrderStatus.DELIVERED, OrderStatus.RETURNING),
             OrderStatus.DELIVERED, Set.of(OrderStatus.COMPLETED, OrderStatus.RETURNING),
+            OrderStatus.COMPLETED, Set.of(OrderStatus.RETURNING),
             OrderStatus.RETURNING, Set.of(OrderStatus.RETURNED)
     );
 

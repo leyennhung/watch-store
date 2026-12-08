@@ -175,6 +175,25 @@ export interface OrderCancelRequest {
 }
 
 // Kết quả thực hiện thao tác cập nhật đơn hàng.
+export type OrderReturnRequestStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED';
+
+export interface CreateOrderReturnRequest {
+  reason: string;
+}
+
+export interface OrderReturnRequestResponse {
+  orderId: string;
+  status: OrderReturnRequestStatus;
+  reason: string;
+  reviewNote: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  receivedAt: string | null;
+  pickupAddress: string | null;
+  returnTrackingCode: string | null;
+  returnShippingStatus: string | null;
+}
+
 export interface OrderActionResponse {
   orderId: string;
   orderCode: string;

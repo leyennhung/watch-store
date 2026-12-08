@@ -11,13 +11,14 @@ type Props = {
   order: AdminOrderDetailResponse;
   isSubmitting: boolean;
   canReceive: boolean;
+  source?: 'ghn' | 'customer';
   error?: string | null;
   onClose: () => void;
   onConfirm: (payload: OrderReturnReceiveRequest) => void;
 };
 
 export default function AdminOrderReturnDialog({
-  order, isSubmitting, canReceive, error, onClose, onConfirm,
+  order, isSubmitting, canReceive, source = 'ghn', error, onClose, onConfirm,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [dispositions, setDispositions] = useState<Partial<Record<number, ReturnDisposition>>>({});
@@ -52,7 +53,7 @@ export default function AdminOrderReturnDialog({
   const damagedCount = serialIds.filter(id => dispositions[id] === 'DAMAGED').length;
   const repairCount = serialIds.filter(id => dispositions[id] === 'REPAIR').length;
 
-  const isReasonValid = reason.trim().length > 0 && reason.trim().length <= 500;
+  const isReasonValid = reason.trim().length > 0 && reason.trim().length <= 255;
 
   // Chỉ cho gửi khi toàn bộ serial đã được kiểm tra.
   const canSubmit =
@@ -292,12 +293,12 @@ export default function AdminOrderReturnDialog({
           value={reason}
           onChange={event => setReason(event.target.value)}
           disabled={isSubmitting}
-          maxLength={500}
+          maxLength={255}
           rows={3}
           placeholder="Nhập lý do và ghi chú kiểm nhận hàng hoàn..."
           className="mt-2 w-full resize-y rounded-md border border-stone-300 p-3 text-xs outline-none focus:border-[#9a7b3c] disabled:opacity-50"
         />
-        <p className="mt-1 text-right text-[10px] text-stone-400">{reason.length}/500</p>
+        <p className="mt-1 text-right text-[10px] text-stone-400">{reason.length}/255</p>
       </div>
 
       {/* Xác nhận đã kiểm tra thực tế */}
@@ -309,7 +310,9 @@ export default function AdminOrderReturnDialog({
           onChange={event => setConfirmed(event.target.checked)}
           className="mt-0.5 h-4 w-4 shrink-0 accent-[#9a7b3c]"
         />
-        Tôi xác nhận đã nhận và kiểm tra thực tế toàn bộ sản phẩm được GHN hoàn về.
+        {source === 'ghn'
+          ? 'Tôi xác nhận đã nhận và kiểm tra toàn bộ sản phẩm GHN hoàn về.'
+          : 'Tôi xác nhận kho đã nhận kiện hàng trả và đã kiểm tra toàn bộ sản phẩm.'}
       </label>
 
       {/* Cảnh báo khi dữ liệu không còn hợp lệ */}

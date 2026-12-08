@@ -2,6 +2,7 @@ package com.watchstore.order.specification;
 
 import com.watchstore.order.dto.request.AdminOrderFilterRequest;
 import com.watchstore.order.entity.Order;
+import com.watchstore.order.entity.OrderReturnRequest;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -34,6 +35,15 @@ public final class AdminOrderSpecification {
             // Lọc theo một hoặc nhiều trạng thái đơn hàng.
             if (filter.getStatus() != null && !filter.getStatus().isEmpty()) {
                 predicates.add(root.get("status").in(filter.getStatus()));
+            }
+
+            if (filter.getReturnRequestStatus() != null) {
+                var returnRequest = query.subquery(Integer.class);
+                var row = returnRequest.from(OrderReturnRequest.class);
+                returnRequest.select(cb.literal(1)).where(
+                        cb.equal(row.get("orderId"), root.get("id")),
+                        cb.equal(row.get("status"), filter.getReturnRequestStatus()));
+                predicates.add(cb.exists(returnRequest));
             }
 
             // Lọc phương thức thanh toán.

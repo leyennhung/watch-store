@@ -17,11 +17,14 @@ import com.watchstore.shipping.ghn.dto.request.*;
 import com.watchstore.shipping.ghn.exception.GhnOperationException;
 import java.util.List;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import com.watchstore.shipping.ghn.exception.GhnLookupException;
 import org.springframework.web.client.RestClientResponseException;
 import java.util.function.Supplier;
+import java.util.Objects;
 
 @Component
+@Slf4j
 public class GhnClient {
 
     private final RestClient restClient;
@@ -91,7 +94,7 @@ public class GhnClient {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()
-                .body(new ParameterizedTypeReference<GhnResponse<GhnCreateOrderResponse>>() {}));
+                .body(new ParameterizedTypeReference<GhnResponse<GhnCreateOrderResponse>>() {}), request);
     }
 
     // Tra cứu vận đơn theo mã GHN.
@@ -187,22 +190,83 @@ public class GhnClient {
         }
     }
 
+    private void logCreateHttpFailure(GhnCreateOrderRequest request, RestClientResponseException error) {
+        Integer code = null;
+        String message = null;
+        try {
+            var response = new ObjectMapper().readTree(error.getResponseBodyAsString());
+            if (response != null) {
+                var providerCode = response.path("code");
+                if (providerCode.canConvertToInt()) code = providerCode.intValue();
+                message = response.path("message").asText(null);
+            }
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ignored) {
+            // Phản hồi có thể là HTML từ proxy. Chỉ ghi HTTP status.
+        }
+        logCreateFailure(request, error.getStatusCode().value(), code, message, "HTTP_ERROR");
+    }
+
+    private void logCreateFailure(GhnCreateOrderRequest request, Integer httpStatus,
+                                  Integer code, String message, String reason) {
+        log.warn("GHN create failed. clientOrderCode={}, httpStatus={}, providerCode={}, reason={}",
+                request.getClientOrderCode(), httpStatus, code, reason);
+        if (message == null || message.isBlank() || !log.isDebugEnabled()) return;
+
+        String safeMessage = message;
+        String fromPhone = request.getFromPhone();
+        String toPhone = request.getToPhone();
+        if (fromPhone != null && !fromPhone.isBlank()) {
+            safeMessage = safeMessage.replace(fromPhone,
+                    Objects.equals(fromPhone, toPhone) ? "[from_phone/to_phone]" : "[from_phone]");
+        }
+        if (toPhone != null && !toPhone.isBlank()) {
+            safeMessage = safeMessage.replace(toPhone, "[to_phone]");
+        }
+        for (String value : new String[] {properties.getToken(), request.getFromName(),
+                request.getFromAddress(), request.getToName(), request.getToAddress()}) {
+            if (value != null && !value.isBlank()) {
+                safeMessage = safeMessage.replace(value, "[redacted]");
+            }
+        }
+        safeMessage = safeMessage.replaceAll("\\p{Cntrl}", " ").trim();
+        log.debug("GHN create response message. clientOrderCode={}, message={}",
+                request.getClientOrderCode(), safeMessage.substring(0, Math.min(240, safeMessage.length())));
+    }
+
     // Thực hiện API thay đổi dữ liệu và bảo toàn trạng thái chưa xác định.
     private <T> T executeOperation(Supplier<GhnResponse<T>> action) {
+        return executeOperation(action, null);
+    }
+
+    private <T> T executeOperation(Supplier<GhnResponse<T>> action, GhnCreateOrderRequest request) {
         try {
             GhnResponse<T> response = action.get();
 
             if (response == null || !Integer.valueOf(200).equals(response.getCode())
                     || response.getData() == null) {
+                if (request != null) {
+                    logCreateFailure(request, null, response == null ? null : response.getCode(),
+                            response == null ? null : response.getMessage(), "INVALID_GHN_RESPONSE");
+                }
                 throw new GhnOperationException("GHN operation outcome is unknown", true);
             }
 
             return response.getData();
 
+        } catch (RestClientResponseException e) {
+            if (request != null) logCreateHttpFailure(request, e);
+            throw new GhnOperationException("Could not determine GHN operation result", true, e);
         } catch (ResourceAccessException e) {
+            if (request != null) {
+                logCreateFailure(request, null, null, null,
+                        e.getMostSpecificCause().getClass().getSimpleName());
+            }
             throw new GhnOperationException("GHN connection timeout or unavailable", true, e);
 
         } catch (RestClientException e) {
+            if (request != null) {
+                logCreateFailure(request, null, null, null, e.getClass().getSimpleName());
+            }
             throw new GhnOperationException("Could not determine GHN operation result", true, e);
         }
     }

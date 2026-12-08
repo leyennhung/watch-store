@@ -8,7 +8,6 @@ import com.watchstore.payment.config.VnpayProperties;
 import com.watchstore.payment.dto.request.VnpayQueryRequest;
 import com.watchstore.payment.dto.response.VnpayQueryResponse;
 import com.watchstore.payment.entity.Payment;
-import com.watchstore.payment.enums.PaymentMethod;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -26,6 +25,7 @@ import java.util.UUID;
 @Slf4j
 @Component
 public class VnpayQueryClient {
+
     private final VnpayProperties properties;
     private final VnpayPaymentProvider vnpayProvider;
     private final RestClient restClient;
@@ -40,8 +40,7 @@ public class VnpayQueryClient {
         this.vnpayProvider = vnpayProvider;
         this.objectMapper = objectMapper;
 
-        SimpleClientHttpRequestFactory factory =
-                new SimpleClientHttpRequestFactory();
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
 
         factory.setConnectTimeout(
                 Math.toIntExact(properties.getConnectTimeout().toMillis()));
@@ -57,24 +56,15 @@ public class VnpayQueryClient {
     // Truy vấn và xác minh kết quả giao dịch từ VNPay.
     public VnpayQueryResponse queryTransaction(Payment payment) {
 
-        // 1. Kiểm tra cấu hình và thông tin thanh toán.
         validateConfig();
         validatePayment(payment);
 
-        // 2. Tạo request đã được ký.
         VnpayQueryRequest request = buildRequest(payment);
-
-        // 3. Gửi yêu cầu truy vấn đến VNPay.
         String rawResponse = sendRequest(request);
-
-        // 4. Phân tích phản hồi.
         VnpayQueryResponse response = parseResponse(rawResponse);
 
-        // 5. Kiểm tra kết quả truy vấn và xác minh chữ ký.
         validateResponseCode(response);
         validateSignature(response);
-
-        // 6. Đối chiếu thông tin giao dịch.
         validateResponse(payment, response);
 
         return response;
@@ -99,25 +89,22 @@ public class VnpayQueryClient {
     private void validatePayment(Payment payment) {
 
         if (payment == null
-                || payment.getPaymentMethod() != PaymentMethod.VNPAY
-                || payment.getCreatedAt() == null
-                || isBlank(payment.getTransactionRef())) {
+                || isBlank(payment.getTransactionRef())
+                || (isBlank(payment.getVnpCreateDate())
+                && payment.getCreatedAt() == null)) {
 
-            throw new IllegalStateException("Invalid VNPay payment query information");
+            throw new IllegalStateException(
+                    "Invalid payment query information");
         }
     }
 
-    // Tạo request QueryDR và chữ ký tương ứng.
+    // Tạo request QueryDR và ký HMAC-SHA512.
     private VnpayQueryRequest buildRequest(Payment payment) {
 
-        // 1. Tạo mã yêu cầu duy nhất cho mỗi lần truy vấn.
         String requestId = UUID.randomUUID().toString().replace("-", "");
-
-        // 2. Sử dụng ngày tạo giao dịch ban đầu và thời điểm truy vấn hiện tại.
         String transactionDate = VnpayDateUtils.getTransactionDate(payment);
         String createDate = VnpayDateUtils.format(VnpayDateUtils.now());
 
-        // 3. Xây dựng dữ liệu truy vấn.
         VnpayQueryRequest request = VnpayQueryRequest.builder()
                 .requestId(requestId)
                 .version(properties.getVersion())
@@ -130,10 +117,11 @@ public class VnpayQueryClient {
                 .orderInfo("Query payment " + payment.getTransactionRef())
                 .build();
 
-        // 4. Tạo chữ ký HMAC-SHA512.
         String hashData = VnpaySignatureUtils.buildQueryRequestData(request);
-        String signature = VnpaySignatureUtils.sign(properties.getSecretKey(), hashData);
+        String signature = VnpaySignatureUtils.sign(
+                properties.getSecretKey(), hashData);
 
+        log.debug("[VNPAY QUERY HASH DATA] {}", hashData);
         log.debug("[VNPAY QUERY HASH LENGTH] {}", signature.length());
 
         return request.toBuilder()
@@ -145,8 +133,7 @@ public class VnpayQueryClient {
     private String sendRequest(VnpayQueryRequest request) {
 
         try {
-            String requestBody =
-                    objectMapper.writeValueAsString(request);
+            String requestBody = objectMapper.writeValueAsString(request);
 
             logRequest(requestBody);
 
@@ -173,8 +160,7 @@ public class VnpayQueryClient {
 
         } catch (RestClientResponseException e) {
 
-            log.warn("[VNPAY QUERY HTTP ERROR] status={}",
-                    e.getStatusCode());
+            log.warn("[VNPAY QUERY HTTP ERROR] status={}", e.getStatusCode());
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
@@ -188,15 +174,11 @@ public class VnpayQueryClient {
         }
     }
 
-    // Kiểm tra JSON request thực tế, không ghi giá trị checksum.
-    private void logRequest(String requestBody)
-            throws JsonProcessingException {
+    // Log request thực tế, không ghi giá trị checksum.
+    private void logRequest(String requestBody) throws JsonProcessingException {
 
-        ObjectNode json =
-                (ObjectNode) objectMapper.readTree(requestBody);
-
-        String secureHash =
-                json.path("vnp_SecureHash").asText("");
+        ObjectNode json = (ObjectNode) objectMapper.readTree(requestBody);
+        String secureHash = json.path("vnp_SecureHash").asText("");
 
         log.info("[VNPAY QUERY URL] {}", properties.getVnpApiUrl());
 
@@ -209,15 +191,14 @@ public class VnpayQueryClient {
         log.debug("[VNPAY QUERY REQUEST FIELDS] {}", getFieldNames(json));
 
         log.debug("[VNPAY QUERY REQUEST SIGNATURE] present={}, hashLength={}",
-                json.hasNonNull("vnp_SecureHash"),
-                secureHash.length());
+                json.hasNonNull("vnp_SecureHash"), secureHash.length());
 
         json.remove("vnp_SecureHash");
 
-        log.info("[VNPAY QUERY REQUEST JSON] {}", json);
+        log.debug("[VNPAY QUERY REQUEST JSON] {}", json);
     }
 
-    // Đọc JSON phản hồi và chuyển thành DTO.
+    // Phân tích JSON phản hồi thành DTO.
     private VnpayQueryResponse parseResponse(String rawResponse) {
 
         try {
@@ -238,11 +219,10 @@ public class VnpayQueryClient {
                     json.hasNonNull("vnp_SecureHash"),
                     json.path("vnp_SecureHash").asText("").length());
 
-            // Log nội dung phản hồi đã loại bỏ checksum.
             ObjectNode debugJson = ((ObjectNode) json).deepCopy();
             debugJson.remove("vnp_SecureHash");
 
-            log.info("[VNPAY QUERY RAW RESPONSE] {}", debugJson);
+            log.debug("[VNPAY QUERY RAW RESPONSE] {}", debugJson);
 
             VnpayQueryResponse response = objectMapper.treeToValue(
                     json, VnpayQueryResponse.class);
@@ -268,9 +248,7 @@ public class VnpayQueryClient {
 
         String responseCode = response.getResponseCode();
 
-        if (isBlank(responseCode)
-                || !responseCode.matches("[0-9]{2}")) {
-
+        if (isBlank(responseCode) || !responseCode.matches("[0-9]{2}")) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Missing or invalid VNPay query response code");
@@ -313,9 +291,7 @@ public class VnpayQueryClient {
     }
 
     // Đối chiếu phản hồi với giao dịch trong hệ thống.
-    private void validateResponse(
-            Payment payment,
-            VnpayQueryResponse response) {
+    private void validateResponse(Payment payment, VnpayQueryResponse response) {
 
         if (!properties.getTmnCode().equals(response.getTmnCode())
                 || !payment.getTransactionRef().equals(response.getTransactionRef())

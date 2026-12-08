@@ -8,6 +8,7 @@ import { canCancelCustomerOrder, canCompleteOrder } from '../utils/order-policy'
 import { formatOrderDate } from '../utils/order-format';
 import OrderCancelDialog from './shared/OrderCancelDialog';
 import OrderCompleteDialog from './shared/OrderCompleteDialog';
+import CustomerOrderReturnRequest from './CustomerOrderReturnRequest';
 
 type Props = {
   userId: string;
@@ -231,6 +232,12 @@ export default function OrderActions({
           </div>
         </div>
       )}
+
+      <CustomerOrderReturnRequest
+        userId={userId}
+        order={order}
+        disabled={orderFetching || isSubmitting}
+      />
 
       {/* Hộp thoại hủy đơn hàng dùng chung */}
       {cancelOpen && !isReturnFlow && (
