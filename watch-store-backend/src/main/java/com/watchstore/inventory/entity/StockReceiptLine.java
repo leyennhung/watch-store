@@ -38,9 +38,14 @@ public class StockReceiptLine {
     @Column(nullable = false)
     private Integer quantity;
 
+    @Column(nullable = false, length = 255)
+    private String productName;
+
+    @Column(nullable = false, length = 100)
+    private String sku;
+
     @Column(
             name = "unit_cost",
-            nullable = false,
             precision = 15,
             scale = 2
     )
@@ -51,6 +56,7 @@ public class StockReceiptLine {
             cascade = CascadeType.ALL,
             orphanRemoval = true
     )
+    @OrderBy("id ASC")
     @Builder.Default
     private List<StockReceiptSerial> serials = new ArrayList<>();
 

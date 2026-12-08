@@ -12,7 +12,14 @@ import java.util.List;
 @Setter
 public class StockReceiptRequest {
 
+    @Size(max = 255)
     private String note;
+
+    @Size(max = 255)
+    private String supplierName;
+
+    @Size(max = 100)
+    private String reference;
 
     @NotEmpty(message = "At least one variant is required")
     @Valid

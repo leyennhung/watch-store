@@ -4,6 +4,10 @@ import com.watchstore.inventory.dto.request.StockReceiptRequest;
 import com.watchstore.inventory.dto.response.InventoryProductDetailResponse;
 import com.watchstore.inventory.dto.response.InventoryProductResponse;
 import com.watchstore.inventory.service.InventoryService;
+import com.watchstore.inventory.service.StockReceiptService;
+import com.watchstore.inventory.dto.response.StockReceiptResponse;
+import com.watchstore.user.entity.User;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.watchstore.product.dto.response.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,11 +25,26 @@ import org.springframework.web.bind.annotation.*;
 public class InventoryController {
     private final InventoryService inventoryService;
 
+    private final StockReceiptService stockReceiptService;
+
     @PostMapping("/receipts")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'INVENTORY_MANAGE')")
-    public ResponseEntity<Void> receiveStock(@Valid @RequestBody StockReceiptRequest request) {
-        inventoryService.receiveStock(request);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+    public ResponseEntity<StockReceiptResponse> receiveStock(
+            @Valid @RequestBody StockReceiptRequest request, @AuthenticationPrincipal User actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(stockReceiptService.receive(request, actor));
+    }
+
+    @GetMapping("/receipts")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'INVENTORY_MANAGE')")
+    public ResponseEntity<PageResponse<StockReceiptResponse>> listReceipts(
+            @PageableDefault(size = 15, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(stockReceiptService.list(pageable));
+    }
+
+    @GetMapping("/receipts/{id}")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'INVENTORY_MANAGE')")
+    public ResponseEntity<StockReceiptResponse> getReceipt(@PathVariable Long id) {
+        return ResponseEntity.ok(stockReceiptService.get(id));
     }
 
     @GetMapping("/products")

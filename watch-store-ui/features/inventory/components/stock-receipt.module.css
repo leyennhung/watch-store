@@ -1,0 +1,32 @@
+@media print {
+  @page { size: A4; margin: 14mm; }
+
+  body:has(.receipt) {
+    display: block;
+    min-height: 0;
+    background: white;
+  }
+
+  /* Keep the root content wrapper and hide the storefront chrome and toasts. */
+  body:has(.receipt) > :not(:has(.receipt)),
+  body:has(.receipt) :global(.admin-shell) > :not(:has(.receipt)) {
+    display: none;
+  }
+
+  body:has(.receipt) :global(.admin-shell) {
+    display: block;
+    min-height: 0;
+    background: white;
+  }
+
+  body:has(.receipt) :global(.admin-shell) main {
+    display: block;
+    padding: 0;
+  }
+
+  .receipt {
+    border: 0;
+    padding: 0;
+    color: black;
+  }
+}

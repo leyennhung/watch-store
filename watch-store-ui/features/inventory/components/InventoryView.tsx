@@ -1,11 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Download, History, PackagePlus } from 'lucide-react';
+import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 
 import { adminInventoryService } from '@/features/inventory/services/admin-inventory.service';
 
 import type {
+  InventoryPageResponse,
   InventoryProduct,
+  InventoryStockStatus,
+  InventoryVariant,
   InventoryProductListResponse,
   InventoryVariantListResponse,
 } from '@/features/inventory/types/inventory-admin.type';
@@ -15,6 +21,40 @@ import InventoryProductTable from './InventoryProductTable';
 import InventoryVariantTable from './InventoryVariantTable';
 
 const PAGE_SIZE = 10;
+const EXPORT_PAGE_SIZE = 100;
+const stockStatusLabel: Record<InventoryStockStatus, string> = {
+  OK: 'Ổn định',
+  LOW: 'Sắp hết',
+  OUT: 'Hết hàng',
+};
+const secondaryActionClass = 'flex min-w-0 items-center justify-center gap-1.5 rounded-md border border-stone-300 bg-white px-2 py-2.5 text-center text-xs font-semibold text-[#0f1f3d] hover:bg-stone-50 disabled:opacity-50 sm:px-4';
+
+async function collectInventory<T>(getPage: (page: number) => Promise<InventoryPageResponse<T>>) {
+  const first = await getPage(0);
+  const rows = [...first.data];
+  for (let page = 1; page < first.totalPages; page++) {
+    rows.push(...(await getPage(page)).data);
+  }
+  return rows;
+}
+
+function downloadInventoryCsv(filename: string, rows: (string | number)[][]) {
+  const content = rows.map(row => row.map(value => {
+    const text = String(value);
+    const safe = typeof value === 'string' && /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text)
+      ? "'" + text
+      : text;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  }).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\uFEFF', content], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 const emptyPage = <T,>(): {
   data: T[];
@@ -84,6 +124,8 @@ function Pagination({
 }
 
 export default function InventoryView() {
+  const { isAdmin, hasPermission } = useAuthUser();
+  const canReceiveStock = isAdmin || hasPermission('INVENTORY_MANAGE');
   const [selectedProduct, setSelectedProduct] =
     useState<InventoryProduct | null>(null);
 
@@ -105,6 +147,9 @@ export default function InventoryView() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [exportError, setExportError] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const exportPending = useRef(false);
 
   // API 1: Danh sách sản phẩm
 useEffect(() => {
@@ -239,13 +284,54 @@ useEffect(() => {
     setPage(nextPage);
   };
 
+  const exportStock = async () => {
+    if (exportPending.current) return;
+
+    exportPending.current = true;
+    setExporting(true);
+    setExportError('');
+    try {
+      const date = new Date().toLocaleDateString('sv-SE');
+      if (selectedProduct) {
+        const rows = await collectInventory<InventoryVariant>(page =>
+          adminInventoryService.getProductVariants(selectedProduct.id, {
+            keyword: searchKeyword, page, size: EXPORT_PAGE_SIZE,
+          }),
+        );
+        downloadInventoryCsv('ton-kho-phien-ban-' + selectedProduct.id + '-' + date + '.csv', [
+          ['Sản phẩm', 'SKU', 'Phiên bản', 'Tồn thực tế', 'Giữ chỗ', 'Khả dụng', 'Ngưỡng', 'Tình trạng'],
+          ...rows.map(row => [
+            selectedProduct.name, row.sku, row.variantName, row.stockQuantity, row.reservedQuantity,
+            row.availableQuantity, row.minStock, stockStatusLabel[row.stockStatus],
+          ]),
+        ]);
+      } else {
+        const rows = await collectInventory<InventoryProduct>(page =>
+          adminInventoryService.getProducts({ keyword: searchKeyword, page, size: EXPORT_PAGE_SIZE }),
+        );
+        downloadInventoryCsv('ton-kho-san-pham-' + date + '.csv', [
+          ['ID sản phẩm', 'Sản phẩm', 'Slug', 'Số phiên bản', 'Tồn thực tế', 'Giữ chỗ', 'Khả dụng', 'Tình trạng'],
+          ...rows.map(row => [
+            row.id, row.name, row.slug, row.totalVariants, row.totalStock, row.totalReserved,
+            row.totalAvailable, stockStatusLabel[row.stockStatus],
+          ]),
+        ]);
+      }
+    } catch {
+      setExportError('Không thể xuất tồn kho. Vui lòng thử lại.');
+    } finally {
+      exportPending.current = false;
+      setExporting(false);
+    }
+  };
+
   const currentData = selectedProduct ? variants : products;
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-slate-800">
       <div className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="mb-5 space-y-4">
           <div>
             <div className="mb-2 text-[11px] uppercase tracking-[0.18em] text-stone-500">
               Admin / Sản phẩm & kho hàng /{' '}
@@ -262,15 +348,42 @@ useEffect(() => {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={loading}
-            className="rounded-md bg-[#8a6a2d] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#745722] disabled:opacity-50"
-          >
-            ↻ Làm mới
-          </button>
+          <div className="grid grid-flow-col auto-cols-fr gap-2 sm:flex sm:justify-end">
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={loading}
+              className={secondaryActionClass}
+            >
+              ↻ Làm mới
+            </button>
+            <button
+              type="button"
+              onClick={exportStock}
+              disabled={exporting || loading || !!error}
+              className={secondaryActionClass}
+            >
+              <Download size={16} className="hidden shrink-0 sm:block" aria-hidden="true" />
+              {exporting ? 'Đang xuất CSV…' : 'Xuất tồn kho (CSV)'}
+            </button>
+            {canReceiveStock && (
+              <>
+                <Link href="/admin/inventory/receipts"
+                  className={secondaryActionClass}>
+                  <History size={17} className="hidden shrink-0 sm:block" aria-hidden="true" /> Lịch sử phiếu nhập
+                </Link>
+                <Link href={selectedProduct
+                  ? `/admin/inventory/receipts/new?productId=${selectedProduct.id}`
+                  : '/admin/inventory/receipts/new'}
+                  className="flex min-w-0 items-center justify-center gap-2 rounded-md bg-[#e3bd70] px-2 py-2.5 text-center text-xs font-semibold text-[#0f1f3d] hover:bg-[#f4d69f] sm:px-4">
+                  <PackagePlus size={17} className="hidden shrink-0 sm:block" aria-hidden="true" /> Tạo phiếu nhập kho
+                </Link>
+              </>
+            )}
+          </div>
         </div>
+
+        {exportError && <p role="alert" className="mb-4 text-right text-sm text-red-700">{exportError}</p>}
 
         {/* Thống kê: chỉ hiển thị khi đang xem sản phẩm */}
         {!selectedProduct && (
@@ -308,12 +421,8 @@ useEffect(() => {
             ) : (
               <>
                 <h2 className="font-display text-xl text-[#0f1f3d]">
-                  Danh sách tồn kho sản phẩm
+                  Danh sách sản phẩm tồn kho
                 </h2>
-
-                <p className="mt-1 text-xs text-stone-500">
-                  Chọn một sản phẩm để xem tồn kho theo từng biến thể.
-                </p>
               </>
             )}
           </div>

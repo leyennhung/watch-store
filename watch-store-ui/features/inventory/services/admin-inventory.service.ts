@@ -5,6 +5,9 @@ import type {
   InventoryListParams,
   InventoryProductListResponse,
   InventoryVariantListResponse,
+  StockReceipt,
+  StockReceiptPage,
+  StockReceiptRequest,
 } from '../types/inventory-admin.type';
 
 const BASE_URL = '/mgmt/inventory';
@@ -30,6 +33,15 @@ function buildQuery(params: InventoryListParams = {}): string {
 }
 
 export const adminInventoryService = {
+  receiveStock: (request: StockReceiptRequest) =>
+    http.post<StockReceipt>('/inventory/receipts', request),
+
+  getReceipts: (page = 0) =>
+    http.get<StockReceiptPage>(`/inventory/receipts${buildQuery({ page })}`),
+
+  getReceipt: (id: string) =>
+    http.get<StockReceipt>(`/inventory/receipts/${encodeURIComponent(id)}`),
+
   // GET /api/v1/mgmt/inventory/products
   // Danh sách tồn kho theo sản phẩm
   getProducts: (params: InventoryListParams = {}) =>

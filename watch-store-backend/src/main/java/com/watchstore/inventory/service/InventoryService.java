@@ -7,6 +7,11 @@ import com.watchstore.inventory.dto.response.InventoryProductDetailResponse;
 import com.watchstore.inventory.dto.response.InventoryProductResponse;
 import com.watchstore.inventory.dto.response.InventoryVariantResponse;
 import com.watchstore.inventory.entity.InventoryTransaction;
+import com.watchstore.inventory.entity.StockReceipt;
+import com.watchstore.inventory.entity.StockReceiptLine;
+import com.watchstore.inventory.entity.StockReceiptSerial;
+import com.watchstore.inventory.entity.StockReceiptStatus;
+import com.watchstore.inventory.repository.StockReceiptRepository;
 import com.watchstore.inventory.entity.InventoryTransactionType;
 import com.watchstore.inventory.repository.InventoryProductProjection;
 import com.watchstore.inventory.repository.InventoryQueryRepository;
@@ -57,14 +62,17 @@ public class InventoryService {
     private final OrderItemSerialRepository orderItemSerialRepository;
     private final OrderSerialPolicy orderSerialPolicy;
 
+    private final StockReceiptRepository stockReceiptRepository;
+
     // NHẬP KHO
     @Transactional
-    public void receiveStock(StockReceiptRequest request) {
+    public StockReceipt receiveStock(StockReceiptRequest request, User actor) {
         if (request == null || request.getVariants() == null || request.getVariants().isEmpty()) {
             throw badRequest("Stock receipt variants are required");
         }
         String reason = normalizeReason(request.getNote());
         Set<String> serials = new HashSet<>();
+        Set<String> uniqueSerials = new HashSet<>();
         Set<Long> variantIds = new TreeSet<>();
 
         // 1. Kiểm tra variant và serial trong toàn bộ yêu cầu nhập.
@@ -82,9 +90,10 @@ public class InventoryService {
                 if (raw == null || raw.isBlank() || raw.trim().length() > 100) {
                     throw badRequest("Invalid serial number");
                 }
-                if (!serials.add(raw.trim())) {
+                if (!uniqueSerials.add(raw.trim().toUpperCase(Locale.ROOT))) {
                     throw badRequest("Duplicate serial number: " + raw.trim());
                 }
+                serials.add(raw.trim());
             }
         }
 
@@ -94,7 +103,17 @@ public class InventoryService {
             throw conflict("One or more serial numbers already exist");
         }
 
-        // 3. Tạo serial vật lý, cộng tồn kho và ghi IMPORT.
+        StockReceipt receipt = stockReceiptRepository.save(StockReceipt.builder()
+                .receiptCode("PN-" + UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT))
+                .supplierName(normalizeReason(request.getSupplierName()))
+                .reference(normalizeReason(request.getReference()))
+                .note(reason)
+                .operatorName(actor == null ? null : actor.getFullName())
+                .status(StockReceiptStatus.COMPLETED)
+                .completedAt(LocalDateTime.now())
+                .build());
+
+        // Lưu chi tiết phiếu, serial vật lý và giao dịch IMPORT trong cùng transaction.
         for (StockReceiptVariantRequest item : request.getVariants()) {
             ProductVariant variant = variants.get(item.getVariantId());
             List<SerialNumber> numbers = item.getSerialNumbers().stream()
@@ -103,8 +122,20 @@ public class InventoryService {
                             .serialNumber(serial).status(SerialNumberStatus.IN_STOCK).build())
                     .toList();
             serialNumberRepository.saveAll(numbers);
-            changeStock(variant, null, InventoryTransactionType.IMPORT, numbers.size(), null, reason);
+            StockReceiptLine line = StockReceiptLine.builder()
+                    .variant(variant)
+                    .productName(variant.getProduct().getName())
+                    .sku(variant.getSku())
+                    .quantity(numbers.size())
+                    .unitCost(item.getUnitCost())
+                    .build();
+            numbers.forEach(number -> line.addSerial(StockReceiptSerial.builder()
+                    .serialNumber(number.getSerialNumber()).build()));
+            receipt.addLine(line);
+            changeStock(variant, null, InventoryTransactionType.IMPORT, numbers.size(), actor, reason)
+                    .setReceipt(receipt);
         }
+        return receipt;
     }
 
     // TRUY VẤN TỒN KHO
@@ -587,7 +618,7 @@ public class InventoryService {
 
     // CẬP NHẬT VÀ LỊCH SỬ KHO
 
-    private void changeStock(ProductVariant variant, Order order, InventoryTransactionType type, int quantity, User actor, String reason) {
+    private InventoryTransaction changeStock(ProductVariant variant, Order order, InventoryTransactionType type, int quantity, User actor, String reason) {
         validateQuantity(quantity);
         int stock = variant.getStockQuantity();
         int reserved = variant.getReservedQuantity();
@@ -612,7 +643,7 @@ public class InventoryService {
         validateStockState(stockAfter, reservedAfter);
         variant.setStockQuantity(stockAfter);
         variant.setReservedQuantity(reservedAfter);
-        inventoryTransactionRepository.save(InventoryTransaction.builder().variant(variant).order(order)
+        return inventoryTransactionRepository.save(InventoryTransaction.builder().variant(variant).order(order)
                 .type(type).quantity(quantity).stockBefore(stock).stockAfter(stockAfter)
                 .reservedBefore(reserved).reservedAfter(reservedAfter).actorUser(actor)
                 .reason(normalizeReason(reason)).build());

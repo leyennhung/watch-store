@@ -32,9 +32,15 @@ public class StockReceipt {
     @Column(name = "receipt_code", nullable = false, length = 50)
     private String receiptCode;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "supplier_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "supplier_id")
     private Supplier supplier;
+
+    @Column(name = "supplier_name", length = 255)
+    private String supplierName;
+
+    @Column(name = "operator_name", length = 255)
+    private String operatorName;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(Types.VARCHAR)
@@ -74,6 +80,7 @@ public class StockReceipt {
             cascade = CascadeType.ALL,
             orphanRemoval = true
     )
+    @OrderBy("id ASC")
     @Builder.Default
     private List<StockReceiptLine> lines = new ArrayList<>();
 

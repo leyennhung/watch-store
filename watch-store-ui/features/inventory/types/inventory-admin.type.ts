@@ -88,3 +88,33 @@ export type InventoryProductListResponse =
 
 export type InventoryVariantListResponse =
   InventoryPageResponse<InventoryVariant>;
+
+export interface StockReceiptRequest {
+  supplierName?: string;
+  reference?: string;
+  note?: string;
+  variants: Array<{ variantId: number; serialNumbers: string[]; unitCost?: number }>;
+}
+
+export interface StockReceiptLine {
+  variantId: number;
+  productName: string;
+  sku: string;
+  quantity: number;
+  unitCost: number | null;
+  serialNumbers: string[] | null;
+}
+
+export interface StockReceipt {
+  id: number;
+  receiptCode: string;
+  supplierName: string | null;
+  reference: string | null;
+  note: string | null;
+  operatorName: string | null;
+  status: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+  completedAt: string | null;
+  lines: StockReceiptLine[];
+}
+
+export type StockReceiptPage = Omit<InventoryPageResponse<StockReceipt>, 'totalPages'>;

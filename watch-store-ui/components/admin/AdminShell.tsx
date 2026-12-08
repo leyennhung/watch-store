@@ -131,7 +131,7 @@ export default function AdminShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#faf7f0]">
+    <div className="admin-shell flex min-h-screen bg-[#faf7f0]">
       <AdminSidebar
         open={open}
         onClose={() => setOpen(false)}

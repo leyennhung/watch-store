@@ -4,6 +4,7 @@ import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Getter
@@ -13,6 +14,10 @@ public class StockReceiptVariantRequest {
     @NotNull(message = "Variant ID is required")
     @Positive
     private Long variantId;
+
+    @PositiveOrZero
+    @Digits(integer = 13, fraction = 2)
+    private BigDecimal unitCost;
 
     @NotEmpty(message = "Serial numbers are required")
     private List<
