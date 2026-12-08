@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { RotateCcw, PackageCheck, Clock } from 'lucide-react';
+import { RotateCcw, PackageCheck, Clock, Star } from 'lucide-react';
 import type { OrderListResponse } from '../types/order.type';
 import { OrderStatusBadge, PaymentStatusBadge } from './OrderStatusBadge';
 import OrderItemList from './OrderItemList';
@@ -13,6 +13,7 @@ type Props = {
 export default function OrderCard({ order }: Props) {
   const detailUrl = `/orders/${encodeURIComponent(order.orderId)}`;
   const paymentUrl = `/payment/result?orderId=${encodeURIComponent(order.orderId)}`;
+  const reviewItem = order.items.find(item => item.canReview && item.reviewId == null);
 
   // Kiểm tra khả năng tiếp tục thanh toán VNPay.
   const canContinuePayment = order.paymentMethod === 'VNPAY' &&
@@ -112,6 +113,14 @@ export default function OrderCard({ order }: Props) {
                 ? 'Chi tiết hoàn hàng'
                 : 'Xem chi tiết'}
           </Link>
+
+          {reviewItem && (
+            <Link href={`${detailUrl}#review-item-${reviewItem.orderItemId}`}
+              className="inline-flex items-center gap-2 rounded bg-[#0f1f3d] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#203556]">
+              <Star size={16} className="fill-[#e3bd70] text-[#e3bd70]" aria-hidden="true" />
+              Đánh giá
+            </Link>
+          )}
 
           {canContinuePayment && (
             <Link href={paymentUrl}

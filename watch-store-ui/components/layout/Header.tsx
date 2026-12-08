@@ -8,7 +8,7 @@ import { useStore } from '@/features/home/components/StoreProvider';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 import { useCart } from '@/features/cart/hooks/useCart';
-import { ShieldCheck } from 'lucide-react';
+import { ReceiptText, ShieldCheck } from 'lucide-react';
 import {
   HeartIcon,
   BagIcon,
@@ -265,12 +265,14 @@ export default function Header() {
                   </Link>
 
                   {/* Đơn hàng */}
-                    <Link
-                      href="/orders"
-                      className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#9a7b3c]"
-                    >
-                      Đơn hàng của tôi
-                    </Link>
+                  <Link
+                    href="/orders"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-stone-700 transition hover:bg-[#fbf8f2]"
+                  >
+                    <ReceiptText size={20} strokeWidth={1.7} aria-hidden="true" />
+                    Đơn hàng của tôi
+                  </Link>
 
                   {/* ĐĂNG XUẤT */}
                   <button
