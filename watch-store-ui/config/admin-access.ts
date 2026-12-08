@@ -78,7 +78,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       {
         href: '/admin/provider',
         label: 'Quản lý nhà cung cấp',
-        adminOnly: true,
+        permissions: ['SUPPLIER_READ'],
       },
     ],
   },
