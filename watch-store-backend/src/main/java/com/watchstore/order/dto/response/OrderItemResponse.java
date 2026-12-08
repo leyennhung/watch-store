@@ -14,6 +14,8 @@ public class OrderItemResponse {
 
     private Long orderItemId;
     private Long variantId;
+    private boolean canReview;
+    private Long reviewId;
 
     private String productName;
     private String productSlug;

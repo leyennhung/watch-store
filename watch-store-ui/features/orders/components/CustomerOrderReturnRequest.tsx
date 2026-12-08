@@ -2,29 +2,31 @@
 
 import { useId, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { useCustomerOrderReturnRequest } from '../hooks/useOrderReturnRequest';
+import type { useCustomerOrderReturnRequest } from '../hooks/useOrderReturnRequest';
 import type { OrderDetailResponse } from '../types/order.type';
 import { getReturnProgress, returnRequestStatusClasses } from '../utils/order-return-status';
 
-type Props = {
-  userId: string;
+type Props = ReturnType<typeof useCustomerOrderReturnRequest> & {
   order: OrderDetailResponse;
+  isFormOpen: boolean;
+  onFormOpenChange: (open: boolean) => void;
   disabled?: boolean;
 };
 
-export default function CustomerOrderReturnRequest({ userId, order, disabled = false }: Props) {
+export default function CustomerOrderReturnRequest({
+  order, request, create, isFormOpen, onFormOpenChange, disabled = false,
+}: Props) {
   const formId = useId();
-  const [isFormOpen, setIsFormOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [pickupConfirmed, setPickupConfirmed] = useState(false);
-  const { request, create } = useCustomerOrderReturnRequest(userId, order.orderId);
   const canRequest = order.status === 'DELIVERED' || order.status === 'COMPLETED';
-  const canSubmit = pickupConfirmed && reason.trim().length > 0 && !create.isPending && !disabled;
+  const canSubmit = pickupConfirmed && reason.trim().length > 0
+    && !create.isPending && !disabled && !request.isFetching;
 
   if (!canRequest && !request.data) return null;
 
   function closeForm() {
-    setIsFormOpen(false);
+    onFormOpenChange(false);
     setReason('');
     setPickupConfirmed(false);
     create.reset();
@@ -75,9 +77,9 @@ export default function CustomerOrderReturnRequest({ userId, order, disabled = f
       )}
       {request.isSuccess && !request.data && canRequest && (
         <>
-          <button type="button" disabled={disabled || create.isPending}
+          <button type="button" disabled={create.isPending || (!isFormOpen && (disabled || request.isFetching))}
             aria-expanded={isFormOpen} aria-controls={isFormOpen ? formId : undefined}
-            onClick={() => isFormOpen ? closeForm() : setIsFormOpen(true)}
+            onClick={() => isFormOpen ? closeForm() : onFormOpenChange(true)}
             className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-stone-300 text-xs font-semibold text-[#0f1f3d] hover:bg-stone-50 disabled:opacity-50">
             <RotateCcw size={16} /> Yêu cầu hoàn hàng
           </button>
@@ -88,7 +90,7 @@ export default function CustomerOrderReturnRequest({ userId, order, disabled = f
                 if (canSubmit) {
                   create.mutate({ reason: reason.trim() }, {
                     onSuccess: () => {
-                      setIsFormOpen(false);
+                      onFormOpenChange(false);
                       setReason('');
                       setPickupConfirmed(false);
                     },

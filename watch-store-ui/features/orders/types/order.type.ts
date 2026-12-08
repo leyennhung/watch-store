@@ -65,6 +65,8 @@ export interface PageResponse<T> {
 export interface OrderItemResponse {
   orderItemId: number;
   variantId: number;
+  canReview?: boolean;
+  reviewId?: number | null;
 
   productName: string;
   productSlug: string;
@@ -192,6 +194,11 @@ export interface OrderReturnRequestResponse {
   pickupAddress: string | null;
   returnTrackingCode: string | null;
   returnShippingStatus: string | null;
+}
+
+export interface CreateProductReviewRequest {
+  rating: import('@/features/products/types/product.type').ReviewRating;
+  comment: string;
 }
 
 export interface OrderActionResponse {

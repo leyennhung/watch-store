@@ -3,16 +3,18 @@ import { ImageOff, ShieldCheck, Package, Barcode, ShieldX, ArrowUpRight } from '
 
 import type { OrderItemResponse, OrderStatus } from '../types/order.type';
 import { formatOrderPrice, formatOrderAttributes, formatWarrantyDate, formatOrderDate } from '../utils/order-format';
+import OrderItemReviewAction from './OrderItemReviewAction';
 
 type Props = {
   items: OrderItemResponse[];
   orderStatus?: OrderStatus;
   showWarranty?: boolean;
   showSerials?: boolean;
+  reviewContext?: { userId: string; orderId: string };
 };
 
 export default function OrderItemList({
-  items, orderStatus, showWarranty = false, showSerials = false,
+  items, orderStatus, showWarranty = false, showSerials = false, reviewContext,
 }: Props) {
 
   // Hiển thị khi đơn hàng không có sản phẩm.
@@ -122,6 +124,10 @@ export default function OrderItemList({
                     × {item.quantity}
                   </span>
                 </div>
+
+                {reviewContext && (item.canReview || item.reviewId != null) && (
+                  <OrderItemReviewAction userId={reviewContext.userId} orderId={reviewContext.orderId} item={item} />
+                )}
 
                 {/* Chính sách và trạng thái bảo hành sản phẩm */}
                 {showWarranty && (

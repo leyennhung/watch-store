@@ -10,6 +10,7 @@ import com.watchstore.order.repository.OrderRepository;
 import com.watchstore.order.repository.OrderItemRepository;
 import com.watchstore.order.repository.OrderStatusHistoryRepository;
 import com.watchstore.payment.repository.PaymentRepository;
+import com.watchstore.product.service.ProductReviewService;
 import com.watchstore.shipping.repository.ShipmentRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ public class OrderQueryService {
     private final ShipmentRepository shipmentRepository;
     private final OrderMapper orderMapper;
     private final OrderSerialDetailMapper orderSerialDetailMapper;
+    private final ProductReviewService productReviewService;
 
     // Lấy danh sách đơn hàng của khách hàng hiện tại.
     public PageResponse<OrderListResponse> getOrders(UUID userId, OrderFilterRequest filter) {
@@ -71,6 +73,7 @@ public class OrderQueryService {
                 .map(order -> orderMapper.toListResponse(order,
                         itemsByOrder.getOrDefault(order.getId(), List.of())))
                 .toList();
+        productReviewService.enrichOrderList(data);
 
         // 6. Trả kết quả phân trang.
         return PageResponse.<OrderListResponse>builder()
@@ -102,6 +105,7 @@ public class OrderQueryService {
 
 // Chỉ bổ sung serial khi Customer đủ điều kiện xem.
         orderSerialDetailMapper.enrichSerials(order, detail.getItems(), false);
+        productReviewService.enrichOrderItems(order, detail.getItems());
 
         return detail;
     }

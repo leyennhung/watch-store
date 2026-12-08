@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CircleX, PackageCheck, Truck, CheckCircle2, Clock, RotateCcw, } from 'lucide-react';
 import { useOrderActions } from '../hooks/useOrderActions';
+import { useCustomerOrderReturnRequest } from '../hooks/useOrderReturnRequest';
 import type { OrderDetailResponse } from '../types/order.type';
 import { canCancelCustomerOrder, canCompleteOrder } from '../utils/order-policy';
 import { formatOrderDate } from '../utils/order-format';
@@ -21,9 +22,14 @@ export default function OrderActions({
 }: Props) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
 
   const { cancelOrder, completeOrder, resetActions, isSubmitting } =
     useOrderActions(userId, order.orderId);
+  const { request: returnRequest, create: createReturn } =
+    useCustomerOrderReturnRequest(userId, order.orderId);
+  const returnStatus = returnRequest.data?.status;
+  const hasActiveReturn = returnStatus === 'REQUESTED' || returnStatus === 'APPROVED';
 
   // Kiểm tra trạng thái đơn hàng và thanh toán.
   const isVnpayPaid = order.paymentMethod === 'VNPAY' &&
@@ -41,7 +47,10 @@ export default function OrderActions({
   const allowComplete = !isReturnFlow && canCompleteOrder(order);
 
   const canCancel = !orderFetching && allowCancel;
-  const canComplete = !orderFetching && allowComplete;
+  const returnFormActive = returnOpen && !returnRequest.data;
+  const canComplete = allowComplete && !orderFetching && !returnFormActive
+    && !createReturn.isPending && returnRequest.isSuccess && !returnRequest.isFetching
+    && !hasActiveReturn;
 
   // Mở hộp thoại hủy đơn hàng.
   function openCancel() {
@@ -169,6 +178,23 @@ export default function OrderActions({
             </p>
           )}
 
+          {hasActiveReturn && (
+            <p role="status" className="rounded-md bg-amber-50 p-3 text-xs text-amber-800">
+              Đơn đang có yêu cầu hoàn hàng. Bạn có thể xác nhận đã nhận hàng nếu cửa hàng từ chối yêu cầu.
+            </p>
+          )}
+
+          {allowComplete && !hasActiveReturn && returnRequest.isError && (
+            <p role="alert" className="rounded-md bg-amber-50 p-3 text-xs text-amber-800">
+              Chưa kiểm tra được yêu cầu hoàn hàng.{' '}
+              <button type="button" disabled={returnRequest.isFetching || isSubmitting}
+                className="font-semibold underline disabled:opacity-50"
+                onClick={() => void returnRequest.refetch()}>
+                Thử lại
+              </button>
+            </p>
+          )}
+
           <button type="button" disabled={!canComplete || isSubmitting}
             onClick={openComplete}
             className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#0f1f3d] text-xs font-semibold text-white hover:bg-[#1b3052] disabled:cursor-not-allowed disabled:opacity-50">
@@ -234,9 +260,12 @@ export default function OrderActions({
       )}
 
       <CustomerOrderReturnRequest
-        userId={userId}
         order={order}
-        disabled={orderFetching || isSubmitting}
+        request={returnRequest}
+        create={createReturn}
+        isFormOpen={returnOpen}
+        onFormOpenChange={setReturnOpen}
+        disabled={orderFetching || isSubmitting || completeOpen}
       />
 
       {/* Hộp thoại hủy đơn hàng dùng chung */}

@@ -194,3 +194,21 @@ export const DEFAULT_FILTERS: ProductFilters = {
   inStock: false,
   sort: "default",
 };
+export type ReviewRating = 1 | 2 | 3 | 4 | 5;
+
+export interface ProductReview {
+  reviewId: number;
+  authorName: string;
+  rating: ReviewRating;
+  comment: string;
+  createdAt: string;
+}
+
+export interface ProductReviewPage {
+  data: ProductReview[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalReviews: number;
+  averageRating: number;
+}

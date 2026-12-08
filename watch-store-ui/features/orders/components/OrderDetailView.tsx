@@ -319,6 +319,7 @@ export default function OrderDetailView({ userId, orderId }: Props) {
             description="Chi tiết sản phẩm và chính sách bảo hành">
             <OrderItemList
                 items={order.items}
+                reviewContext={{ userId, orderId: order.orderId }}
                 orderStatus={order.status}
                 showWarranty
                 showSerials={

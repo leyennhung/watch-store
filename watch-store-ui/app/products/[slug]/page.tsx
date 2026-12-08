@@ -175,7 +175,7 @@ export default async function ProductPage({ params }: PageProps) {
     <ProductDescription product={product} />
 
       {/* 5. ĐÁNH GIÁ SẢN PHẨM */}
-      <Reviews />
+      <Reviews key={slug} slug={slug} />
 
       {/* 6. SẢN PHẨM TƯƠNG TỰ */}
       {/*
