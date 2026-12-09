@@ -1,13 +1,16 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import { useWishlist } from '@/features/wishlist/hooks/useWishlist';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 import { useCart } from '@/features/cart/hooks/useCart';
+import { customerProfileQuery } from '@/features/user/services/user.service';
 import { ReceiptText, ShieldCheck } from 'lucide-react';
 import {
   HeartIcon,
@@ -37,6 +40,8 @@ export default function Header() {
     isCustomer,
     isLoading: isLoadingAuth,
   } = useAuthUser();
+  const { data: profile } = useQuery(customerProfileQuery(!isLoadingAuth && isCustomer ? userId : null));
+  const avatarUrl = profile?.avatarUrl;
 
   // Giỏ hàng lấy từ Backend, chỉ dành cho Customer
   const {
@@ -130,7 +135,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200/60 bg-[#fbf8f2]/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 text-xs">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-y-3 px-4 py-4 text-xs sm:px-6">
 
         {/* LOGO */}
         <Link href="/" className="leading-none">
@@ -144,7 +149,7 @@ export default function Header() {
         </Link>
 
         {/* THAO TÁC */}
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 sm:gap-3">
 
           {/* TÌM KIẾM */}
           <div className="relative flex items-center">
@@ -229,27 +234,24 @@ export default function Header() {
                 onClick={() =>
                   setMenuOpen((prev) => !prev)
                 }
-                aria-label="Tài khoản hội viên"
+                aria-label={`Tài khoản hội viên ${user.email}`}
                 aria-expanded={menuOpen}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0f1f3d] text-xs font-semibold text-[#f3e3b0] shadow-md transition hover:opacity-90"
+                className="flex items-center gap-2 rounded-full text-left transition hover:opacity-90"
               >
-                {getInitials(user.fullName)}
+                <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0f1f3d] text-xs font-semibold text-[#f3e3b0] shadow-md">
+                  {avatarUrl
+                    ? <Image src={avatarUrl} alt="" fill sizes="40px" unoptimized className="object-cover" />
+                    : getInitials(user.fullName)}
+                </span>
+                <span className="min-w-0 max-w-24 sm:max-w-44">
+                  <span title={user.fullName} className="block truncate font-semibold text-[#0f1f3d]">{user.fullName}</span>
+                  <span title={user.email} className="mt-0.5 block truncate text-[11px] text-stone-600">{user.email}</span>
+                </span>
               </button>
 
               {/* DROPDOWN MENU */}
               {menuOpen && (
                 <div className="absolute right-0 mt-2 w-52 rounded-xl border border-stone-200 bg-white p-2 shadow-xl">
-
-                  {/* THÔNG TIN USER */}
-                  <div className="border-b border-stone-100 px-3 py-2">
-                    <p className="truncate font-semibold text-stone-800">
-                      {user.fullName}
-                    </p>
-
-                    <p className="truncate text-[10px] text-stone-500">
-                      {user.email}
-                    </p>
-                  </div>
 
                   {/* HỒ SƠ */}
                   <Link
