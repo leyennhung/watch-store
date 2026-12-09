@@ -1,22 +1,19 @@
 package com.watchstore.auth.service;
 
-import com.watchstore.auth.dto.request.LoginRequest;
-import com.watchstore.auth.dto.request.LogoutRequest;
-import com.watchstore.auth.dto.request.RefreshRequest;
-import com.watchstore.auth.dto.request.RegisterRequest;
+import com.watchstore.auth.dto.request.*;
 import com.watchstore.auth.dto.response.LoginResponse;
+import com.watchstore.auth.dto.response.RefreshRotationResult;
 import com.watchstore.auth.dto.response.RegisterResponse;
+import com.watchstore.auth.dto.response.VerifyOtpResponse;
 import com.watchstore.auth.entity.*;
-import com.watchstore.auth.repository.RefreshTokenRepository;
-import com.watchstore.auth.repository.SecurityEventRepository;
-import com.watchstore.auth.repository.UserSessionRepository;
+import com.watchstore.auth.repository.*;
 import com.watchstore.common.exception.AppException;
 import com.watchstore.common.exception.ErrorCode;
 import com.watchstore.security.entity.SecurityEvent;
 import com.watchstore.security.jwt.JwtService;
+import com.watchstore.security.service.AuthCacheService;
 import com.watchstore.user.entity.*;
 import com.watchstore.role.entity.*;
-import com.watchstore.auth.repository.EmailVerificationTokenRepository;
 import com.watchstore.role.repository.RoleRepository;
 import com.watchstore.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,14 +22,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 @Slf4j
 @Service
@@ -49,6 +46,9 @@ public class AuthService {
     private final SecurityEventRepository securityEventRepository;
     private final SecurityAuditService securityAuditService;
     private final EmailService emailService;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final AuthCacheService authCacheService;
+    private final RefreshTokenRotationService refreshTokenRotationService;
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
 
@@ -96,7 +96,7 @@ public class AuthService {
 
         emailVerificationTokenRepository.save(verificationToken);
 
-        // 5. TODO: Gửi Email chứa rawToken tới user (Async via Kafka / Event Publisher)
+        // 5. Gửi Email chứa rawToken tới user (Async via Kafka / Event Publisher)
         emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFullName(), rawToken);
 
         return RegisterResponse.builder()
@@ -122,7 +122,7 @@ public class AuthService {
     @Transactional
     public LoginResponse login(LoginRequest request, String userAgent, String clientIp) {
         // 1. Tìm User theo email
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository.findByEmailWithRolesAndPermissions(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
 
         LocalDateTime now = LocalDateTime.now();
@@ -204,13 +204,16 @@ public class AuthService {
 
         refreshTokenRepository.save(refreshTokenEntity);
 
+        // Cache session status và user profile vào Redis để JwtFilter không query MySQL
+        authCacheService.cacheSessionStatus(savedSession.getId(), SessionStatus.ACTIVE);
+        authCacheService.cacheUser(user);
+
         // 7. Cập nhật thông tin đăng nhập thành công của User
         securityAuditService.logSecurityEvent(user, "LOGIN_SUCCESS", "SUCCESS", "Đăng nhập thành công từ IP: " + clientIp);
 
         // 8. Trả về LoginResponse
-        Set<String> roles = user.getRoles().stream()
-                .map(Role::getName)
-                .collect(Collectors.toSet());
+        Set<String> roles = getUserRoles(user);
+        Set<String> permissions = getUserPermissions(user);
 
         return LoginResponse.builder()
                 .accessToken(accessToken)
@@ -220,86 +223,41 @@ public class AuthService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .roles(roles)
+                .permissions(permissions)
                 .build();
     }
 
     //mức cách ly Giao dịch READ_COMMITTED hoặc REPEATABLE_READ cho hàm refresh. Khi phát hiện token đã USED hoặc REVOKED, ngay lập tức hủy toàn bộ Token Family, vô hiệu hóa Session và ghi Security Event.
-    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LoginResponse refresh(RefreshRequest request) {
-        String rawRefreshToken = request.getRefreshToken();
-        String tokenHash = hashSha256(rawRefreshToken);
 
-        // 1. Tìm Refresh Token trong Database theo Token Hash
-        RefreshToken currentToken = refreshTokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_TOKEN, "Refresh Token không tồn tại"));
+        // 1. Hash Refresh Token
+        String tokenHash = hashSha256(
+                request.getRefreshToken()
+        );
 
-        UserSession session = currentToken.getSession();
-        User user = currentToken.getUser();
-        LocalDateTime now = LocalDateTime.now();
+        // 2. Rotation trong transaction riêng
+        RefreshRotationResult result =
+                refreshTokenRotationService.rotate(tokenHash);
 
-        // 2. CẢNH BÁO BẢO MẬT: Kiểm tra nếu Refresh Token đã bị lộ ( dùng lại) / dùng lại (Replay Attack)
-        if (currentToken.getStatus() == RefreshTokenStatus.USED || currentToken.getStatus() == RefreshTokenStatus.REVOKED) {
-            securityAuditService.handleReplayAttack(currentToken);
-            throw new AppException(ErrorCode.TOKEN_REPLAY_DETECTED);
+        // 3. Replay Attack
+        // Session và Refresh Token đã được thu hồi
+        if (result.isReplayDetected()) {
+            throw new AppException(
+                    ErrorCode.TOKEN_REPLAY_DETECTED
+            );
         }
 
-        // 3. Kiểm tra hạn sử dụng và trạng thái Session
-        if (currentToken.getExpiresAt().isBefore(now) || currentToken.getStatus() == RefreshTokenStatus.EXPIRED) {
-            currentToken.setStatus(RefreshTokenStatus.EXPIRED);
-            refreshTokenRepository.save(currentToken);
-            throw new AppException(ErrorCode.EXPIRED_TOKEN, "Refresh Token đã hết hạn");
+        // 4. Refresh Token hết hạn
+        if (result.isExpired()) {
+            throw new AppException(
+                    ErrorCode.EXPIRED_TOKEN,
+                    "Refresh Token đã hết hạn"
+            );
         }
 
-        if (session.getStatus() != SessionStatus.ACTIVE || session.getExpiresAt().isBefore(now)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Phiên đăng nhập không còn hoạt động");
-        }
-
-        // 4. ROTATION: Đánh dấu Refresh Token cũ là USED
-        currentToken.setStatus(RefreshTokenStatus.USED);
-        currentToken.setUsedAt(now);
-
-        // 5. Sinh cặp Access Token và Refresh Token mới
-        String newAccessToken = jwtService.generateAccessToken(user, session.getId());
-        String newRawRefreshToken = jwtService.generateRefreshToken(user, currentToken.getTokenFamilyId().toString());
-        String newRefreshTokenHash = hashSha256(newRawRefreshToken);
-
-        // 6. Tạo Entity Refresh Token mới và thiết lập liên kết `replacedBy`
-        RefreshToken newRefreshTokenEntity = RefreshToken.builder()
-                .user(user)
-                .session(session)
-                .tokenFamilyId(currentToken.getTokenFamilyId())
-                .tokenHash(newRefreshTokenHash)
-                .status(RefreshTokenStatus.ACTIVE)
-                .createdAt(now)
-                .expiresAt(now.plusDays(7))
-                .build();
-
-        RefreshToken savedNewToken = refreshTokenRepository.save(newRefreshTokenEntity);
-
-        // Cập nhật con trỏ replacedBy ở token cũ
-        currentToken.setReplacedBy(savedNewToken);
-        refreshTokenRepository.save(currentToken);
-
-        // Cập nhật thời gian hoạt động gần nhất của Session
-        session.setLastUsedAt(now);
-        userSessionRepository.save(session);
-
-        // 7. Trả về LoginResponse chứa AccessToken & RefreshToken mới
-        Set<String> roles = user.getRoles().stream()
-                .map(Role::getName)
-                .collect(Collectors.toSet());
-
-        return LoginResponse.builder()
-                .accessToken(newAccessToken)
-                .refreshToken(newRawRefreshToken)
-                .tokenType("Bearer")
-                .userId(user.getId())
-                .email(user.getEmail())
-                .fullName(user.getFullName())
-                .roles(roles)
-                .build();
+        // 5. Thành công
+        return result.getResponse();
     }
-
     @Transactional
     public String verifyEmail(String rawToken) {
         String tokenHash = hashSha256(rawToken);
@@ -332,57 +290,86 @@ public class AuthService {
         return "Xác thực email thành công! Bạn có thể đăng nhập ngay bây giờ.";
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void logout(LogoutRequest request) {
-        String rawRefreshToken = request.getRefreshToken();
-        String tokenHash = hashSha256(rawRefreshToken);
 
-        // 1. Tìm Refresh Token trong DB
-        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(tokenHash).orElse(null);
+        String tokenHash = hashSha256(
+                request.getRefreshToken()
+        );
 
-        // Nếu token không tồn tại, ta bỏ qua (Idempotent API) để tránh lộ thông tin token
-        if (refreshToken == null) {
+        // 1. Chỉ lấy Session ID, chưa tải RefreshToken entity
+        UUID sessionId = refreshTokenRepository
+                .findSessionIdByTokenHash(tokenHash)
+                .orElse(null);
+
+        // Token không tồn tại: logout idempotent
+        if (sessionId == null) {
+            return;
+        }
+
+        // 2. Khóa Session trước, giống RefreshTokenRotationService
+        UserSession session = userSessionRepository
+                .findByIdWithLock(sessionId)
+                .orElse(null);
+
+        if (session == null) {
             return;
         }
 
         LocalDateTime now = LocalDateTime.now();
 
-        // 2. Thu hồi Refresh Token
-        if (refreshToken.getStatus() == RefreshTokenStatus.ACTIVE) {
-            refreshToken.setStatus(RefreshTokenStatus.REVOKED);
-            refreshToken.setRevokedAt(now);
-            refreshTokenRepository.save(refreshToken);
+        boolean alreadyRevoked =
+                session.getStatus() == SessionStatus.REVOKED;
+
+        // 3. Lấy tất cả Refresh Token thuộc Session
+        List<RefreshToken> tokens =
+                refreshTokenRepository.findBySession_Id(sessionId);
+
+        // 4. Thu hồi các Refresh Token còn ACTIVE
+        for (RefreshToken token : tokens) {
+            if (token.getStatus() == RefreshTokenStatus.ACTIVE) {
+                token.setStatus(RefreshTokenStatus.REVOKED);
+                token.setRevokedAt(now);
+            }
         }
 
-        // 3. Vô hiệu hóa Session liên kết với Refresh Token này
-        UserSession session = refreshToken.getSession();
-        if (session != null && session.getStatus() == SessionStatus.ACTIVE) {
+        // 5. Thu hồi Session nếu chưa bị thu hồi
+        if (!alreadyRevoked) {
             session.setStatus(SessionStatus.REVOKED);
             session.setRevokedAt(now);
-            userSessionRepository.save(session);
         }
-        securityAuditService.logSecurityEvent(refreshToken.getUser(), "LOGOUT", "SUCCESS", "Đăng xuất thành công");
+
+        // 6. Đồng bộ Redis sau khi MySQL commit
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        authCacheService.revokeSession(sessionId);
+                    }
+                }
+        );
+
+        // 7. Chỉ ghi Security Event khi Session mới bị thu hồi
+        if (!alreadyRevoked) {
+            securityAuditService.logSecurityEvent(
+                    session.getUser(),
+                    "LOGOUT",
+                    "SUCCESS",
+                    "Đăng xuất thành công"
+            );
+        }
     }
 
     // Vô hiệu hóa MỌI Access Token & Session trên mọi thiết bị
     @Transactional
     public void logoutAll(User user) {
-        LocalDateTime now = LocalDateTime.now();
-
-        // 1. Tăng Auth Version -> Toàn bộ Access Token cũ hết hiệu lực lập tức
-        user.setAuthVersion(user.getAuthVersion() + 1);
-        user.setUpdatedAt(now);
-        userRepository.save(user);
-
-        // 2. Thu hồi toàn bộ Refresh Token & Session của User
-        List<UserSession> activeSessions = userSessionRepository.findByUserIdAndStatus(user.getId(), SessionStatus.ACTIVE);
-        for (UserSession session : activeSessions) {
-            session.setStatus(SessionStatus.REVOKED);
-            session.setRevokedAt(now);
-        }
-        userSessionRepository.saveAll(activeSessions);
-
-        securityAuditService.logSecurityEvent(user, "LOGOUT_ALL", "SUCCESS", "Đã hủy toàn bộ phiên đăng nhập trên tất cả thiết bị");
+//        securityAuditService.revokeAllSessions(user);
+//        authCacheService.evictUser(user.getEmail());
+//        securityAuditService.logSecurityEvent(user, "LOGOUT_ALL", "SUCCESS", "Đã hủy toàn bộ phiên đăng nhập trên tất cả thiết bị");
+        securityAuditService.revokeAllSessions(
+                user,
+                "Đăng xuất khỏi tất cả thiết bị"
+        );
     }
 
     private void logSecurityEvent(User user, String eventType, String status, String details) {
@@ -393,5 +380,177 @@ public class AuthService {
                 .createdAt(LocalDateTime.now())
                 .build();
         securityEventRepository.save(event);
+    }
+
+    // 1. GỬI MÃ OTP
+    @Transactional
+    public void sendPasswordResetOtp(ForgotPasswordRequest request) {
+        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
+
+        // Trả về im lặng để tránh lộ email có tồn tại hay không
+        if (user == null || user.getStatus() != UserStatus.ACTIVE) {
+            log.warn("Yêu cầu quên mật khẩu cho email không tồn tại hoặc chưa ACTIVE: {}", request.getEmail());
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // Sinh mã OTP 6 chữ số ngẫu nhiên (VD: 839201)
+        String otpCode = String.format("%06d", java.util.concurrent.ThreadLocalRandom.current().nextInt(1000000));
+        String otpHash = hashSha256(otpCode);
+
+        // Tạo Entity lưu Hash của OTP vào DB
+        PasswordResetToken resetTokenEntity = PasswordResetToken.builder()
+                .user(user)
+                .otpHash(otpHash)
+                .expiresAt(now.plusMinutes(5)) // Mã OTP có hạn 5 phút
+                .createdAt(now)
+                .build();
+
+        passwordResetTokenRepository.save(resetTokenEntity);
+
+        // Gửi email chứa mã OTP
+        emailService.sendResetPasswordOtpEmail(user.getEmail(), user.getFullName(), otpCode);
+
+        securityAuditService.logSecurityEvent(user, "PASSWORD_RESET_OTP_REQUESTED", "SUCCESS", "Gửi mã OTP quên mật khẩu");
+    }
+
+    // 2. XÁC THỰC MÃ OTP -> TRẢ VỀ RESET TOKEN
+    @Transactional
+    public VerifyOtpResponse verifyPasswordResetOtp(VerifyOtpRequest request) {
+        String otpHash = hashSha256(request.getOtpCode());
+        LocalDateTime now = LocalDateTime.now();
+
+        // Tìm OTP record theo Hash
+        PasswordResetToken tokenEntity = passwordResetTokenRepository.findByOtpHash(otpHash)
+                .filter(t -> t.getUser().getEmail().equalsIgnoreCase(request.getEmail()))
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_TOKEN, "Mã OTP không chính xác hoặc email không khớp"));
+
+        if (tokenEntity.getUsedAt() != null) {
+            throw new AppException(ErrorCode.INVALID_TOKEN, "Mã OTP này đã được sử dụng");
+        }
+
+        if (tokenEntity.getExpiresAt().isBefore(now)) {
+            throw new AppException(ErrorCode.EXPIRED_TOKEN, "Mã OTP đã hết hạn (chỉ có hiệu lực 5 phút)");
+        }
+
+        // Sinh Reset Token tạm thời (UUID nguyên bản cho Client, Hash lưu DB)
+        String rawResetToken = UUID.randomUUID().toString();
+        String resetTokenHash = hashSha256(rawResetToken);
+
+        // Cập nhật record: Lưu resetTokenHash và gia hạn 10 phút để người dùng đổi mật khẩu
+        tokenEntity.setResetTokenHash(resetTokenHash);
+        tokenEntity.setExpiresAt(now.plusMinutes(10));
+        passwordResetTokenRepository.save(tokenEntity);
+
+        return VerifyOtpResponse.builder()
+                .resetToken(rawResetToken)
+                .message("Xác thực mã OTP thành công. Vui lòng nhập mật khẩu mới.")
+                .build();
+    }
+
+    // 3. ĐẶT LẠI MẬT KHẨU MỚI và ĐĂNG XUẤT MỌI THIẾT BỊ
+//    @Transactional
+//    public void resetPasswordWithToken(ResetPasswordWithTokenRequest request) {
+//        String resetTokenHash = hashSha256(request.getResetToken());
+//        LocalDateTime now = LocalDateTime.now();
+//
+//        PasswordResetToken tokenEntity = passwordResetTokenRepository.findByResetTokenHash(resetTokenHash)
+//                .orElseThrow(() -> new AppException(ErrorCode.INVALID_TOKEN, "Phiên đặt lại mật khẩu không hợp lệ"));
+//
+//        if (tokenEntity.getUsedAt() != null) {
+//            throw new AppException(ErrorCode.INVALID_TOKEN, "Phiên đặt lại mật khẩu này đã được sử dụng");
+//        }
+//
+//        if (tokenEntity.getExpiresAt().isBefore(now)) {
+//            throw new AppException(ErrorCode.EXPIRED_TOKEN, "Phiên đặt lại mật khẩu đã hết hạn");
+//        }
+//
+//        User user = tokenEntity.getUser();
+//
+//        // 1. Mã hóa mật khẩu mới bằng BCrypt trước khi lưu
+//        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+//
+//        // 2. TĂNG AUTH_VERSION: Vô hiệu hóa toàn bộ Access Token cũ lập tức
+//        user.setAuthVersion(user.getAuthVersion() + 1);
+//        user.setPasswordChangedAt(now);
+//        user.setUpdatedAt(now);
+//        userRepository.save(user);
+//
+//        // 3. Đánh dấu Token đã sử dụng xong
+//        tokenEntity.setUsedAt(now);
+//        passwordResetTokenRepository.save(tokenEntity);
+//
+//        // 4. Đăng xuất tất cả phiên làm việc (REVOKED mọi UserSession hiện tại)
+//        List<UserSession> activeSessions = userSessionRepository.findByUser_IdAndStatus(user.getId(), SessionStatus.ACTIVE);
+//        for (UserSession session : activeSessions) {
+//            session.setStatus(SessionStatus.REVOKED);
+//            session.setRevokedAt(now);
+//        }
+//        userSessionRepository.saveAll(activeSessions);
+//        for (UserSession s : activeSessions) {
+//            authCacheService.revokeSession(s.getId());
+//        }
+//        authCacheService.evictUser(user.getEmail());
+//
+//        securityAuditService.logSecurityEvent(user, "PASSWORD_RESET_SUCCESS", "SUCCESS", "Đặt lại mật khẩu thành công qua OTP");
+//    }
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void resetPasswordWithToken(ResetPasswordWithTokenRequest request) {
+        String resetTokenHash = hashSha256(request.getResetToken());
+        LocalDateTime now = LocalDateTime.now();
+        PasswordResetToken tokenEntity = passwordResetTokenRepository
+                        .findByResetTokenHash(resetTokenHash)
+                        .orElseThrow(() -> new AppException(
+                                ErrorCode.INVALID_TOKEN,
+                                "Phiên đặt lại mật khẩu không hợp lệ"
+                        ));
+
+        if (tokenEntity.getUsedAt() != null) {
+            throw new AppException(
+                    ErrorCode.INVALID_TOKEN,
+                    "Phiên đặt lại mật khẩu này đã được sử dụng"
+            );
+        }
+
+        if (!tokenEntity.getExpiresAt().isAfter(now)) {
+            throw new AppException(
+                    ErrorCode.EXPIRED_TOKEN,
+                    "Phiên đặt lại mật khẩu đã hết hạn"
+            );
+        }
+
+        User user = tokenEntity.getUser();
+
+        // 1. Cập nhật mật khẩu
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setPasswordChangedAt(now);
+        user.setUpdatedAt(now);
+
+        // 2. Đánh dấu Reset Token đã sử dụng
+        tokenEntity.setUsedAt(now);
+
+        // 3. Thu hồi toàn bộ Session và Refresh Token
+        // Method này đã tăng authVersion
+        securityAuditService.revokeAllSessions(user, "Thu hồi toàn bộ phiên do đặt lại mật khẩu");
+
+        // 4. Ghi Security Event
+        securityAuditService.logSecurityEvent(
+                user,
+                "PASSWORD_RESET_SUCCESS",
+                "SUCCESS",
+                "Đặt lại mật khẩu thành công qua OTP"
+        );
+    }
+    private Set<String> getUserRoles(User user) {
+        return user.getRoles().stream()
+                .map(Role::getName)
+                .collect(Collectors.toSet());
+    }
+
+    private Set<String> getUserPermissions(User user) {
+        return user.getPermissions().stream()
+                .map(Permission::getName)
+                .collect(Collectors.toSet());
     }
 }

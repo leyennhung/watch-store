@@ -22,4 +22,22 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
     // Tìm tất cả token thuộc về cùng 1 token family để thu hồi toàn bộ khi bị tấn công
     List<RefreshToken> findByTokenFamilyId(UUID tokenFamilyId);
+
+    // Tìm refresh token theo session
+    List<RefreshToken> findBySession_Id(UUID sessionId);
+
+    @Query("""
+    SELECT DISTINCT r.session.id
+    FROM RefreshToken r
+    WHERE r.tokenFamilyId = :tokenFamilyId
+    """)
+    List<UUID> findSessionIdsByTokenFamilyId(@Param("tokenFamilyId") UUID tokenFamilyId);
+
+    // Chỉ lấy Session ID theo Token Hash,
+    @Query("""
+    SELECT r.session.id
+    FROM RefreshToken r
+    WHERE r.tokenHash = :tokenHash
+    """)
+    Optional<UUID> findSessionIdByTokenHash(@Param("tokenHash") String tokenHash);
 }

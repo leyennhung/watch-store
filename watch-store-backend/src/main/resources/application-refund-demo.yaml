@@ -1,0 +1,4 @@
+payment:
+  refund:
+    mock:
+      scenario: ${REFUND_MOCK_SCENARIO:ERROR_99}

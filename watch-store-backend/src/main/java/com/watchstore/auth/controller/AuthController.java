@@ -3,6 +3,7 @@ package com.watchstore.auth.controller;
 import com.watchstore.auth.dto.request.*;
 import com.watchstore.auth.dto.response.LoginResponse;
 import com.watchstore.auth.dto.response.RegisterResponse;
+import com.watchstore.auth.dto.response.VerifyOtpResponse;
 import com.watchstore.auth.service.AuthService;
 import com.watchstore.user.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
@@ -70,4 +71,26 @@ public class AuthController {
         authService.logoutAll(currentUser);
         return ResponseEntity.ok(Map.of("message", "Đã hủy toàn bộ phiên đăng nhập trên tất cả thiết bị thành công."));
     }
+
+    // Gửi yêu cầu nhận mã OTP qua Email
+    @PostMapping("/forgot-password/send-otp")
+    public ResponseEntity<Map<String, String>> sendPasswordResetOtp(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.sendPasswordResetOtp(request);
+        return ResponseEntity.ok(Map.of("message", "Nếu email tồn tại, mã xác thực OTP (6 chữ số) đã được gửi đến email của bạn."));
+    }
+
+    // Kiểm tra mã OTP gửi lên
+    @PostMapping("/forgot-password/verify-otp")
+    public ResponseEntity<VerifyOtpResponse> verifyPasswordResetOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        VerifyOtpResponse response = authService.verifyPasswordResetOtp(request);
+        return ResponseEntity.ok(response);
+    }
+
+    // Đặt lại mật khẩu mới
+    @PostMapping("/forgot-password/reset")
+    public ResponseEntity<Map<String, String>> resetPasswordWithToken(@Valid @RequestBody ResetPasswordWithTokenRequest request) {
+        authService.resetPasswordWithToken(request);
+        return ResponseEntity.ok(Map.of("message", "Đặt lại mật khẩu thành công. Tất cả phiên đăng nhập cũ đã được vô hiệu hóa. Vui lòng đăng nhập lại."));
+    }
+
 }

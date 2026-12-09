@@ -1,0 +1,1542 @@
+[
+  {
+    "id": "0b6f1c1e-0009-4a10-9a01-000000000009",
+    "sku": "HG-09-QT-09",
+    "name": "Classic Silver White",
+    "slug": "classic-silver-white",
+    "brand_id": "horloge",
+    "collection_id": "col-classic",
+    "movement_id": "mv-q109",
+    "gender": "MEN",
+    "description": "Đồng hồ quartz mặt trắng, dây thép bạc, phong cách cổ điển dễ phối đồ.",
+    "original_price": "650000.00",
+    "sale_price": "590000.00",
+    "stock_quantity": 20,
+    "reserved_quantity": 2,
+    "status": "ACTIVE",
+    "created_at": "2026-09-04T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-classic",
+      "brand_id": "horloge",
+      "name": "Classic",
+      "slug": "classic",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q109",
+      "name": "Quartz Q-109",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-basic",
+        "name": "Đồng hồ phổ thông",
+        "slug": "basic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0009-4a10-9a01-000000000009",
+      "case_material": "Thép không gỉ 304",
+      "case_diameter_mm": "40.00",
+      "case_thickness_mm": "9.00",
+      "dial_color": "Trắng",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Bạc",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 9,
+        "product_id": "0b6f1c1e-0009-4a10-9a01-000000000009",
+        "url": "https://images.unsplash.com/photo-1524805444758-089113d48a6d",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0009-4a10-9a01-000000000009",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0010-4a10-9a01-000000000010",
+    "sku": "HG-10-QT-10",
+    "name": "Urban Navy Leather",
+    "slug": "urban-navy-leather",
+    "brand_id": "horloge",
+    "collection_id": "col-urban",
+    "movement_id": "mv-q110",
+    "gender": "MEN",
+    "description": "Đồng hồ mặt xanh navy, dây da nâu, phù hợp đi học, đi làm và gặp gỡ bạn bè.",
+    "original_price": "720000.00",
+    "sale_price": null,
+    "stock_quantity": 16,
+    "reserved_quantity": 1,
+    "status": "ACTIVE",
+    "created_at": "2026-09-04T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-urban",
+      "brand_id": "horloge",
+      "name": "Urban",
+      "slug": "urban",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q110",
+      "name": "Quartz Q-110",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-basic",
+        "name": "Đồng hồ phổ thông",
+        "slug": "basic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0010-4a10-9a01-000000000010",
+      "case_material": "Hợp kim thép",
+      "case_diameter_mm": "40.00",
+      "case_thickness_mm": "9.20",
+      "dial_color": "Xanh navy",
+      "strap_material": "Da tổng hợp",
+      "strap_color": "Nâu",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 10,
+        "product_id": "0b6f1c1e-0010-4a10-9a01-000000000010",
+        "url": "https://images.unsplash.com/photo-1523275335684-37898b6baf30",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0010-4a10-9a01-000000000010",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0011-4a10-9a01-000000000011",
+    "sku": "HG-11-QT-11",
+    "name": "Minimal Grey",
+    "slug": "minimal-grey",
+    "brand_id": "horloge",
+    "collection_id": "col-everyday",
+    "movement_id": "mv-q111",
+    "gender": "UNISEX",
+    "description": "Mặt số xám tối giản, vỏ nhỏ gọn, thích hợp cho người yêu thích phong cách nhẹ nhàng.",
+    "original_price": "420000.00",
+    "sale_price": null,
+    "stock_quantity": 24,
+    "reserved_quantity": 2,
+    "status": "INACTIVE",
+    "created_at": "2026-09-05T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-everyday",
+      "brand_id": "horloge",
+      "name": "Everyday",
+      "slug": "everyday",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q111",
+      "name": "Quartz Q-111",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-basic",
+        "name": "Đồng hồ phổ thông",
+        "slug": "basic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0011-4a10-9a01-000000000011",
+      "case_material": "Hợp kim thép",
+      "case_diameter_mm": "38.00",
+      "case_thickness_mm": "8.50",
+      "dial_color": "Xám",
+      "strap_material": "Da tổng hợp",
+      "strap_color": "Đen",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 11,
+        "product_id": "0b6f1c1e-0011-4a10-9a01-000000000011",
+        "url": "https://images.unsplash.com/photo-1508057198894-247b23fe5ade",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0011-4a10-9a01-000000000011",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0012-4a10-9a01-000000000012",
+    "sku": "HG-12-QT-12",
+    "name": "Petite Pink",
+    "slug": "petite-pink",
+    "brand_id": "horloge",
+    "collection_id": "col-elegance",
+    "movement_id": "mv-q112",
+    "gender": "WOMEN",
+    "description": "Đồng hồ nữ mặt hồng nhạt, dây da màu be, kiểu dáng đơn giản phù hợp sử dụng hằng ngày.",
+    "original_price": "390000.00",
+    "sale_price": "350000.00",
+    "stock_quantity": 28,
+    "reserved_quantity": 3,
+    "status": "ACTIVE",
+    "created_at": "2026-09-05T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-elegance",
+      "brand_id": "horloge",
+      "name": "Elegance",
+      "slug": "elegance",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q112",
+      "name": "Quartz Q-112",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-women",
+        "name": "Đồng hồ nữ",
+        "slug": "women",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0012-4a10-9a01-000000000012",
+      "case_material": "Hợp kim thép",
+      "case_diameter_mm": "30.00",
+      "case_thickness_mm": "8.00",
+      "dial_color": "Hồng nhạt",
+      "strap_material": "Da tổng hợp",
+      "strap_color": "Be",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 12,
+        "product_id": "0b6f1c1e-0012-4a10-9a01-000000000012",
+        "url": "https://images.unsplash.com/photo-1523170335258-f5ed11844a49",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0012-4a10-9a01-000000000012",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0013-4a10-9a01-000000000013",
+    "sku": "HG-13-DG-13",
+    "name": "Digital Retro Silver",
+    "slug": "digital-retro-silver",
+    "brand_id": "horloge",
+    "collection_id": "col-retro",
+    "movement_id": "mv-d113",
+    "gender": "UNISEX",
+    "description": "Đồng hồ điện tử phong cách retro, màn hình hiển thị rõ ràng, dây kim loại màu bạc.",
+    "original_price": "490000.00",
+    "sale_price": null,
+    "stock_quantity": 17,
+    "reserved_quantity": 1,
+    "status": "ACTIVE",
+    "created_at": "2026-09-05T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-retro",
+      "brand_id": "horloge",
+      "name": "Retro",
+      "slug": "retro",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-d113",
+      "name": "Digital D-113",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-digital",
+        "name": "Đồng hồ điện tử",
+        "slug": "digital",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0013-4a10-9a01-000000000013",
+      "case_material": "Nhựa ABS",
+      "case_diameter_mm": "36.00",
+      "case_thickness_mm": "10.00",
+      "dial_color": "LCD đen",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Bạc",
+      "crystal": "Acrylic",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 13,
+        "product_id": "0b6f1c1e-0013-4a10-9a01-000000000013",
+        "url": "https://images.unsplash.com/photo-1524805444758-089113d48a6d",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0013-4a10-9a01-000000000013",
+      "duration": 6,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0014-4a10-9a01-000000000014",
+    "sku": "HG-14-QT-14",
+    "name": "Sport Runner Black",
+    "slug": "sport-runner-black",
+    "brand_id": "horloge",
+    "collection_id": "col-sport",
+    "movement_id": "mv-q114",
+    "gender": "MEN",
+    "description": "Đồng hồ thể thao mặt đen, dây cao su mềm, phù hợp cho các hoạt động thường ngày.",
+    "original_price": "320000.00",
+    "sale_price": null,
+    "stock_quantity": 32,
+    "reserved_quantity": 4,
+    "status": "ACTIVE",
+    "created_at": "2026-09-06T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-sport",
+      "brand_id": "horloge",
+      "name": "Sport",
+      "slug": "sport",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q114",
+      "name": "Quartz Q-114",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-sport",
+        "name": "Đồng hồ thể thao",
+        "slug": "sport",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0014-4a10-9a01-000000000014",
+      "case_material": "Nhựa ABS",
+      "case_diameter_mm": "42.00",
+      "case_thickness_mm": "11.00",
+      "dial_color": "Đen",
+      "strap_material": "Silicone",
+      "strap_color": "Đen",
+      "crystal": "Acrylic",
+      "water_resistance": "50.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 14,
+        "product_id": "0b6f1c1e-0014-4a10-9a01-000000000014",
+        "url": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0014-4a10-9a01-000000000014",
+      "duration": 6,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0015-4a10-9a01-000000000015",
+    "sku": "HG-15-QT-15",
+    "name": "Elegant Gold Champagne",
+    "slug": "elegant-gold-champagne",
+    "brand_id": "horloge",
+    "collection_id": "col-elegance",
+    "movement_id": "mv-q115",
+    "gender": "WOMEN",
+    "description": "Đồng hồ nữ tông vàng champagne, mặt số thanh lịch, phù hợp đi làm và dự tiệc nhẹ.",
+    "original_price": "790000.00",
+    "sale_price": "690000.00",
+    "stock_quantity": 12,
+    "reserved_quantity": 1,
+    "status": "ACTIVE",
+    "created_at": "2026-09-06T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-elegance",
+      "brand_id": "horloge",
+      "name": "Elegance",
+      "slug": "elegance",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q115",
+      "name": "Quartz Q-115",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-women",
+        "name": "Đồng hồ nữ",
+        "slug": "women",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0015-4a10-9a01-000000000015",
+      "case_material": "Hợp kim thép mạ màu",
+      "case_diameter_mm": "30.00",
+      "case_thickness_mm": "8.50",
+      "dial_color": "Champagne",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Vàng",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 15,
+        "product_id": "0b6f1c1e-0015-4a10-9a01-000000000015",
+        "url": "https://images.unsplash.com/photo-1547996160-81dfa63595aa",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0015-4a10-9a01-000000000015",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0016-4a10-9a01-000000000016",
+    "sku": "HG-16-QT-16",
+    "name": "Field Explorer Green",
+    "slug": "field-explorer-green",
+    "brand_id": "horloge",
+    "collection_id": "col-outdoor",
+    "movement_id": "mv-q116",
+    "gender": "UNISEX",
+    "description": "Đồng hồ phong cách dã ngoại với mặt xanh lá, cọc số dễ đọc và dây vải tiện dụng.",
+    "original_price": "580000.00",
+    "sale_price": null,
+    "stock_quantity": 19,
+    "reserved_quantity": 2,
+    "status": "ACTIVE",
+    "created_at": "2026-09-07T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-outdoor",
+      "brand_id": "horloge",
+      "name": "Outdoor",
+      "slug": "outdoor",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q116",
+      "name": "Quartz Q-116",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-outdoor",
+        "name": "Đồng hồ dã ngoại",
+        "slug": "outdoor",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0016-4a10-9a01-000000000016",
+      "case_material": "Nhựa ABS",
+      "case_diameter_mm": "40.00",
+      "case_thickness_mm": "10.00",
+      "dial_color": "Xanh lá",
+      "strap_material": "Nylon",
+      "strap_color": "Xanh rêu",
+      "crystal": "Mineral",
+      "water_resistance": "50.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 16,
+        "product_id": "0b6f1c1e-0016-4a10-9a01-000000000016",
+        "url": "https://images.unsplash.com/photo-1524805444758-089113d48a6d",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0016-4a10-9a01-000000000016",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0017-4a10-9a01-000000000017",
+    "sku": "HG-17-QT-17",
+    "name": "Everyday Brown Leather",
+    "slug": "everyday-brown-leather",
+    "brand_id": "horloge",
+    "collection_id": "col-everyday",
+    "movement_id": "mv-q117",
+    "gender": "MEN",
+    "description": "Mẫu đồng hồ cơ bản với mặt số kem và dây da nâu, dễ phối với trang phục thường ngày.",
+    "original_price": "450000.00",
+    "sale_price": null,
+    "stock_quantity": 22,
+    "reserved_quantity": 2,
+    "status": "ACTIVE",
+    "created_at": "2026-09-07T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-everyday",
+      "brand_id": "horloge",
+      "name": "Everyday",
+      "slug": "everyday",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q117",
+      "name": "Quartz Q-117",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-basic",
+        "name": "Đồng hồ phổ thông",
+        "slug": "basic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0017-4a10-9a01-000000000017",
+      "case_material": "Hợp kim thép",
+      "case_diameter_mm": "39.00",
+      "case_thickness_mm": "8.50",
+      "dial_color": "Kem",
+      "strap_material": "Da tổng hợp",
+      "strap_color": "Nâu",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 17,
+        "product_id": "0b6f1c1e-0017-4a10-9a01-000000000017",
+        "url": "https://images.unsplash.com/photo-1523275335684-37898b6baf30",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0017-4a10-9a01-000000000017",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0018-4a10-9a01-000000000018",
+    "sku": "HG-18-QT-18",
+    "name": "Slim Silver Minimal",
+    "slug": "slim-silver-minimal",
+    "brand_id": "horloge",
+    "collection_id": "col-classic",
+    "movement_id": "mv-q118",
+    "gender": "UNISEX",
+    "description": "Đồng hồ quartz dáng mỏng, mặt bạc đơn giản, thích hợp cho người thích phong cách gọn gàng.",
+    "original_price": "690000.00",
+    "sale_price": "620000.00",
+    "stock_quantity": 14,
+    "reserved_quantity": 1,
+    "status": "ACTIVE",
+    "created_at": "2026-09-08T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-classic",
+      "brand_id": "horloge",
+      "name": "Classic",
+      "slug": "classic",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q118",
+      "name": "Quartz Q-118",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-basic",
+        "name": "Đồng hồ phổ thông",
+        "slug": "basic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0018-4a10-9a01-000000000018",
+      "case_material": "Thép không gỉ 304",
+      "case_diameter_mm": "38.00",
+      "case_thickness_mm": "7.50",
+      "dial_color": "Bạc",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Bạc",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 18,
+        "product_id": "0b6f1c1e-0018-4a10-9a01-000000000018",
+        "url": "https://images.unsplash.com/photo-1508057198894-247b23fe5ade",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0018-4a10-9a01-000000000018",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0019-4a10-9a01-000000000019",
+    "sku": "HG-19-QT-19",
+    "name": "Square Retro Black",
+    "slug": "square-retro-black",
+    "brand_id": "horloge",
+    "collection_id": "col-retro",
+    "movement_id": "mv-q119",
+    "gender": "UNISEX",
+    "description": "Đồng hồ mặt vuông phong cách retro, nhỏ gọn và dễ kết hợp với trang phục hiện đại.",
+    "original_price": "520000.00",
+    "sale_price": null,
+    "stock_quantity": 18,
+    "reserved_quantity": 1,
+    "status": "ACTIVE",
+    "created_at": "2026-09-08T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-retro",
+      "brand_id": "horloge",
+      "name": "Retro",
+      "slug": "retro",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q119",
+      "name": "Quartz Q-119",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-retro",
+        "name": "Đồng hồ phong cách retro",
+        "slug": "retro",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0019-4a10-9a01-000000000019",
+      "case_material": "Hợp kim thép",
+      "case_diameter_mm": "30.00",
+      "case_thickness_mm": "8.00",
+      "dial_color": "Đen",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Bạc",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 19,
+        "product_id": "0b6f1c1e-0019-4a10-9a01-000000000019",
+        "url": "https://images.unsplash.com/photo-1524805444758-089113d48a6d",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0019-4a10-9a01-000000000019",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0020-4a10-9a01-000000000020",
+    "sku": "HG-20-QT-20",
+    "name": "Ocean Blue Sport",
+    "slug": "ocean-blue-sport",
+    "brand_id": "horloge",
+    "collection_id": "col-sport",
+    "movement_id": "mv-q120",
+    "gender": "MEN",
+    "description": "Đồng hồ thể thao mặt xanh biển, kim dễ đọc và dây silicone thoải mái.",
+    "original_price": "480000.00",
+    "sale_price": "430000.00",
+    "stock_quantity": 26,
+    "reserved_quantity": 3,
+    "status": "ACTIVE",
+    "created_at": "2026-09-09T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-sport",
+      "brand_id": "horloge",
+      "name": "Sport",
+      "slug": "sport",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q120",
+      "name": "Quartz Q-120",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-sport",
+        "name": "Đồng hồ thể thao",
+        "slug": "sport",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0020-4a10-9a01-000000000020",
+      "case_material": "Nhựa ABS",
+      "case_diameter_mm": "42.00",
+      "case_thickness_mm": "11.00",
+      "dial_color": "Xanh biển",
+      "strap_material": "Silicone",
+      "strap_color": "Đen",
+      "crystal": "Acrylic",
+      "water_resistance": "50.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 20,
+        "product_id": "0b6f1c1e-0020-4a10-9a01-000000000020",
+        "url": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0020-4a10-9a01-000000000020",
+      "duration": 6,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0021-4a10-9a01-000000000021",
+    "sku": "HG-21-QT-21",
+    "name": "Rose Gold Petite",
+    "slug": "rose-gold-petite",
+    "brand_id": "horloge",
+    "collection_id": "col-elegance",
+    "movement_id": "mv-q121",
+    "gender": "WOMEN",
+    "description": "Đồng hồ nữ tông vàng hồng, mặt số sáng màu và dây kim loại thanh lịch.",
+    "original_price": "720000.00",
+    "sale_price": null,
+    "stock_quantity": 13,
+    "reserved_quantity": 1,
+    "status": "ACTIVE",
+    "created_at": "2026-09-09T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-elegance",
+      "brand_id": "horloge",
+      "name": "Elegance",
+      "slug": "elegance",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q121",
+      "name": "Quartz Q-121",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-women",
+        "name": "Đồng hồ nữ",
+        "slug": "women",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0021-4a10-9a01-000000000021",
+      "case_material": "Hợp kim thép mạ màu",
+      "case_diameter_mm": "32.00",
+      "case_thickness_mm": "8.50",
+      "dial_color": "Trắng",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Vàng hồng",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 21,
+        "product_id": "0b6f1c1e-0021-4a10-9a01-000000000021",
+        "url": "https://images.unsplash.com/photo-1523170335258-f5ed11844a49",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0021-4a10-9a01-000000000021",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0022-4a10-9a01-000000000022",
+    "sku": "HG-22-QT-22",
+    "name": "Digital Multi Function",
+    "slug": "digital-multi-function",
+    "brand_id": "horloge",
+    "collection_id": "col-sport",
+    "movement_id": "mv-d122",
+    "gender": "UNISEX",
+    "description": "Đồng hồ điện tử hiển thị giờ, ngày và báo thức, phù hợp học tập và sử dụng hằng ngày.",
+    "original_price": "290000.00",
+    "sale_price": null,
+    "stock_quantity": 38,
+    "reserved_quantity": 4,
+    "status": "ACTIVE",
+    "created_at": "2026-09-10T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-sport",
+      "brand_id": "horloge",
+      "name": "Sport",
+      "slug": "sport",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-d122",
+      "name": "Digital D-122",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-digital",
+        "name": "Đồng hồ điện tử",
+        "slug": "digital",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0022-4a10-9a01-000000000022",
+      "case_material": "Nhựa ABS",
+      "case_diameter_mm": "40.00",
+      "case_thickness_mm": "11.00",
+      "dial_color": "LCD đen",
+      "strap_material": "Resin",
+      "strap_color": "Đen",
+      "crystal": "Acrylic",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 22,
+        "product_id": "0b6f1c1e-0022-4a10-9a01-000000000022",
+        "url": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0022-4a10-9a01-000000000022",
+      "duration": 6,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0023-4a10-9a01-000000000023",
+    "sku": "HG-23-QT-23",
+    "name": "Modern Mesh Silver",
+    "slug": "modern-mesh-silver",
+    "brand_id": "horloge",
+    "collection_id": "col-urban",
+    "movement_id": "mv-q123",
+    "gender": "UNISEX",
+    "description": "Đồng hồ dây lưới kim loại, mặt số tối giản, mang phong cách hiện đại và gọn gàng.",
+    "original_price": "680000.00",
+    "sale_price": "599000.00",
+    "stock_quantity": 15,
+    "reserved_quantity": 2,
+    "status": "ACTIVE",
+    "created_at": "2026-09-10T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-urban",
+      "brand_id": "horloge",
+      "name": "Urban",
+      "slug": "urban",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q123",
+      "name": "Quartz Q-123",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-basic",
+        "name": "Đồng hồ phổ thông",
+        "slug": "basic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0023-4a10-9a01-000000000023",
+      "case_material": "Thép không gỉ 304",
+      "case_diameter_mm": "39.00",
+      "case_thickness_mm": "8.00",
+      "dial_color": "Đen",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Bạc",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 23,
+        "product_id": "0b6f1c1e-0023-4a10-9a01-000000000023",
+        "url": "https://images.unsplash.com/photo-1524805444758-089113d48a6d",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0023-4a10-9a01-000000000023",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0024-4a10-9a01-000000000024",
+    "sku": "HG-24-QT-24",
+    "name": "Classic Black Gold",
+    "slug": "classic-black-gold",
+    "brand_id": "horloge",
+    "collection_id": "col-classic",
+    "movement_id": "mv-q124",
+    "gender": "MEN",
+    "description": "Mặt đen kết hợp chi tiết vàng nổi bật, thiết kế cổ điển phù hợp cả đi làm lẫn đi chơi.",
+    "original_price": "850000.00",
+    "sale_price": null,
+    "stock_quantity": 11,
+    "reserved_quantity": 1,
+    "status": "ACTIVE",
+    "created_at": "2026-09-11T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-classic",
+      "brand_id": "horloge",
+      "name": "Classic",
+      "slug": "classic",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q124",
+      "name": "Quartz Q-124",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-basic",
+        "name": "Đồng hồ phổ thông",
+        "slug": "basic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0024-4a10-9a01-000000000024",
+      "case_material": "Hợp kim thép mạ màu",
+      "case_diameter_mm": "41.00",
+      "case_thickness_mm": "9.50",
+      "dial_color": "Đen",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Vàng",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 24,
+        "product_id": "0b6f1c1e-0024-4a10-9a01-000000000024",
+        "url": "https://images.unsplash.com/photo-1547996160-81dfa63595aa",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0024-4a10-9a01-000000000024",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0025-4a10-9a01-000000000025",
+    "sku": "HG-25-QT-25",
+    "name": "Casual Canvas Olive",
+    "slug": "casual-canvas-olive",
+    "brand_id": "horloge",
+    "collection_id": "col-outdoor",
+    "movement_id": "mv-q125",
+    "gender": "UNISEX",
+    "description": "Đồng hồ mặt sáng, dây vải xanh olive, phù hợp với phong cách casual và trang phục năng động.",
+    "original_price": "460000.00",
+    "sale_price": null,
+    "stock_quantity": 21,
+    "reserved_quantity": 2,
+    "status": "ACTIVE",
+    "created_at": "2026-09-11T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-outdoor",
+      "brand_id": "horloge",
+      "name": "Outdoor",
+      "slug": "outdoor",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q125",
+      "name": "Quartz Q-125",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-outdoor",
+        "name": "Đồng hồ dã ngoại",
+        "slug": "outdoor",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0025-4a10-9a01-000000000025",
+      "case_material": "Hợp kim thép",
+      "case_diameter_mm": "40.00",
+      "case_thickness_mm": "9.00",
+      "dial_color": "Trắng",
+      "strap_material": "Nylon",
+      "strap_color": "Xanh olive",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 25,
+        "product_id": "0b6f1c1e-0025-4a10-9a01-000000000025",
+        "url": "https://images.unsplash.com/photo-1523275335684-37898b6baf30",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0025-4a10-9a01-000000000025",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0026-4a10-9a01-000000000026",
+    "sku": "HG-26-QT-26",
+    "name": "Ladies Silver Mesh",
+    "slug": "ladies-silver-mesh",
+    "brand_id": "horloge",
+    "collection_id": "col-elegance",
+    "movement_id": "mv-q126",
+    "gender": "WOMEN",
+    "description": "Đồng hồ nữ mặt bạc, dây lưới kim loại thanh mảnh, dễ phối cùng trang phục công sở.",
+    "original_price": "620000.00",
+    "sale_price": "550000.00",
+    "stock_quantity": 16,
+    "reserved_quantity": 2,
+    "status": "ACTIVE",
+    "created_at": "2026-09-12T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-elegance",
+      "brand_id": "horloge",
+      "name": "Elegance",
+      "slug": "elegance",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q126",
+      "name": "Quartz Q-126",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-women",
+        "name": "Đồng hồ nữ",
+        "slug": "women",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0026-4a10-9a01-000000000026",
+      "case_material": "Thép không gỉ 304",
+      "case_diameter_mm": "29.00",
+      "case_thickness_mm": "7.80",
+      "dial_color": "Bạc",
+      "strap_material": "Thép không gỉ",
+      "strap_color": "Bạc",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gập"
+    },
+    "images": [
+      {
+        "id": 26,
+        "product_id": "0b6f1c1e-0026-4a10-9a01-000000000026",
+        "url": "https://images.unsplash.com/photo-1523170335258-f5ed11844a49",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0026-4a10-9a01-000000000026",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0027-4a10-9a01-000000000027",
+    "sku": "HG-27-AU-27",
+    "name": "Open Heart Automatic",
+    "slug": "open-heart-automatic",
+    "brand_id": "horloge",
+    "collection_id": "col-classic",
+    "movement_id": "mv-a127",
+    "gender": "MEN",
+    "description": "Đồng hồ cơ automatic với cửa sổ lộ một phần bộ máy, phù hợp người muốn trải nghiệm đồng hồ cơ trong tầm giá vừa phải.",
+    "original_price": "1890000.00",
+    "sale_price": "1750000.00",
+    "stock_quantity": 5,
+    "reserved_quantity": 1,
+    "status": "ACTIVE",
+    "created_at": "2026-09-12T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-classic",
+      "brand_id": "horloge",
+      "name": "Classic",
+      "slug": "classic",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-a127",
+      "name": "Automatic A-127",
+      "type": "AUTOMATIC",
+      "manufacturer": "Horloge",
+      "power_reserve": 40,
+      "jewel_count": 21,
+      "frequency": 21600
+    },
+    "categories": [
+      {
+        "id": "cat-automatic",
+        "name": "Đồng hồ cơ",
+        "slug": "automatic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0027-4a10-9a01-000000000027",
+      "case_material": "Thép không gỉ 304",
+      "case_diameter_mm": "40.00",
+      "case_thickness_mm": "12.00",
+      "dial_color": "Đen",
+      "strap_material": "Da tổng hợp",
+      "strap_color": "Đen",
+      "crystal": "Mineral",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 27,
+        "product_id": "0b6f1c1e-0027-4a10-9a01-000000000027",
+        "url": "https://images.unsplash.com/photo-1547996160-81dfa63595aa",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0027-4a10-9a01-000000000027",
+      "duration": 12,
+      "unit": "MONTH"
+    }
+  },
+  {
+    "id": "0b6f1c1e-0028-4a10-9a01-000000000028",
+    "sku": "HG-28-QT-28",
+    "name": "Everyday Navy Silicone",
+    "slug": "everyday-navy-silicone",
+    "brand_id": "horloge",
+    "collection_id": "col-everyday",
+    "movement_id": "mv-q128",
+    "gender": "UNISEX",
+    "description": "Đồng hồ quartz mặt navy, dây silicone mềm và thiết kế trẻ trung cho nhu cầu sử dụng hằng ngày.",
+    "original_price": "360000.00",
+    "sale_price": null,
+    "stock_quantity": 30,
+    "reserved_quantity": 3,
+    "status": "ACTIVE",
+    "created_at": "2026-09-13T08:00:00",
+    "updated_at": "2026-09-20T08:00:00",
+    "brand": {
+      "id": "horloge",
+      "name": "Horloge",
+      "slug": "horloge",
+      "country": "Việt Nam",
+      "status": "ACTIVE"
+    },
+    "collection": {
+      "id": "col-everyday",
+      "brand_id": "horloge",
+      "name": "Everyday",
+      "slug": "everyday",
+      "status": "ACTIVE"
+    },
+    "movement": {
+      "id": "mv-q128",
+      "name": "Quartz Q-128",
+      "type": "QUARTZ",
+      "manufacturer": "Horloge",
+      "power_reserve": null,
+      "jewel_count": 0,
+      "frequency": null
+    },
+    "categories": [
+      {
+        "id": "cat-basic",
+        "name": "Đồng hồ phổ thông",
+        "slug": "basic",
+        "parent_id": null,
+        "status": "ACTIVE"
+      }
+    ],
+    "specification": {
+      "product_id": "0b6f1c1e-0028-4a10-9a01-000000000028",
+      "case_material": "Nhựa ABS",
+      "case_diameter_mm": "40.00",
+      "case_thickness_mm": "10.00",
+      "dial_color": "Xanh navy",
+      "strap_material": "Silicone",
+      "strap_color": "Xanh navy",
+      "crystal": "Acrylic",
+      "water_resistance": "30.00",
+      "water_resistance_unit": "METER",
+      "clasp_type": "Khóa gài"
+    },
+    "images": [
+      {
+        "id": 28,
+        "product_id": "0b6f1c1e-0028-4a10-9a01-000000000028",
+        "url": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1",
+        "type": "MAIN",
+        "sort_order": 0
+      }
+    ],
+    "warranty": {
+      "product_id": "0b6f1c1e-0028-4a10-9a01-000000000028",
+      "duration": 6,
+      "unit": "MONTH"
+    }
+  }
+]

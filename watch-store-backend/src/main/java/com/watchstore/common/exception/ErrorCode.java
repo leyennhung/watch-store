@@ -27,8 +27,13 @@ public enum ErrorCode {
 
 
     // User
-    USER_NOT_FOUND("USER_001", "Không tìm thấy người dùng", HttpStatus.NOT_FOUND);
+    USER_NOT_FOUND("USER_001", "Không tìm thấy người dùng", HttpStatus.NOT_FOUND),
+    PERMISSION_NOT_FOUND("PERMISSION", "Không tìm thấy quyền truy cập", HttpStatus.NOT_FOUND),
 
+    // IMAGE
+    INVALID_REQUEST("IMAGE", "File chưa tồn tại", HttpStatus.BAD_REQUEST),
+    FILE_INVALID("FILE", "Invalid file type", HttpStatus.BAD_REQUEST),
+    FILE_TOO_LARGE("FILE", "File is too large", HttpStatus.BAD_REQUEST);
     private final String code;
     private final String message;
     private final HttpStatus httpStatus;

@@ -2,9 +2,13 @@
 spring:
   application:
     name: watch-store-backend
+  config:
+    import: optional:file:.env[.properties]
   profiles:
     # Mặc định chạy profile 'dev' nếu không truyền SPRING_PROFILES_ACTIVE
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  jackson:
+    time-zone: Asia/Ho_Chi_Minh
 
 server:
   port: ${SERVER_PORT:8080}
@@ -14,6 +18,88 @@ jwt:
   secret: ${JWT_SECRET:}
   access-expiration: ${JWT_ACCESS_EXPIRATION:900000} # 15 phút
   refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000} # 7 ngày
+
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
+
+checkout:
+  quote-ttl: ${CHECKOUT_QUOTE_TTL:15m}
+
+ghn:
+  base-url: ${GHN_BASE_URL:https://dev-online-gateway.ghn.vn/shiip/public-api}
+  token: ${GHN_TOKEN:}
+  shop-id: ${GHN_SHOP_ID:}
+
+  # Địa chỉ kho gửi hàng
+  from-district-id: ${GHN_FROM_DISTRICT_ID:}
+  from-ward-code: ${GHN_FROM_WARD_CODE:}
+  return-warehouse:
+    name: ${GHN_RETURN_WAREHOUSE_NAME:}
+    phone: ${GHN_RETURN_WAREHOUSE_PHONE:}
+    address: ${GHN_RETURN_WAREHOUSE_ADDRESS:}
+    service-type-id: ${GHN_RETURN_SERVICE_TYPE_ID:2}
+
+  mock:
+    enabled: ${GHN_MOCK_ENABLED:false}
+    tracking-code: ${GHN_MOCK_TRACKING_CODE:}
+    status: ${GHN_MOCK_STATUS:ready_to_pick}
+
+  shipment:
+    payment-type-id: 1
+    required-note: CHOXEMHANGKHONGTHU
+    max-cod-amount: 50000000
+
+  webhook:
+    sandbox-enabled: ${GHN_SANDBOX_WEBHOOK_ENABLED:false}
+
+  sync:
+    enabled: ${GHN_SYNC_ENABLED:false}
+    fixed-delay-ms: ${GHN_SYNC_FIXED_DELAY_MS:300000}
+    initial-delay-ms: ${GHN_SYNC_INITIAL_DELAY_MS:30000}
+    batch-size: ${GHN_SYNC_BATCH_SIZE:20}
+
+  # Thời gian chờ khi gọi GHN
+  connect-timeout: 5s
+  read-timeout: 10s
+
+  # Quy cách đóng gói tạm thời cho sản phẩm đồng hồ
+  packaging:
+    unit-weight: 400
+    base-weight: 100
+    length: 20
+    width: 15
+    unit-height: 10
+    max-weight: 5000
+    max-height: 50
+
+    # Giới hạn giá trị khai báo tạm thời
+    max-insurance-value: 5000000
+
+vnpay:
+  pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  return-url: ${VNPAY_RETURN_URL:http://localhost:8080/api/v1/payments/vnpay/return}
+  tmn-code: ${VNPAY_TMN_CODE:}
+  secret-key: ${VNPAY_SECRET_KEY:}
+  frontend-result-url: ${VNPAY_FRONTEND_RESULT_URL:http://localhost:3000/payment/result}
+  vnp-api-url: ${VNPAY_API_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+  version: "2.1.0"
+  command: pay
+  currency: VND
+  locale: vn
+  order-type: other
+  query-ip-address: ${VNPAY_QUERY_IP_ADDRESS:127.0.0.1}
+  connect-timeout: 5s
+  read-timeout: 10s
+  # Mặc định không xử lý thanh toán trực tiếp từ Return URL.
+  process-return-enabled: true
+
+payment:
+  expiration: ${PAYMENT_EXPIRATION:15m}
+  refund:
+    recovery-interval-ms: ${REFUND_RECOVERY_INTERVAL_MS:60000}
+    stale-after-minutes: ${REFUND_STALE_AFTER_MINUTES:30}
 
 management:
   endpoints:

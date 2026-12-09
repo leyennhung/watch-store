@@ -1,12 +1,15 @@
 package com.watchstore.movement.entity;
 
 import com.watchstore.movement.enums.MovementType;
+import com.watchstore.product.entity.Product;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "movements")
@@ -42,6 +45,10 @@ public class Movement {
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    @OneToMany(mappedBy = "movement")
+    @Builder.Default
+    private Set<Product> products = new HashSet<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

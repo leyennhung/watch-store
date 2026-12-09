@@ -1,0 +1,303 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect, useRef } from 'react';
+
+import { useStore } from '@/features/home/components/StoreProvider';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
+import { useCart } from '@/features/cart/hooks/useCart';
+import { ReceiptText, ShieldCheck } from 'lucide-react';
+import {
+  HeartIcon,
+  BagIcon,
+  SearchIcon,
+  UserIcon,
+  LogoutIcon,
+} from '@/components/ui/icons';
+
+const Badge = ({ n }: { n: number }) =>
+  n > 0 ? (
+    <span className="absolute -right-1 -top-1 h-4 min-w-4 rounded-full bg-[#9a7b3c] px-1 text-center text-[9px] font-semibold leading-4 text-white shadow">
+      {n}
+    </span>
+  ) : null;
+
+export default function Header() {
+  const router = useRouter();
+
+  // Wishlist vẫn sử dụng StoreProvider
+  const { wishlist, ready } = useStore();
+
+  // Xử lý đăng xuất
+  const { handleLogout: logout } = useAuth();
+
+  // Thông tin người dùng đang đăng nhập
+  const {
+    user,
+    userId,
+    isCustomer,
+    isLoading: isLoadingAuth,
+  } = useAuthUser();
+
+  // Giỏ hàng lấy từ Backend, chỉ dành cho Customer
+  const {
+    cartCount,
+    isLoading: isLoadingCart,
+    isError: isCartError,
+  } = useCart(
+    !isLoadingAuth && isCustomer ? userId : null,
+  );
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Số lượng Wishlist
+  const wishlistCount = ready ? wishlist.length : 0;
+
+  // Số lượng Cart
+  const displayCartCount =
+    !isLoadingAuth &&
+    isCustomer &&
+    !isLoadingCart &&
+    !isCartError
+      ? cartCount
+      : 0;
+
+  // Đóng menu khi click bên ngoài
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener(
+      'mousedown',
+      handleClickOutside,
+    );
+
+    return () =>
+      document.removeEventListener(
+        'mousedown',
+        handleClickOutside,
+      );
+  }, []);
+
+  // Đăng xuất
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    await logout();
+  };
+
+  // Tìm kiếm sản phẩm
+  const handleSearch = (
+    e: React.FormEvent<HTMLFormElement>,
+  ) => {
+    e.preventDefault();
+
+    const keyword = searchQuery.trim();
+
+    if (!keyword) return;
+
+    const params = new URLSearchParams({ keyword });
+
+    router.push(`/products?${params.toString()}`);
+
+    setSearchOpen(false);
+    setSearchQuery('');
+  };
+
+  const actionBtnCls =
+    'relative flex h-10 w-10 items-center justify-center rounded-full border border-stone-300/80 bg-white text-stone-700 shadow-sm transition hover:border-[#9a7b3c] hover:text-[#9a7b3c] hover:shadow-md';
+
+  // Lấy chữ cái đầu của tên người dùng
+  const getInitials = (name: string) => {
+    const normalizedName = name.trim();
+
+    if (!normalizedName) return 'H';
+
+    const words = normalizedName.split(/\s+/);
+
+    return words[words.length - 1]
+      .charAt(0)
+      .toUpperCase();
+  };
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-stone-200/60 bg-[#fbf8f2]/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 text-xs">
+
+        {/* LOGO */}
+        <Link href="/" className="leading-none">
+          <span className="block font-display text-xl tracking-[0.3em] text-[#0f1f3d]">
+            HORLOGE
+          </span>
+
+          <span className="mt-1 block text-[8px] tracking-[0.35em] text-stone-500">
+            GENEVE · 1886
+          </span>
+        </Link>
+
+        {/* THAO TÁC */}
+        <div className="flex items-center gap-3">
+
+          {/* TÌM KIẾM */}
+          <div className="relative flex items-center">
+            {searchOpen ? (
+              <form
+                onSubmit={handleSearch}
+                className="flex items-center"
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="Tìm kiếm đồng hồ..."
+                  value={searchQuery}
+                  onChange={(e) =>
+                    setSearchQuery(e.target.value)
+                  }
+                  className="w-44 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs text-stone-800 outline-none transition-all focus:border-[#9a7b3c] sm:w-60"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  aria-label="Đóng tìm kiếm"
+                  className="ml-2 text-stone-400 hover:text-stone-700"
+                >
+                  ✕
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                aria-label="Mở tìm kiếm"
+                onClick={() => setSearchOpen(true)}
+                className={actionBtnCls}
+              >
+                <SearchIcon />
+              </button>
+            )}
+          </div>
+
+          {/* TRA CỨU BẢO HÀNH */}
+          <Link href="/warranty" aria-label="Tra cứu bảo hành"
+            title="Tra cứu bảo hành" className={actionBtnCls}>
+            <ShieldCheck size={20} strokeWidth={1.7} />
+          </Link>
+
+          {/* YÊU THÍCH */}
+          <Link
+            href="/wishlist"
+            aria-label={`Danh sách yêu thích (${wishlistCount})`}
+            className={actionBtnCls}
+          >
+            <HeartIcon />
+
+            <Badge n={wishlistCount} />
+          </Link>
+
+          {/* GIỎ HÀNG */}
+          <Link
+            href="/cart"
+            aria-label={`Giỏ hàng (${displayCartCount})`}
+            aria-busy={isLoadingCart}
+            className={actionBtnCls}
+          >
+            <BagIcon />
+
+            <Badge n={displayCartCount} />
+          </Link>
+
+          {/* ĐANG ĐỒNG BỘ THÔNG TIN USER */}
+          {isLoadingAuth ? (
+            <div
+              aria-label="Đang tải thông tin tài khoản"
+              className="h-10 w-10 animate-pulse rounded-full bg-stone-200"
+            />
+          ) : user ? (
+
+            /* TÀI KHOẢN ĐÃ ĐĂNG NHẬP */
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() =>
+                  setMenuOpen((prev) => !prev)
+                }
+                aria-label="Tài khoản hội viên"
+                aria-expanded={menuOpen}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0f1f3d] text-xs font-semibold text-[#f3e3b0] shadow-md transition hover:opacity-90"
+              >
+                {getInitials(user.fullName)}
+              </button>
+
+              {/* DROPDOWN MENU */}
+              {menuOpen && (
+                <div className="absolute right-0 mt-2 w-52 rounded-xl border border-stone-200 bg-white p-2 shadow-xl">
+
+                  {/* THÔNG TIN USER */}
+                  <div className="border-b border-stone-100 px-3 py-2">
+                    <p className="truncate font-semibold text-stone-800">
+                      {user.fullName}
+                    </p>
+
+                    <p className="truncate text-[10px] text-stone-500">
+                      {user.email}
+                    </p>
+                  </div>
+
+                  {/* HỒ SƠ */}
+                  <Link
+                    href="/profile"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-stone-700 transition hover:bg-[#fbf8f2]"
+                  >
+                  <UserIcon />
+                    Thông tin tài khoản
+                  </Link>
+
+                  {/* Đơn hàng */}
+                  <Link
+                    href="/orders"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-stone-700 transition hover:bg-[#fbf8f2]"
+                  >
+                    <ReceiptText size={20} strokeWidth={1.7} aria-hidden="true" />
+                    Đơn hàng của tôi
+                  </Link>
+
+                  {/* ĐĂNG XUẤT */}
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-red-600 transition hover:bg-red-50"
+                  >
+                    <LogoutIcon />
+                    Đăng xuất
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+
+            /* CHƯA ĐĂNG NHẬP */
+            <Link
+              href="/login"
+              className="rounded-full bg-[#0f1f3d] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#16305c]"
+            >
+              Đăng nhập
+            </Link>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

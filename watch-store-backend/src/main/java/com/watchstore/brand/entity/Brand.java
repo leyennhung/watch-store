@@ -1,8 +1,15 @@
 package com.watchstore.brand.entity;
 
+import com.watchstore.collection.entity.Collection;
+import com.watchstore.product.entity.Product;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "brands")
@@ -27,11 +34,16 @@ public class Brand {
 
     private String logo;
 
+    @Column(name = "public_id", length = 255)
+    private String publicId;
+
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(nullable = false, length = 20)
-    private String status;
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "status", nullable = false, length = 20)
+    private BrandStatus status;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -39,11 +51,19 @@ public class Brand {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @OneToMany(mappedBy = "brand")
+    @Builder.Default
+    private Set<Product> products = new HashSet<>();
+
+    @OneToMany(mappedBy = "brand")
+    @Builder.Default
+    private Set<Collection> collections = new HashSet<>();
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
-        if (status == null) status = "ACTIVE";
+        if (status == null) status = BrandStatus.ACTIVE;
     }
 
     @PreUpdate

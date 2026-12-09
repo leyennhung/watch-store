@@ -63,4 +63,32 @@ public class EmailService {
             log.error("Lỗi khi gửi email xác thực tới {}: {}", toEmail, e.getMessage());
         }
     }
+
+    // Mã OTP 6 số
+    @Async
+    public void sendResetPasswordOtpEmail(String toEmail, String fullName, String otpCode) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo(toEmail);
+            helper.setSubject("Mã xác thực đặt lại mật khẩu - Watch Store");
+
+            String htmlContent = "<div style='font-family: Arial, sans-serif; padding: 20px; color: #333;'>"
+                    + "<h2>Xin chào " + (fullName != null ? fullName : "Khách hàng") + ",</h2>"
+                    + "<p>Bạn đã yêu cầu đặt lại mật khẩu cho tài khoản tại <b>Watch Store</b>.</p>"
+                    + "<p>Mã xác thực OTP của bạn là:</p>"
+                    + "<h1 style='color: #d9534f; letter-spacing: 5px; background: #f4f4f4; padding: 10px; display: inline-block;'>" + otpCode + "</h1>"
+                    + "<p>Mã này có hiệu lực trong <b>5 phút</b>. Vui lòng không chia sẻ mã này cho bất kỳ ai.</p>"
+                    + "<br><p>Trân trọng,<br>Đội ngũ Watch Store</p>"
+                    + "</div>";
+
+            helper.setText(htmlContent, true);
+            mailSender.send(message);
+
+            log.info("Đã gửi email chứa mã OTP khôi phục mật khẩu thành công tới: {}", toEmail);
+        } catch (Exception e) {
+            log.error("Lỗi khi gửi email OTP tới {}: {}", toEmail, e.getMessage());
+        }
+    }
 }
