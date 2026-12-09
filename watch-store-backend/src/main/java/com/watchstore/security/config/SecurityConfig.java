@@ -84,6 +84,7 @@ public class SecurityConfig {
                                 // Giỏ hàng, checkout, vận chuyển và đặt hàng.
                                 .requestMatchers(
                                         "/api/v1/cart/**",
+                                        "/api/v1/wishlist/**",
                                         "/api/v1/checkout/**",
                                         "/api/v1/shipping/ghn/**",
                                         "/api/v1/orders/**"

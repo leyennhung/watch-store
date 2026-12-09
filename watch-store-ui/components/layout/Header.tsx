@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 
-import { useStore } from '@/features/home/components/StoreProvider';
+import { useWishlist } from '@/features/wishlist/hooks/useWishlist';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 import { useCart } from '@/features/cart/hooks/useCart';
@@ -26,9 +26,6 @@ const Badge = ({ n }: { n: number }) =>
 
 export default function Header() {
   const router = useRouter();
-
-  // Wishlist vẫn sử dụng StoreProvider
-  const { wishlist, ready } = useStore();
 
   // Xử lý đăng xuất
   const { handleLogout: logout } = useAuth();
@@ -56,8 +53,8 @@ export default function Header() {
 
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Số lượng Wishlist
-  const wishlistCount = ready ? wishlist.length : 0;
+  const wishlist = useWishlist(!isLoadingAuth && isCustomer ? userId : null);
+  const wishlistCount = wishlist.data?.length ?? 0;
 
   // Số lượng Cart
   const displayCartCount =
