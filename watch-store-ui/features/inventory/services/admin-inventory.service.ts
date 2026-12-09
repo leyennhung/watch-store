@@ -8,6 +8,7 @@ import type {
   StockReceipt,
   StockReceiptPage,
   StockReceiptRequest,
+  StockReceiptSupplierOption,
 } from '../types/inventory-admin.type';
 
 const BASE_URL = '/mgmt/inventory';
@@ -35,6 +36,9 @@ function buildQuery(params: InventoryListParams = {}): string {
 export const adminInventoryService = {
   receiveStock: (request: StockReceiptRequest) =>
     http.post<StockReceipt>('/inventory/receipts', request),
+
+  getReceiptSuppliers: (signal?: AbortSignal) =>
+    http.get<StockReceiptSupplierOption[]>('/inventory/receipts/suppliers', { signal }),
 
   getReceipts: (page = 0) =>
     http.get<StockReceiptPage>(`/inventory/receipts${buildQuery({ page })}`),

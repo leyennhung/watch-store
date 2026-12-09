@@ -32,7 +32,7 @@ function ReadOnly({ label, children }: { label: string; children: ReactNode }) {
 export default function StockReceiptForm({ initialProductId }: { initialProductId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { user, isAdmin, hasPermission } = useAuthUser();
+  const { user, userId, isAdmin, hasPermission } = useAuthUser();
   const allowed = isAdmin || hasPermission('INVENTORY_MANAGE');
   const sending = useRef(false);
   const [productId, setProductId] = useState(initialProductId);
@@ -42,9 +42,17 @@ export default function StockReceiptForm({ initialProductId }: { initialProductI
   const [variantId, setVariantId] = useState(0);
   const [lines, setLines] = useState<ReceiptLine[]>([]);
   const [note, setNote] = useState('');
-  const [supplierName, setSupplierName] = useState('');
+  const [supplierId, setSupplierId] = useState('');
   const [pickerOpen, setPickerOpen] = useState(initialProductId > 0);
   const [reference, setReference] = useState('');
+
+  const suppliers = useQuery({
+    enabled: allowed,
+    queryKey: ['stock-receipt-suppliers', userId],
+    queryFn: ({ signal }) => adminInventoryService.getReceiptSuppliers(signal),
+  });
+  const supplierOptions = suppliers.data ?? [];
+  const selectedSupplier = supplierOptions.find(supplier => String(supplier.id) === supplierId);
 
   const products = useQuery({
     enabled: allowed,
@@ -74,7 +82,8 @@ export default function StockReceiptForm({ initialProductId }: { initialProductI
   const serialsMatch = lines.every(line => /^[1-9]\d*$/.test(line.quantity)
     && Number(line.quantity) === parseSerials(line.serials).length);
   const validCost = lines.every(line => line.unitCost === '' || /^\d{1,13}$/.test(line.unitCost));
-  const canSubmit = lines.length > 0 && serialsMatch && !duplicates && !invalidLength && validCost;
+  const canSubmit = lines.length > 0 && serialsMatch && !duplicates && !invalidLength && validCost
+    && (!supplierId || !!selectedSupplier);
 
   function updateLine(variantId: number, fields: Partial<Omit<ReceiptLine, 'variant'>>) {
     setLines(current => current.map(line => line.variant.variantId === variantId ? { ...line, ...fields } : line));
@@ -98,7 +107,7 @@ export default function StockReceiptForm({ initialProductId }: { initialProductI
         if (!canSubmit || sending.current) return;
         sending.current = true;
         receipt.mutate({
-          supplierName: supplierName.trim() || undefined,
+          supplierId: selectedSupplier?.id,
           reference: reference.trim() || undefined,
           note: note.trim() || undefined,
           variants: payload,
@@ -119,10 +128,25 @@ export default function StockReceiptForm({ initialProductId }: { initialProductI
               <ReadOnly label="Mã phiếu nhập">Cấp khi xác nhận</ReadOnly>
               <ReadOnly label="Ngày nhập kho">Ghi khi xác nhận</ReadOnly>
               {/* <ReadOnly label="Loại nhập kho">Nhập từ nhà cung cấp</ReadOnly> */}
-              <label className={labelClass}>Nhà cung cấp
-                <input value={supplierName} maxLength={255} onChange={event => setSupplierName(event.target.value)}
-                  placeholder="Tên nhà cung cấp" className={fieldClass} />
-              </label>
+              <div className="min-w-0">
+                <label className={labelClass}>Nhà cung cấp
+                  <select value={supplierId} onChange={event => setSupplierId(event.target.value)}
+                    disabled={suppliers.isPending || suppliers.isError} className={fieldClass}>
+                    <option value="">{suppliers.isPending ? 'Đang tải nhà cung cấp…' : 'Chọn nhà cung cấp'}</option>
+                    {supplierId && !selectedSupplier && <option value={supplierId}>Nhà cung cấp không còn khả dụng</option>}
+                    {supplierOptions.map(supplier => (
+                      <option key={supplier.id} value={supplier.id}>{supplier.code} · {supplier.name}</option>
+                    ))}
+                  </select>
+                </label>
+                {suppliers.isError ? (
+                  <p role="alert" className="mt-1 text-xs text-red-700">Không tải được danh sách.{' '}
+                    <button type="button" className="underline" onClick={() => void suppliers.refetch()}>Thử lại</button>
+                  </p>
+                ) : suppliers.isSuccess && supplierOptions.length === 0 && (
+                  <p className="mt-1 text-xs text-stone-600">Chưa có nhà cung cấp đang hoạt động.</p>
+                )}
+              </div>
               <ReadOnly label="Kho nhập">Kho tổng</ReadOnly>
               <label className={labelClass}>Số hóa đơn / chứng từ
                 <input value={reference} maxLength={100} onChange={event => setReference(event.target.value)}

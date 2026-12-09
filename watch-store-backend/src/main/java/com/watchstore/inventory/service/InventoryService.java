@@ -35,6 +35,10 @@ import com.watchstore.product.enums.SerialNumberStatus;
 import com.watchstore.product.repository.ProductRepository;
 import com.watchstore.product.repository.ProductVariantRepository;
 import com.watchstore.product.repository.SerialNumberRepository;
+import com.watchstore.inventory.dto.response.StockReceiptSupplierOption;
+import com.watchstore.supplier.entity.Supplier;
+import com.watchstore.supplier.entity.SupplierStatus;
+import com.watchstore.supplier.repository.SupplierRepository;
 import com.watchstore.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -63,6 +67,15 @@ public class InventoryService {
     private final OrderSerialPolicy orderSerialPolicy;
 
     private final StockReceiptRepository stockReceiptRepository;
+    private final SupplierRepository supplierRepository;
+
+    @Transactional(readOnly = true)
+    public List<StockReceiptSupplierOption> getReceiptSuppliers() {
+        return supplierRepository.findByStatusOrderByNameAscIdAsc(SupplierStatus.ACTIVE)
+                .stream()
+                .map(supplier -> new StockReceiptSupplierOption(supplier.getId(), supplier.getCode(), supplier.getName()))
+                .toList();
+    }
 
     // NHẬP KHO
     @Transactional
@@ -103,9 +116,16 @@ public class InventoryService {
             throw conflict("One or more serial numbers already exist");
         }
 
+        Supplier supplier = null;
+        if (request.getSupplierId() != null) {
+            supplier = supplierRepository.findByIdAndStatus(request.getSupplierId(), SupplierStatus.ACTIVE)
+                    .orElseThrow(() -> conflict("Nhà cung cấp không còn hoạt động hoặc không tồn tại"));
+        }
+
         StockReceipt receipt = stockReceiptRepository.save(StockReceipt.builder()
                 .receiptCode("PN-" + UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT))
-                .supplierName(normalizeReason(request.getSupplierName()))
+                .supplier(supplier)
+                .supplierName(supplier == null ? normalizeReason(request.getSupplierName()) : supplier.getName())
                 .reference(normalizeReason(request.getReference()))
                 .note(reason)
                 .operatorName(actor == null ? null : actor.getFullName())

@@ -264,27 +264,27 @@ public class SecurityConfig {
                                 // Supplier
                                 .requestMatchers(
                                         HttpMethod.GET,
-                                        "/api/v1/admin/suppliers/**"
+                                        "/api/v1/admin/suppliers/**", "/api/v1/mgmn/suppliers/**"
                                 ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_READ")
 
                                 .requestMatchers(
                                         HttpMethod.POST,
-                                        "/api/v1/admin/suppliers/**"
+                                        "/api/v1/admin/suppliers/**", "/api/v1/mgmn/suppliers/**"
                                 ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_MANAGE")
 
                                 .requestMatchers(
                                         HttpMethod.PUT,
-                                        "/api/v1/admin/suppliers/**"
+                                        "/api/v1/admin/suppliers/**", "/api/v1/mgmn/suppliers/**"
                                 ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_MANAGE")
 
                                 .requestMatchers(
                                         HttpMethod.PATCH,
-                                        "/api/v1/admin/suppliers/**"
+                                        "/api/v1/admin/suppliers/**", "/api/v1/mgmn/suppliers/**"
                                 ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_MANAGE")
 
                                 .requestMatchers(
                                         HttpMethod.DELETE,
-                                        "/api/v1/admin/suppliers/**"
+                                        "/api/v1/admin/suppliers/**", "/api/v1/mgmn/suppliers/**"
                                 ).hasAnyAuthority("ROLE_ADMIN", "SUPPLIER_MANAGE")
 
                                 // Report

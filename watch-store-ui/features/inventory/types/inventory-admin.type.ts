@@ -89,8 +89,14 @@ export type InventoryProductListResponse =
 export type InventoryVariantListResponse =
   InventoryPageResponse<InventoryVariant>;
 
+export interface StockReceiptSupplierOption {
+  id: number;
+  code: string;
+  name: string;
+}
+
 export interface StockReceiptRequest {
-  supplierName?: string;
+  supplierId?: number;
   reference?: string;
   note?: string;
   variants: Array<{ variantId: number; serialNumbers: string[]; unitCost?: number }>;

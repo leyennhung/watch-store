@@ -6,6 +6,7 @@ import com.watchstore.inventory.dto.response.InventoryProductResponse;
 import com.watchstore.inventory.service.InventoryService;
 import com.watchstore.inventory.service.StockReceiptService;
 import com.watchstore.inventory.dto.response.StockReceiptResponse;
+import com.watchstore.inventory.dto.response.StockReceiptSupplierOption;
 import com.watchstore.user.entity.User;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.watchstore.product.dto.response.PageResponse;
@@ -18,6 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/inventory")
@@ -39,6 +42,12 @@ public class InventoryController {
     public ResponseEntity<PageResponse<StockReceiptResponse>> listReceipts(
             @PageableDefault(size = 15, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(stockReceiptService.list(pageable));
+    }
+
+    @GetMapping("/receipts/suppliers")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'INVENTORY_MANAGE')")
+    public List<StockReceiptSupplierOption> getReceiptSuppliers() {
+        return inventoryService.getReceiptSuppliers();
     }
 
     @GetMapping("/receipts/{id}")
