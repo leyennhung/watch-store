@@ -1,5 +1,5 @@
 import { http } from '@/lib/http/http-client';
-import type {AdminCustomerDetail, AdminPermission, AdminStaffDetail, AdminUserListParams, CustomerListResponse, StaffListResponse, UpdateStaffPermissionsRequest, UpdateUserRoleRequest, UpdateUserRoleResponse, UpdateUserStatusRequest, UpdateUserStatusResponse,} from '../types/admin-user.type';
+import type {AdminCustomerDetail, AdminPermission, AdminStaffDetail, AdminUserListParams, CustomerListResponse, CustomerOrderHistory, StaffListResponse, UpdateStaffPermissionsRequest, UpdateUserRoleRequest, UpdateUserRoleResponse, UpdateUserStatusRequest, UpdateUserStatusResponse,} from '../types/admin-user.type';
 
 function buildUserQuery(params: AdminUserListParams = {},): string {
   const query = new URLSearchParams();
@@ -50,6 +50,13 @@ export const adminUserService = {
     getCustomerById: (id: string) =>
         http.get<AdminCustomerDetail>(
             `/mgmt/users/customers/${encodeURIComponent(id)}`
+        ),
+
+    // Lịch sử và chi tiêu theo từng khách hàng.
+    getCustomerOrders: (id: string, page = 0, signal?: AbortSignal) =>
+        http.get<CustomerOrderHistory>(
+            '/mgmt/users/customers/' + encodeURIComponent(id) + '/orders?page=' + page,
+            { signal },
         ),
 
     // Detail staff

@@ -2,11 +2,11 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 import { ArrowLeftRight, Lock, LockOpen } from 'lucide-react';
 import { adminUserService } from '@/features/user/services/admin-user.service';
 import type { AdminCustomerDetail, UserRole, UserStatus } from '@/features/user/types/admin-user.type';
-import type { CustomerNote, CustomerStats } from '@/lib/admin-customers';
-import type { Order } from '@/lib/admin-orders';
 import StatCard from '@/components/admin/StatCard';
 import RoleChangeDialog from './RoleChangeDialog';
 import CustomerProfileCard from './CustomerProfileCard';
@@ -31,15 +31,11 @@ const STATUS_INFO: Record<UserStatus, { label: string; cls: string }> = {
   PENDING_VERIFICATION: { label: 'Chờ xác minh', cls: 'bg-amber-100 text-amber-800' },
 };
 
-const EMPTY_STATS: CustomerStats = {
-  orders: 0,
-  spent: 0,
-  aov: 0,
-  last: undefined,
-  closed: 0,
-};
-
 const formatDate = (value: string) => new Date(value).toLocaleString('vi-VN');
+const latestOrderFormatter = new Intl.DateTimeFormat('vi-VN', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+});
 const formatVND = (value: number) => new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
@@ -52,6 +48,7 @@ const initials = (name: string | null) =>
 
 export default function CustomerDetailView({ customerId }: Props) {
   const router = useRouter();
+  const { userId, isAdmin } = useAuthUser();
   const [customer, setCustomer] = useState<AdminCustomerDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,10 +56,13 @@ export default function CustomerDetailView({ customerId }: Props) {
   const [roleOpen, setRoleOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState<AdminCustomerDetail | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  // Chưa kết nối API đơn hàng và ghi chú
-  const [orders] = useState<Order[]>([]);
-  const [notes] = useState<CustomerNote[]>([]);
-  const [stats] = useState<CustomerStats>(EMPTY_STATS);
+  const [orderPage, setOrderPage] = useState(0);
+  const history = useQuery({
+    queryKey: ['admin-customer-orders', userId, customerId, orderPage],
+    queryFn: ({ signal }) => adminUserService.getCustomerOrders(customerId, orderPage, signal),
+    enabled: isAdmin && !!userId && customer?.id === customerId,
+  });
+  const stats = history.data?.summary;
 
   const refresh = () => setRefreshKey(v => v + 1);
 
@@ -115,9 +115,6 @@ export default function CustomerDetailView({ customerId }: Props) {
   const locked = customer.status === 'LOCKED';
   const canChangeStatus = customer.status === 'ACTIVE' || locked;
   const statusInfo = STATUS_INFO[customer.status];
-  const closedNote = stats.closed
-    ? `${stats.closed} đơn hủy / đổi trả (không tính)`
-    : 'Không tính đơn hủy / đổi trả';
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -198,22 +195,23 @@ export default function CustomerDetailView({ customerId }: Props) {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
             label="Số đơn hàng"
-            value={stats.orders}
-            foot={`${stats.closed} đơn hủy / đổi trả không tính`}
+            value={stats?.totalOrders ?? '—'}
+            foot={stats ? stats.completedOrders + ' đơn từng hoàn thành' : 'Số đơn từng hoàn thành'}
         />
         <StatCard
             label="Tổng chi tiêu"
-            value={formatVND(stats.spent)}
-            foot="Tổng giá trị đơn hàng hợp lệ"
+            value={stats ? formatVND(stats.netSpent) : '—'}
+            foot="Tiền thu sau hoàn của đơn đã hoàn thành"
         />
         <StatCard
             label="Giá trị đơn trung bình"
-            value={formatVND(stats.aov)}
-            foot="Trung bình trên mỗi đơn hợp lệ"
+            value={stats ? formatVND(stats.averageOrderValue) : '—'}
+            foot="Trung bình trên mỗi đơn đã hoàn thành"
         />
         <StatCard
-            label="Đơn gần nhất"
-            value={stats.last ? formatDate(stats.last) : '—'}
+            label="Đơn hàng gần nhất"
+            value={stats?.latestOrderAt ? latestOrderFormatter.format(new Date(stats.latestOrderAt)) : '—'}
+            valueSize="text-lg"
             foot="Thời gian đặt hàng gần nhất"
         />
         </div>
@@ -221,11 +219,12 @@ export default function CustomerDetailView({ customerId }: Props) {
       {/* HỒ SƠ + GHI CHÚ */}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <CustomerProfileCard customer={customer} />
-        <CustomerNotes customerId={customer.id} notes={notes} onNotice={setNotice} />
+        <CustomerNotes />
       </div>
 
       {/* LỊCH SỬ MUA HÀNG */}
-      <CustomerOrders orders={orders} />
+      <CustomerOrders orders={history.data?.orders} loading={history.isPending}
+        error={history.error?.message ?? null} onRetry={() => void history.refetch()} onPageChange={setOrderPage} />
 
       {/* 10 PHIÊN ĐĂNG NHẬP GẦN NHẤT */}
       <StaffLoginHistory sessions={customer.loginSessions ?? []} />

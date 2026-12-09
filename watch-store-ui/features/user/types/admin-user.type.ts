@@ -1,3 +1,5 @@
+import type { OrderPageResponse } from '@/features/orders/types/order.type';
+
 
 export type UserStatus =
   | 'ACTIVE'
@@ -106,4 +108,15 @@ export interface UpdateStaffPermissionsRequest {
 // Detail customer
 export interface AdminCustomerDetail extends AdminUser {
   loginSessions: StaffLoginSession[];
+}
+
+export interface CustomerOrderHistory {
+  orders: OrderPageResponse;
+  summary: {
+    totalOrders: number;
+    completedOrders: number;
+    netSpent: number;
+    averageOrderValue: number;
+    latestOrderAt: string | null;
+  };
 }
