@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl } from '@/lib/http/http-client';
+import { ACCESS_TOKEN_MAX_AGE_SECONDS } from '@/lib/http/token';
 
 type RefreshResponse = {
   accessToken: string;
@@ -85,10 +86,10 @@ export async function POST(request: NextRequest) {
       path: '/',
     };
 
-    // Access token: 15 phút.
+    // Access token: 30 phút.
     result.cookies.set('access_token', tokens.accessToken, {
       ...cookieOptions,
-      maxAge: 15 * 60,
+      maxAge: ACCESS_TOKEN_MAX_AGE_SECONDS,
     });
 
     // Refresh token: 7 ngày.
