@@ -4,6 +4,7 @@ type StatCardProps = {
   unit?: string;
   foot: string;
   tone?: string;
+  valueSize?: string;
 };
 
 export default function StatCard({
@@ -12,6 +13,7 @@ export default function StatCard({
   unit = '',
   foot,
   tone = 'text-[#0f1f3d]',
+  valueSize = 'text-3xl',
 }: StatCardProps) {
   return (
     <div className="rounded-xl border border-stone-200 bg-white p-4">
@@ -19,7 +21,7 @@ export default function StatCard({
         {label}
       </p>
 
-      <p className={`mt-2 font-display text-3xl ${tone}`}>
+      <p className={`mt-2 font-display ${valueSize} ${tone}`}>
         {typeof value === 'number'
           ? value.toLocaleString('vi-VN')
           : value}{' '}

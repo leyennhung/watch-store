@@ -1,6 +1,6 @@
 import { ADMIN_ORDER_STATUS } from '@/features/orders/utils/admin-order-status';
 import type { DashboardOverview } from '../types/dashboard.type';
-import { dashboardCount, dashboardDate, panelClass } from '../utils/dashboard-display';
+import { dashboardCount, dashboardDate, panelClass } from '../lib/dashboard-display';
 
 const series = [
   { key: 'newOrders', label: 'Đơn hàng mới', color: '#0f1f3d' },

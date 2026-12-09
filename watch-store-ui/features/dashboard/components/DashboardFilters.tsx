@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { DashboardDateRange } from '../types/dashboard.type';
-import { dashboardDate, dashboardRange, datePresets, type DatePreset } from '../utils/dashboard-display';
+import { dashboardDate, dashboardRange, datePresets, type DatePreset } from '../lib/dashboard-display';
 
 const field = 'block w-full min-w-0 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm text-[#0f1f3d] focus-visible:outline-[#8a6a2d]';
 

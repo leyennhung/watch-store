@@ -1,6 +1,6 @@
 import { Boxes, ClipboardList, Clock3, PackageCheck } from 'lucide-react';
 import type { DashboardOverview } from '../types/dashboard.type';
-import { dashboardCount } from '../utils/dashboard-display';
+import { dashboardCount } from '../lib/dashboard-display';
 
 export default function DashboardSummary({ summary }: { summary: DashboardOverview['summary'] }) {
   const change = summary.ordersChange;

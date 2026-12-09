@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import InventoryStatusBadge from '@/features/inventory/components/InventoryStatusBadge';
 import type { DashboardOverview } from '../types/dashboard.type';
-import { dashboardCount, dashboardDate } from '../utils/dashboard-display';
+import { dashboardCount, dashboardDate } from '../lib/dashboard-display';
 import { DashboardProductCell } from './DashboardOperations';
 
 const paymentLabels = { COD: 'COD', VNPAY: 'VNPay' };

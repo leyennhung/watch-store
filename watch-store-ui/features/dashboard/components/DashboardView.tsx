@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 import { dashboardService } from '../services/dashboard.service';
-import { dashboardDate, dashboardRange, panelClass } from '../utils/dashboard-display';
+import { dashboardDate, dashboardRange, panelClass } from '../lib/dashboard-display';
 import DashboardFilters from './DashboardFilters';
 import { DashboardOrderStatuses, DashboardOrderTrend } from './DashboardOrderCharts';
 import { DashboardTopProducts, DashboardWorkQueue } from './DashboardOperations';

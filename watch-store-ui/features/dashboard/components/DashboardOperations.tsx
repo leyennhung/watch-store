@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ClipboardList, PackageCheck, PackagePlus, RotateCcw, Watch } from 'lucide-react';
 import type { DashboardOverview } from '../types/dashboard.type';
-import { dashboardCount, panelClass } from '../utils/dashboard-display';
+import { dashboardCount, panelClass } from '../lib/dashboard-display';
 
 export function DashboardWorkQueue({ queue }: { queue: DashboardOverview['workQueue'] }) {
   const rows = [
