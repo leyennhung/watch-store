@@ -128,7 +128,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       {
         href: '/admin/reports',
         label: 'Báo cáo doanh thu',
-        permissions: ['REPORT_READ'],
+        adminOnly: true,
       },
     ],
   },

@@ -291,7 +291,7 @@ public class SecurityConfig {
                                 .requestMatchers(
                                         HttpMethod.GET,
                                         "/api/v1/admin/reports/**"
-                                ).hasAnyAuthority("ROLE_ADMIN", "REPORT_READ")
+                                ).hasRole("ADMIN")
 
                                 // Quản lý nhân viên và phân quyền: chỉ ADMIN
                                 .requestMatchers("/api/v1/admin/staff/**").hasRole("ADMIN")
