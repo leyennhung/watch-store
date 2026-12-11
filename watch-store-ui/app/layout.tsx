@@ -9,6 +9,8 @@ import Footer from '@/components/layout/Footer';
 import './globals.css';
 import { Toaster } from 'sonner';
 import QueryProvider from '@/lib/query/QueryProvider';
+import { ChatRealtimeProvider } from '@/features/chat/realtime/ChatRealtimeProvider';
+import CustomerChatWidget from '@/features/chat/components/CustomerChatWidget';
 
 const display = Playfair_Display({ subsets: ['latin', 'vietnamese'], variable: '--font-playfair' });
 const sans = Montserrat({ subsets: ['latin', 'vietnamese'], variable: '--font-montserrat' });
@@ -24,6 +26,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="bg-[#fbf8f2] font-sans text-stone-800 antialiased min-h-screen flex flex-col">
         <QueryProvider>
         <StoreProvider>
+        {/* Kết nối realtime chat: một kết nối mỗi tab, theo phiên đăng nhập */}
+        <ChatRealtimeProvider>
           {/* Chỉ hiển thị Header nếu không phải trang Auth */}
           {!isAuthPage && <Header />}
 
@@ -31,6 +35,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
           {/* Chỉ hiển thị Footer nếu không phải trang Auth */}
           {!isAuthPage && <Footer />}
+          {/* Nút chat hỗ trợ: tự ẩn ở trang quản trị/xác thực và với tài khoản không phải khách hàng */}
+          <CustomerChatWidget />
+        </ChatRealtimeProvider>
         </StoreProvider>
         </QueryProvider>
          <Toaster

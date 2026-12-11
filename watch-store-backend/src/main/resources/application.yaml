@@ -109,3 +109,21 @@ management:
   endpoint:
     health:
       show-details: ${MANAGEMENT_HEALTH_SHOW_DETAILS:never}
+
+# Realtime Customer Support Chat (module chat). Đặt CHAT_ENABLED=false để tắt toàn bộ chat.
+app:
+  chat:
+    enabled: ${CHAT_ENABLED:true}
+    allowed-origins: ${CHAT_ALLOWED_ORIGINS:http://localhost:3000}
+    message-max-length: 2000
+    auto-close-after: 72h
+    websocket:
+      revalidate-after: 10s
+      max-sessions-per-user: 5
+    attachment:
+      image-max-bytes: 5242880
+      video-max-bytes: 31457280
+      video-max-duration-seconds: 60
+      max-images-per-message: 5
+      pending-ttl: 24h
+      access-url-ttl: 10m
