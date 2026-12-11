@@ -2,10 +2,15 @@ import { http } from '@/lib/http/http-client';
 import { tokenStorage } from '@/lib/http/token';
 
 import type {
+  ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
+  PasswordResetMessage,
   RegisterRequest,
   RegisterResponse,
+  ResetPasswordRequest,
+  VerifyPasswordResetOtpRequest,
+  VerifyPasswordResetOtpResponse,
 } from '@/features/auth/types/auth.type';
 import { clearAuthUser, setAuthUser } from '@/lib/auth/user-storage';
 import { authSession } from '@/lib/auth/auth-session';
@@ -56,6 +61,24 @@ export const authService = {
     return http.get<string>(
       `/auth/verify-email?token=${encodeURIComponent(token)}`,
       { skipAuth: true, skipRefresh: true },
+    );
+  },
+
+  sendPasswordResetOtp(payload: ForgotPasswordRequest) {
+    return http.post<PasswordResetMessage>(
+      '/auth/forgot-password/send-otp', payload, { skipAuth: true, skipRefresh: true },
+    );
+  },
+
+  verifyPasswordResetOtp(payload: VerifyPasswordResetOtpRequest) {
+    return http.post<VerifyPasswordResetOtpResponse>(
+      '/auth/forgot-password/verify-otp', payload, { skipAuth: true, skipRefresh: true },
+    );
+  },
+
+  resetPassword(payload: ResetPasswordRequest) {
+    return http.post<PasswordResetMessage>(
+      '/auth/forgot-password/reset', payload, { skipAuth: true, skipRefresh: true },
     );
   },
 };
