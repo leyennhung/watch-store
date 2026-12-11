@@ -29,3 +29,24 @@ export interface LoginResponse {
   roles: string[];
   permissions: string[];
 }
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface VerifyPasswordResetOtpRequest extends ForgotPasswordRequest {
+  otpCode: string;
+}
+
+export interface ResetPasswordRequest {
+  resetToken: string;
+  newPassword: string;
+}
+
+export interface PasswordResetMessage {
+  message: string;
+}
+
+export interface VerifyPasswordResetOtpResponse extends PasswordResetMessage {
+  resetToken: string;
+}
