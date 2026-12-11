@@ -24,6 +24,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @EntityGraph(attributePaths = {"roles"})
     Optional<User> findByEmail(String email);
 
+    @Query("SELECT u.id FROM User u WHERE u.email = :email")
+    Optional<UUID> findIdByEmail(@Param("email") String email);
+
+    @Query("SELECT u.id FROM User u WHERE u.googleSubject = :subject")
+    Optional<UUID> findIdByGoogleSubject(@Param("subject") String subject);
+
+    @Query("SELECT u.id FROM User u WHERE u.facebookSubject = :subject")
+    Optional<UUID> findIdByFacebookSubject(@Param("subject") String subject);
+
     // Truy vấn Roles & Permissions
     @Query("SELECT DISTINCT u FROM User u " +
             "LEFT JOIN FETCH u.roles " +
