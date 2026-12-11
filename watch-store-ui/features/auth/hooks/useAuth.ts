@@ -62,7 +62,7 @@ export function useAuth() {
           'Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản.',
       );
 
-      router.push('/login?registered=1');
+      router.replace('/resend-verification?registered=1');
       return true;
     } catch (err) {
       setError(getErrorMessage(err));

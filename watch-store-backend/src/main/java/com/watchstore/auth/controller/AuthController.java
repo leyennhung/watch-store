@@ -5,6 +5,10 @@ import com.watchstore.auth.dto.response.LoginResponse;
 import com.watchstore.auth.dto.response.RegisterResponse;
 import com.watchstore.auth.dto.response.VerifyOtpResponse;
 import com.watchstore.auth.service.AuthService;
+import com.watchstore.auth.service.GoogleIdentityVerifier;
+import com.watchstore.auth.service.FacebookIdentityVerifier;
+import com.watchstore.common.exception.AppException;
+import com.watchstore.common.exception.ErrorCode;
 import com.watchstore.user.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -12,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -22,11 +28,58 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final GoogleIdentityVerifier googleIdentityVerifier;
+    private final FacebookIdentityVerifier facebookIdentityVerifier;
+
+    @PostMapping("/facebook")
+    public ResponseEntity<LoginResponse> facebookLogin(@Valid @RequestBody FacebookLoginRequest request,
+                                                       HttpServletRequest httpRequest) {
+        var identity = facebookIdentityVerifier.verify(request.getCode());
+        return ResponseEntity.ok(authService.loginWithFacebook(
+                identity, httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr()));
+    }
+
+    @PostMapping("/facebook/link")
+    @PreAuthorize("hasAuthority('ROLE_CUSTOMER')")
+    public ResponseEntity<Void> linkFacebook(@Valid @RequestBody FacebookLoginRequest request,
+                                             @AuthenticationPrincipal User user) {
+        authService.linkFacebook(user.getId(), facebookIdentityVerifier.verify(request.getCode()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<LoginResponse> googleLogin(@Valid @RequestBody GoogleLoginRequest request,
+                                                     HttpServletRequest httpRequest) {
+        var identity = googleIdentityVerifier.verify(request.getIdToken(), request.getNonce());
+        try {
+            return ResponseEntity.ok(authService.loginWithGoogle(
+                    identity, httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr()));
+        } catch (DataIntegrityViolationException conflict) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS,
+                    "Tài khoản vừa thay đổi. Vui lòng thử đăng nhập lại.");
+        }
+    }
+
+    @PostMapping("/google/link")
+    @PreAuthorize("hasAuthority('ROLE_CUSTOMER')")
+    public ResponseEntity<Void> linkGoogle(@Valid @RequestBody GoogleLoginRequest request,
+                                           @AuthenticationPrincipal User user) {
+        var identity = googleIdentityVerifier.verify(request.getIdToken(), request.getNonce());
+        authService.linkGoogle(user.getId(), identity);
+        return ResponseEntity.noContent().build();
+    }
 
     @PostMapping("/register")
     public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         RegisterResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/resend-verification")
+    public ResponseEntity<Map<String, String>> resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
+        authService.resendVerification(request.getEmail());
+        return ResponseEntity.accepted().body(Map.of("message",
+                "Nếu tài khoản đang chờ xác minh, vui lòng kiểm tra email. Nếu vừa yêu cầu gửi, hãy đợi một phút trước khi thử lại."));
     }
 
     @PostMapping("/login")
@@ -68,7 +121,8 @@ public class AuthController {
 
     @PostMapping("/logout-all")
     public ResponseEntity<Map<String, String>> logoutAll(@AuthenticationPrincipal User currentUser) {
-        authService.logoutAll(currentUser);
+        // Chỉ truyền ID: principal là bản sao dựng từ Redis cache, không phải entity JPA
+        authService.logoutAll(currentUser.getId());
         return ResponseEntity.ok(Map.of("message", "Đã hủy toàn bộ phiên đăng nhập trên tất cả thiết bị thành công."));
     }
 

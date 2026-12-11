@@ -1,10 +1,12 @@
-// Quản lý token xác thực qua Cookie để Next.js Server & Edge Middleware có thể đọc trực tiếp
-import { getCookie, setCookie, deleteCookie } from './cookies';
+// Quản lý token xác thực qua Cookie.
+// - access_token: JS đọc được để gắn header Bearer (sống 30 phút).
+// - refresh_token: HttpOnly, chỉ các route /api/auth/* của Next.js đọc/ghi/xóa được.
+import { getCookie, deleteCookie } from './cookies';
 
 const ACCESS_TOKEN_KEY = 'access_token';
-const REFRESH_TOKEN_KEY = 'refresh_token';
 
 export const ACCESS_TOKEN_MAX_AGE_SECONDS = 30 * 60;
+export const REFRESH_TOKEN_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 /**
  * Lấy access token từ Cookie.
@@ -15,37 +17,14 @@ export function getAuthToken(): string | null {
 }
 
 /**
- * Lấy refresh token từ Cookie.
- */
-export function getRefreshToken(): string | null {
-  return getCookie(REFRESH_TOKEN_KEY);
-}
-
-/**
- * Lưu access token và refresh token vào Cookie.
- * - access_token: hạn 30 phút
- * - refresh_token: hạn 7 ngày
- */
-export function setTokens(accessToken: string, refreshToken: string): void {
-  setCookie(ACCESS_TOKEN_KEY, accessToken, { days: ACCESS_TOKEN_MAX_AGE_SECONDS / (24 * 60 * 60) });
-  // 7 ngày
-  setCookie(REFRESH_TOKEN_KEY, refreshToken, { days: 7 });
-}
-
-/**
- * Xóa cả hai token khi đăng xuất hoặc phiên hết hạn.
+ * Xóa access token phía client.
+ * refresh_token là HttpOnly nên chỉ route /api/auth/logout xóa được.
  */
 export function clearTokens(): void {
   deleteCookie(ACCESS_TOKEN_KEY);
-  deleteCookie(REFRESH_TOKEN_KEY);
 }
 
-/**
- * Gom các hàm quản lý token thành một object.
- */
 export const tokenStorage = {
   getAccessToken: getAuthToken,
-  getRefreshToken,
-  setTokens,
   clear: clearTokens,
 };

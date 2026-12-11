@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl } from '@/lib/http/http-client';
-import { ACCESS_TOKEN_MAX_AGE_SECONDS } from '@/lib/http/token';
+import {
+  ACCESS_TOKEN_MAX_AGE_SECONDS,
+  REFRESH_TOKEN_MAX_AGE_SECONDS,
+} from '@/lib/http/token';
 
 type RefreshResponse = {
   accessToken: string;
-  refreshToken: string;
+  // null khi backend trả về trong khoảng ân hạn (request refresh đồng thời)
+  refreshToken?: string | null;
   tokenType?: string;
 };
 
@@ -70,7 +74,7 @@ export async function POST(request: NextRequest) {
     if (
       !tokens ||
       typeof tokens.accessToken !== 'string' ||
-      typeof tokens.refreshToken !== 'string'
+      !tokens.accessToken
     ) {
       return NextResponse.json(
         { message: 'Dữ liệu refresh token không hợp lệ.' },
@@ -79,24 +83,29 @@ export async function POST(request: NextRequest) {
     }
 
     const result = NextResponse.json({ success: true });
+    const secure = process.env.NODE_ENV === 'production';
 
-    const cookieOptions = {
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
-      path: '/',
-    };
-
-    // Access token: 30 phút.
+    // Access token: 30 phút, JS đọc được để gắn header Bearer.
     result.cookies.set('access_token', tokens.accessToken, {
-      ...cookieOptions,
+      path: '/',
+      sameSite: 'lax',
+      secure,
       maxAge: ACCESS_TOKEN_MAX_AGE_SECONDS,
     });
 
-    // Refresh token: 7 ngày.
-    result.cookies.set('refresh_token', tokens.refreshToken, {
-      ...cookieOptions,
-      maxAge: 7 * 24 * 60 * 60,
-    });
+    // Refresh token: 7 ngày, HttpOnly.
+    // Chỉ ghi đè khi có token mới; trong khoảng ân hạn giữ nguyên cookie hiện tại.
+    if (typeof tokens.refreshToken === 'string' && tokens.refreshToken) {
+      result.cookies.set('refresh_token', tokens.refreshToken, {
+        path: '/',
+        sameSite: 'lax',
+        secure,
+        httpOnly: true,
+        maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
+      });
+    }
+
+    result.headers.set('Cache-Control', 'no-store');
 
     return result;
   } catch {

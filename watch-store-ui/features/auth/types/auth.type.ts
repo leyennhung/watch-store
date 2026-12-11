@@ -30,6 +30,9 @@ export interface LoginResponse {
   permissions: string[];
 }
 
+/** Dữ liệu user trả về từ /api/auth/login (token nằm trong Cookie, không trả về JS) */
+export type LoginUser = Omit<LoginResponse, 'accessToken' | 'refreshToken' | 'tokenType'>;
+
 export interface ForgotPasswordRequest {
   email: string;
 }

@@ -25,9 +25,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import jakarta.annotation.PostConstruct;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -51,6 +55,18 @@ public class AuthService {
     private final RefreshTokenRotationService refreshTokenRotationService;
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final int MAX_OTP_ATTEMPTS = 5;
+    private static final Duration OTP_RESEND_COOLDOWN = Duration.ofSeconds(60);
+
+    // Hash giả để chạy BCrypt khi email không tồn tại (không final: nằm ngoài @RequiredArgsConstructor)
+    private String dummyPasswordHash;
+
+    @PostConstruct
+    void initDummyPasswordHash() {
+        dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
 
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
@@ -83,21 +99,7 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
-        // 4. Sinh Token xác nhận Email (Plaintext cho Client, Hash để lưu DB)
-        String rawToken = UUID.randomUUID().toString();
-        String tokenHash = hashSha256(rawToken);
-
-        EmailVerificationToken verificationToken = EmailVerificationToken.builder()
-                .user(savedUser)
-                .tokenHash(tokenHash)
-                .expiresAt(now.plusHours(24)) // Hạn 24h
-                .createdAt(now)
-                .build();
-
-        emailVerificationTokenRepository.save(verificationToken);
-
-        // 5. Gửi Email chứa rawToken tới user (Async via Kafka / Event Publisher)
-        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFullName(), rawToken);
+        issueVerificationEmail(savedUser, now);
 
         return RegisterResponse.builder()
                 .userId(savedUser.getId())
@@ -107,6 +109,41 @@ public class AuthService {
                 .message("Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản.")
                 .createdAt(savedUser.getCreatedAt())
                 .build();
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void resendVerification(String email) {
+        userRepository.findIdByEmail(email.strip().toLowerCase(Locale.ROOT))
+                .flatMap(userRepository::findByIdForUpdate)
+                .filter(user -> user.getStatus() == UserStatus.PENDING_VERIFICATION && !user.isEmailVerified())
+                .ifPresent(user -> {
+                    LocalDateTime now = LocalDateTime.now();
+                    if (!emailVerificationTokenRepository.existsByUser_IdAndCreatedAtAfter(
+                            user.getId(), now.minusMinutes(1))) {
+                        issueVerificationEmail(user, now);
+                    }
+                });
+    }
+
+    private void issueVerificationEmail(User user, LocalDateTime now) {
+        String rawToken = UUID.randomUUID().toString();
+        String tokenHash = hashSha256(rawToken);
+
+        EmailVerificationToken verificationToken = EmailVerificationToken.builder()
+                .user(user)
+                .tokenHash(tokenHash)
+                .expiresAt(now.plusHours(24)) // Hạn 24h
+                .createdAt(now)
+                .build();
+
+        emailVerificationTokenRepository.save(verificationToken);
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                emailService.sendVerificationEmail(user.getEmail(), user.getFullName(), rawToken);
+            }
+        });
     }
 
     private String hashSha256(String data) {
@@ -122,25 +159,29 @@ public class AuthService {
     @Transactional
     public LoginResponse login(LoginRequest request, String userAgent, String clientIp) {
         // 1. Tìm User theo email
-        User user = userRepository.findByEmailWithRolesAndPermissions(request.getEmail())
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
+        User user = userRepository.findByEmailWithRolesAndPermissions(request.getEmail()).orElse(null);
+        if (user == null) {
+            // Vẫn chạy BCrypt để thời gian phản hồi giống email có tồn tại (chống dò email)
+            passwordEncoder.matches(request.getPassword(), dummyPasswordHash);
+            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
+        }
 
         LocalDateTime now = LocalDateTime.now();
 
-        // Kiểm tra khóa do nhập sai nhiều lần
+        // 1a. Khóa vĩnh viễn bởi Admin (status = LOCKED chỉ dành cho Admin)
+        if (user.getStatus() == UserStatus.LOCKED) {
+            throw new AppException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản của bạn đã bị khóa.");
+        }
+
+        // 1b. Khóa tạm thời do nhập sai: chỉ dựa vào lockedUntil, KHÔNG đổi status
         if (user.getLockedUntil() != null) {
             if (user.getLockedUntil().isAfter(now)) {
                 throw new AppException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản đang bị khóa tạm thời. Thử lại sau " + user.getLockedUntil());
-            } else {
-                // Đã hết 15 phút khóa -> Khôi phục về ACTIVE và reset bộ đếm
-                user.setStatus(UserStatus.ACTIVE);
-                user.setLockedUntil(null);
-                user.setFailedLoginAttempts(0);
-                userRepository.save(user);
             }
-        } else if (user.getStatus() == UserStatus.LOCKED) {
-            // Trường hợp bị khóa vĩnh viễn bởi Admin
-            throw new AppException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản của bạn đã bị khóa vĩnh viễn.");
+            // Hết thời gian khóa: chỉ reset bộ đếm, giữ nguyên status gốc
+            // (PENDING_VERIFICATION / SUSPENDED / INACTIVE vẫn bị chặn ở bước 3)
+            user.setLockedUntil(null);
+            user.setFailedLoginAttempts(0);
         }
 
         // 2. Kiểm tra mật khẩu
@@ -163,6 +204,118 @@ public class AuthService {
         if (user.getStatus() == UserStatus.SUSPENDED || user.getStatus() == UserStatus.INACTIVE) {
             throw new AppException(ErrorCode.ACCOUNT_NOT_ACTIVE, "Tài khoản đã bị ngưng hoạt động");
         }
+        return createLoginSession(user, userAgent, clientIp, now);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public LoginResponse loginWithGoogle(GoogleIdentityVerifier.Identity identity, String userAgent, String clientIp) {
+        LocalDateTime now = LocalDateTime.now();
+        User user = userRepository.findIdByGoogleSubject(identity.subject())
+                .flatMap(userRepository::findByIdForUpdate)
+                .orElseGet(() -> createGoogleCustomer(identity, now));
+        requireActiveCustomer(user, now);
+        return createLoginSession(user, userAgent, clientIp, now);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void linkGoogle(UUID userId, GoogleIdentityVerifier.Identity identity) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        requireActiveCustomer(user, LocalDateTime.now());
+        if (!user.getEmail().equalsIgnoreCase(identity.email())) {
+            throw new AppException(ErrorCode.FORBIDDEN, "Email Google phải trùng với email tài khoản.");
+        }
+        if (user.getGoogleSubject() != null && !user.getGoogleSubject().equals(identity.subject())) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS, "Tài khoản đã liên kết với một Google khác.");
+        }
+        if (userRepository.findIdByGoogleSubject(identity.subject()).filter(id -> !id.equals(userId)).isPresent()) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS, "Tài khoản Google đã được liên kết.");
+        }
+        user.setGoogleSubject(identity.subject());
+        userRepository.saveAndFlush(user);
+    }
+
+    private User createGoogleCustomer(GoogleIdentityVerifier.Identity identity, LocalDateTime now) {
+        if (userRepository.existsByEmail(identity.email())) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS, "Hãy đăng nhập bằng mật khẩu rồi liên kết Google.");
+        }
+        return userRepository.saveAndFlush(newSocialCustomer(identity.email(), identity.name())
+                .googleSubject(identity.subject())
+                .status(UserStatus.ACTIVE)
+                .emailVerified(true)
+                .emailVerifiedAt(now)
+                .build());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public LoginResponse loginWithFacebook(FacebookIdentityVerifier.Identity identity,
+                                           String userAgent, String clientIp) {
+        LocalDateTime now = LocalDateTime.now();
+        User user = userRepository.findIdByFacebookSubject(identity.subject())
+                .flatMap(userRepository::findByIdForUpdate).orElse(null);
+        if (user == null) {
+            if (userRepository.existsByEmail(identity.email())) {
+                throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS, "Hãy đăng nhập để liên kết Facebook.");
+            }
+            user = userRepository.saveAndFlush(newSocialCustomer(identity.email(), identity.name())
+                    .facebookSubject(identity.subject())
+                    .status(UserStatus.ACTIVE)
+                    .build());
+        }
+        if (user.getStatus() == UserStatus.PENDING_VERIFICATION) {
+            user.setStatus(UserStatus.ACTIVE);
+        }
+        requireActiveCustomerAccount(user, now);
+        return createLoginSession(user, userAgent, clientIp, now);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void linkFacebook(UUID userId, FacebookIdentityVerifier.Identity identity) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        requireActiveCustomer(user, LocalDateTime.now());
+        if (!user.getEmail().equalsIgnoreCase(identity.email())) {
+            throw new AppException(ErrorCode.FORBIDDEN, "Email Facebook phải trùng với email tài khoản.");
+        }
+        if ((user.getFacebookSubject() != null && !user.getFacebookSubject().equals(identity.subject()))
+                || userRepository.findIdByFacebookSubject(identity.subject()).filter(id -> !id.equals(userId)).isPresent()) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS, "Tài khoản Facebook đã được liên kết.");
+        }
+        user.setFacebookSubject(identity.subject());
+        userRepository.saveAndFlush(user);
+    }
+
+    private User.UserBuilder newSocialCustomer(String email, String name) {
+        Role role = roleRepository.findByName("CUSTOMER")
+                .orElseThrow(() -> new AppException(ErrorCode.INTERNAL_SERVER_ERROR));
+        return User.builder()
+                .email(email)
+                .fullName(name.substring(0, name.offsetByCodePoints(0, Math.min(100, name.codePointCount(0, name.length())))))
+                .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
+                .roles(new HashSet<>(Set.of(role)));
+    }
+
+    private void requireActiveCustomer(User user, LocalDateTime now) {
+        requireActiveCustomerAccount(user, now);
+        if (!user.isEmailVerified()) {
+            throw new AppException(ErrorCode.ACCOUNT_NOT_ACTIVE);
+        }
+    }
+
+    private void requireActiveCustomerAccount(User user, LocalDateTime now) {
+        if (!getUserRoles(user).equals(Set.of("CUSTOMER"))) {
+            throw new AppException(ErrorCode.FORBIDDEN, "Đăng nhập mạng xã hội chỉ dành cho khách hàng.");
+        }
+        if (user.getStatus() == UserStatus.LOCKED
+                || (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now))) {
+            throw new AppException(ErrorCode.ACCOUNT_LOCKED);
+        }
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AppException(ErrorCode.ACCOUNT_NOT_ACTIVE);
+        }
+    }
+
+    private LoginResponse createLoginSession(User user, String userAgent, String clientIp, LocalDateTime now) {
         // Rest số lần nhập sai nếu login thành công
         user.setFailedLoginAttempts(0);
         user.setLockedUntil(null);
@@ -276,7 +429,11 @@ public class AuthService {
         }
 
         // Kích hoạt User
-        User user = tokenEntity.getUser();
+        User user = userRepository.findByIdForUpdate(tokenEntity.getUser().getId())
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_TOKEN, "Token xác thực không hợp lệ"));
+        if (user.getStatus() != UserStatus.PENDING_VERIFICATION || user.isEmailVerified()) {
+            throw new AppException(ErrorCode.INVALID_TOKEN, "Tài khoản không còn chờ xác minh");
+        }
         user.setStatus(UserStatus.ACTIVE);
         user.setEmailVerified(true);
         user.setEmailVerifiedAt(now);
@@ -362,10 +519,11 @@ public class AuthService {
 
     // Vô hiệu hóa MỌI Access Token & Session trên mọi thiết bị
     @Transactional
-    public void logoutAll(User user) {
-//        securityAuditService.revokeAllSessions(user);
-//        authCacheService.evictUser(user.getEmail());
-//        securityAuditService.logSecurityEvent(user, "LOGOUT_ALL", "SUCCESS", "Đã hủy toàn bộ phiên đăng nhập trên tất cả thiết bị");
+    public void logoutAll(UUID userId) {
+        // Luôn load User thật từ DB; principal chỉ là bản sao từ Redis (thiếu passwordHash...)
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
         securityAuditService.revokeAllSessions(
                 user,
                 "Đăng xuất khỏi tất cả thiết bị"
@@ -382,66 +540,102 @@ public class AuthService {
         securityEventRepository.save(event);
     }
 
+    // Gắn userId vào hash: OTP của các user khác nhau không bao giờ trùng nhau
+    private String hashOtp(UUID userId, String otpCode) {
+        return hashSha256(userId + ":" + otpCode);
+    }
+
+    private AppException invalidOtp() {
+        return new AppException(ErrorCode.INVALID_TOKEN, "Mã OTP không chính xác hoặc đã hết hiệu lực");
+    }
+
     // 1. GỬI MÃ OTP
     @Transactional
     public void sendPasswordResetOtp(ForgotPasswordRequest request) {
         User user = userRepository.findByEmail(request.getEmail()).orElse(null);
 
         // Trả về im lặng để tránh lộ email có tồn tại hay không
-        if (user == null || user.getStatus() != UserStatus.ACTIVE) {
+        if (user == null || user.getStatus() != UserStatus.ACTIVE
+                || (user.getFacebookSubject() != null && !user.isEmailVerified())) {
             log.warn("Yêu cầu quên mật khẩu cho email không tồn tại hoặc chưa ACTIVE: {}", request.getEmail());
             return;
         }
 
         LocalDateTime now = LocalDateTime.now();
 
-        // Sinh mã OTP 6 chữ số ngẫu nhiên (VD: 839201)
-        String otpCode = String.format("%06d", java.util.concurrent.ThreadLocalRandom.current().nextInt(1000000));
-        String otpHash = hashSha256(otpCode);
+        // Chống spam: tối đa 1 OTP / 60 giây cho mỗi user (trả về im lặng)
+        boolean inCooldown = passwordResetTokenRepository
+                .findFirstByUser_IdOrderByCreatedAtDesc(user.getId())
+                .map(t -> t.getCreatedAt().plus(OTP_RESEND_COOLDOWN).isAfter(now))
+                .orElse(false);
+        if (inCooldown) {
+            log.warn("Yêu cầu OTP quá nhanh cho user {}", user.getId());
+            return;
+        }
 
-        // Tạo Entity lưu Hash của OTP vào DB
+        // Chỉ một OTP còn hiệu lực tại một thời điểm
+        passwordResetTokenRepository.invalidatePending(user.getId(), now);
+
+        // OTP 6 chữ số sinh bằng nguồn ngẫu nhiên an toàn mật mã
+        String otpCode = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+
         PasswordResetToken resetTokenEntity = PasswordResetToken.builder()
                 .user(user)
-                .otpHash(otpHash)
+                .otpHash(hashOtp(user.getId(), otpCode))
                 .expiresAt(now.plusMinutes(5)) // Mã OTP có hạn 5 phút
                 .createdAt(now)
                 .build();
 
         passwordResetTokenRepository.save(resetTokenEntity);
 
-        // Gửi email chứa mã OTP
         emailService.sendResetPasswordOtpEmail(user.getEmail(), user.getFullName(), otpCode);
 
         securityAuditService.logSecurityEvent(user, "PASSWORD_RESET_OTP_REQUESTED", "SUCCESS", "Gửi mã OTP quên mật khẩu");
     }
 
-    // 2. XÁC THỰC MÃ OTP -> TRẢ VỀ RESET TOKEN
-    @Transactional
+    // 2. XÁC THỰC MÃ OTP -> TRẢ VỀ RESET TOKEN (OTP chỉ xác thực được 1 lần)
+    // noRollbackFor: số lần nhập sai phải được commit dù method ném lỗi
+    @Transactional(noRollbackFor = AppException.class)
     public VerifyOtpResponse verifyPasswordResetOtp(VerifyOtpRequest request) {
-        String otpHash = hashSha256(request.getOtpCode());
         LocalDateTime now = LocalDateTime.now();
 
-        // Tìm OTP record theo Hash
-        PasswordResetToken tokenEntity = passwordResetTokenRepository.findByOtpHash(otpHash)
-                .filter(t -> t.getUser().getEmail().equalsIgnoreCase(request.getEmail()))
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_TOKEN, "Mã OTP không chính xác hoặc email không khớp"));
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(this::invalidOtp);
 
-        if (tokenEntity.getUsedAt() != null) {
-            throw new AppException(ErrorCode.INVALID_TOKEN, "Mã OTP này đã được sử dụng");
-        }
+        // OTP đang chờ xác thực mới nhất (đã khóa PESSIMISTIC_WRITE)
+        PasswordResetToken tokenEntity = passwordResetTokenRepository
+                .findFirstByUser_IdAndUsedAtIsNullAndOtpVerifiedAtIsNullOrderByCreatedAtDesc(user.getId())
+                .orElseThrow(this::invalidOtp);
 
-        if (tokenEntity.getExpiresAt().isBefore(now)) {
+        if (!tokenEntity.getExpiresAt().isAfter(now)) {
             throw new AppException(ErrorCode.EXPIRED_TOKEN, "Mã OTP đã hết hạn (chỉ có hiệu lực 5 phút)");
         }
 
-        // Sinh Reset Token tạm thời (UUID nguyên bản cho Client, Hash lưu DB)
-        String rawResetToken = UUID.randomUUID().toString();
-        String resetTokenHash = hashSha256(rawResetToken);
+        if (tokenEntity.getFailedAttempts() >= MAX_OTP_ATTEMPTS) {
+            tokenEntity.setUsedAt(now);
+            throw new AppException(ErrorCode.TOO_MANY_REQUESTS, "Nhập sai quá nhiều lần. Vui lòng yêu cầu mã mới.");
+        }
 
-        // Cập nhật record: Lưu resetTokenHash và gia hạn 10 phút để người dùng đổi mật khẩu
-        tokenEntity.setResetTokenHash(resetTokenHash);
-        tokenEntity.setExpiresAt(now.plusMinutes(10));
-        passwordResetTokenRepository.save(tokenEntity);
+        byte[] expected = tokenEntity.getOtpHash().getBytes(StandardCharsets.UTF_8);
+        byte[] actual = hashOtp(user.getId(), request.getOtpCode()).getBytes(StandardCharsets.UTF_8);
+
+        // So sánh thời gian hằng định
+        if (!MessageDigest.isEqual(expected, actual)) {
+            int attempts = tokenEntity.getFailedAttempts() + 1;
+            tokenEntity.setFailedAttempts(attempts);
+            if (attempts >= MAX_OTP_ATTEMPTS) {
+                tokenEntity.setUsedAt(now); // Hủy OTP này
+            }
+            securityAuditService.logSecurityEvent(user, "PASSWORD_RESET_OTP_FAILED", "FAILURE",
+                    "Nhập sai OTP lần " + attempts);
+            throw invalidOtp();
+        }
+
+        // Đánh dấu OTP đã xác thực -> không thể verify lại, không gia hạn thêm
+        String rawResetToken = UUID.randomUUID().toString();
+        tokenEntity.setOtpVerifiedAt(now);
+        tokenEntity.setResetTokenHash(hashSha256(rawResetToken));
+        tokenEntity.setExpiresAt(now.plusMinutes(10)); // 10 phút để nhập mật khẩu mới
 
         return VerifyOtpResponse.builder()
                 .resetToken(rawResetToken)
@@ -499,14 +693,15 @@ public class AuthService {
     public void resetPasswordWithToken(ResetPasswordWithTokenRequest request) {
         String resetTokenHash = hashSha256(request.getResetToken());
         LocalDateTime now = LocalDateTime.now();
+        // Khóa bản ghi: chống dùng cùng một reset token ở 2 request song song
         PasswordResetToken tokenEntity = passwordResetTokenRepository
-                        .findByResetTokenHash(resetTokenHash)
+                        .findByResetTokenHashForUpdate(resetTokenHash)
                         .orElseThrow(() -> new AppException(
                                 ErrorCode.INVALID_TOKEN,
                                 "Phiên đặt lại mật khẩu không hợp lệ"
                         ));
 
-        if (tokenEntity.getUsedAt() != null) {
+        if (tokenEntity.getOtpVerifiedAt() == null || tokenEntity.getUsedAt() != null) {
             throw new AppException(
                     ErrorCode.INVALID_TOKEN,
                     "Phiên đặt lại mật khẩu này đã được sử dụng"

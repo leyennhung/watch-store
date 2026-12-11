@@ -9,6 +9,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 @Slf4j
 @Service
@@ -19,6 +20,9 @@ public class EmailService {
 
     @Value("${spring.mail.username}")
     private String fromEmail;
+
+    @Value("${APP_FRONTEND_URL:http://localhost:3000}")
+    private String frontendUrl;
 
     @Async // Chạy trên Thread riêng, không làm nghẽn Request Đăng ký
     public void sendVerificationEmail(String toEmail, String fullName, String rawToken) {
@@ -36,7 +40,7 @@ public class EmailService {
             helper.setSubject("Xác thực tài khoản - Watch Store");
 
             // Tạo link kích hoạt
-            String verifyLink = "http://localhost:8080/api/v1/auth/verify-email?token=" + rawToken;
+            String verifyLink = frontendUrl.replaceFirst("/+$", "") + "/verify-email?token=" + rawToken;
 
             // Nội dung Email HTML
             String htmlContent = """
@@ -53,7 +57,8 @@ public class EmailService {
                     <hr>
                     <p style="font-size: 12px; color: #777;">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>
                 </div>
-            """.formatted(fullName, verifyLink, verifyLink, verifyLink);
+            """.formatted(HtmlUtils.htmlEscape(fullName == null ? "" : fullName),
+                    verifyLink, verifyLink, verifyLink);
 
             helper.setText(htmlContent, true);
             mailSender.send(message);

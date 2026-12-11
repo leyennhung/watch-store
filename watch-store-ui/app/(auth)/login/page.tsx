@@ -6,8 +6,8 @@ import { AUTH_IMAGE } from '@/features/auth/constants/constants';
 
 export const metadata: Metadata = { title: 'Đăng nhập — HORLOGE Geneve' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ registered?: string; passwordReset?: string }> }) {
-  const { registered, passwordReset } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ passwordReset?: string }> }) {
+  const { passwordReset } = await searchParams;
 
   return (
     <main className="min-h-screen bg-[#fbf8f2] px-4 py-8 md:px-10 md:py-12">
@@ -18,11 +18,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {passwordReset === '1' && (
             <p role="status" className="mt-6 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
               Đã đặt lại mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.
-            </p>
-          )}
-          {registered && (
-            <p role="status" className="mt-6 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-              Tài khoản đã được tạo. Vui lòng kiểm tra email kích hoạt tài khoản trước khi đăng nhập.
             </p>
           )}
           <p className="mt-8 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">

@@ -9,7 +9,7 @@ import type { CustomerProfile } from '../../types/customer-profile.type';
 import { CustomerPasswordForm, CustomerProfileForm } from './CustomerAccountForms';
 import CustomerAvatarCard from './CustomerAvatarCard';
 
-export default function CustomerAccountView() {
+export default function CustomerAccountView({ googleStatus, facebookStatus }: { googleStatus?: string; facebookStatus?: string }) {
   const { userId, isCustomer, isLoading } = useAuthUser();
   const [passwordOpenFor, setPasswordOpenFor] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -32,6 +32,37 @@ export default function CustomerAccountView() {
         <div aria-hidden="true" className="mb-4 h-1 w-12 rounded-full bg-[#c5a76a]" />
         <h1 className="font-display text-4xl sm:text-4xl">Thông tin tài khoản</h1>
       </header>
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-5">
+        <h2 className="text-sm font-semibold">Tài khoản liên kết</h2>
+        <div className="flex flex-wrap gap-2">
+        <a href="/api/auth/google?mode=link" className="rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold hover:bg-stone-50">
+          Liên kết Google
+        </a>
+        <a href="/api/auth/facebook?mode=link" className="rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold hover:bg-stone-50">
+          Liên kết Facebook
+        </a>
+        </div>
+        {facebookStatus && (
+          <p role="status" className="w-full text-sm text-stone-700">
+            {facebookStatus === 'linked' ? 'Đã liên kết tài khoản Facebook.'
+              : facebookStatus === 'session' ? 'Phiên đã thay đổi. Hãy đăng nhập lại rồi thử liên kết.'
+                : facebookStatus === 'forbidden' ? 'Hãy chọn Facebook có cùng email với hồ sơ và cấp quyền chia sẻ email.'
+                  : facebookStatus === 'link-conflict' ? 'Tài khoản đã có liên kết Facebook khác.'
+                    : facebookStatus === 'cancelled' ? 'Bạn đã hủy liên kết Facebook.'
+                      : 'Không thể liên kết Facebook. Vui lòng thử lại.'}
+          </p>
+        )}
+        {googleStatus && (
+          <p role="status" className="w-full text-sm text-stone-700">
+            {googleStatus === 'linked' ? 'Đã liên kết tài khoản Google.'
+              : googleStatus === 'session' ? 'Phiên đã thay đổi. Hãy đăng nhập lại rồi thử liên kết.'
+                : googleStatus === 'forbidden' ? 'Hãy chọn tài khoản Google có cùng email với hồ sơ của bạn.'
+                  : googleStatus === 'link-conflict' ? 'Tài khoản đã có liên kết Google khác.'
+                    : googleStatus === 'cancelled' ? 'Bạn đã hủy liên kết Google.'
+                      : 'Không thể liên kết Google. Vui lòng thử lại.'}
+          </p>
+        )}
+      </section>
       <div className={profile.data ? 'grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]' : ''}>
         {profile.data && (
           <CustomerAvatarCard

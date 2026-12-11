@@ -17,6 +17,8 @@ export default function LoginForm() {
 
   const registered = searchParams.get('registered') === '1';
   const expired = searchParams.get('expired') === '1';
+  const googleStatus = searchParams.get('google');
+  const facebookStatus = searchParams.get('facebook');
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,15 +28,31 @@ export default function LoginForm() {
     });
   }
 
-  const handleOAuthLogin = (provider: 'google' | 'facebook') => {
-    window.location.href = `/api/auth/${provider}`;
-  };
-
   return (
     <div className="space-y-5">
       {/* Thông báo */}
       <div aria-live="polite" className="space-y-3 empty:hidden">
-        {registered && (
+        {!error && facebookStatus && (
+          <div role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            {facebookStatus === 'existing'
+              ? 'Email này đã có tài khoản. Hãy đăng nhập theo cách bạn thường dùng, rồi liên kết Facebook trong Thông tin tài khoản.'
+              : facebookStatus === 'cancelled' ? 'Bạn đã hủy đăng nhập Facebook.'
+                  : facebookStatus === 'forbidden' ? 'Tài khoản này không thể đăng nhập Facebook. Hãy kiểm tra quyền chia sẻ email.'
+                    : facebookStatus === 'session' ? 'Hãy đăng nhập lại trước khi liên kết Facebook.'
+                      : 'Không thể đăng nhập bằng Facebook. Vui lòng thử lại.'}
+          </div>
+        )}
+        {!error && googleStatus && (
+          <p role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            {googleStatus === 'existing'
+              ? 'Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu, rồi mở Thông tin tài khoản để liên kết Google.'
+              : googleStatus === 'cancelled' ? 'Bạn đã hủy đăng nhập Google.'
+                : googleStatus === 'session' ? 'Hãy đăng nhập lại trước khi liên kết Google.'
+                  : googleStatus === 'forbidden' ? 'Tài khoản này không thể đăng nhập bằng Google.'
+                    : 'Không thể đăng nhập bằng Google. Vui lòng thử lại.'}
+          </p>
+        )}
+        {registered && !error && (
           <p role="status" className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
             Bạn đã đăng ký xong. Hãy kiểm tra email để xác nhận tài khoản nhé.
           </p>
@@ -45,9 +63,15 @@ export default function LoginForm() {
           </p>
         )}
         {error && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
-            {error}
-          </p>
+          <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <p>{error}</p>
+            {error === 'Tài khoản chưa được xác thực email' && (
+              <p className="mt-1">
+                Hãy kiểm tra hộp thư để kích hoạt tài khoản.{' '}
+                <Link href="/resend-verification" className="font-semibold underline">Gửi lại email xác minh</Link>
+              </p>
+            )}
+          </div>
         )}
       </div>
 
@@ -119,22 +143,20 @@ export default function LoginForm() {
 
       {/* Đăng nhập bằng mạng xã hội */}
       <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => handleOAuthLogin('google')}
+        <a
+          href="/api/auth/google"
           className="flex items-center justify-center gap-2 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
         >
           <GoogleIcon />
           <span>Google</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleOAuthLogin('facebook')}
+        </a>
+        <a
+          href="/api/auth/facebook"
           className="flex items-center justify-center gap-2 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
         >
           <FacebookIcon />
           <span>Facebook</span>
-        </button>
+        </a>
       </div>
 
       <p className="text-center text-sm text-stone-600">

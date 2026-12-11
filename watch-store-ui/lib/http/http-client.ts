@@ -24,12 +24,6 @@ type ApiEnvelope<T> = {
   data?: T;
 };
 
-type RefreshResponse = {
-  accessToken: string;
-  refreshToken: string;
-  tokenType?: string;
-};
-
 export type ApiErrorSource = 'HTTP' | 'NETWORK' | 'SESSION' | 'RESPONSE' | 'UNKNOWN';
 
 export class ApiError extends Error {
@@ -152,53 +146,13 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 /**
- * Chỉ tạo một refresh request tại một thời điểm.
- * Những request khác đang nhận 401 sẽ dùng chung kết quả.
+ * Refresh Access Token qua route Next.js /api/auth/refresh.
+ * - refresh_token là HttpOnly: JS không đọc được, route server tự gửi lên Spring Boot.
+ * - Trong một tab: các request nhận 401 dùng chung một refresh request (refreshTask).
+ * - Giữa các tab: navigator.locks bảo đảm chỉ một tab refresh tại một thời điểm.
  */
-// let refreshPromise: Promise<boolean> | null = null;
+const REFRESH_LOCK_NAME = 'watch-store-auth-refresh';
 
-// async function performRefresh(): Promise<boolean> {
-//   const refreshToken = tokenStorage.getRefreshToken();
-//   if (!refreshToken) return false;
-//   try {
-//     const response = await fetch(buildApiUrl('/auth/refresh'), {
-//       method: 'POST',
-//       headers: {
-//         Accept: 'application/json',
-//         'Content-Type': 'application/json',
-//       },
-//       body: JSON.stringify({ refreshToken }),
-//     });
-//     if (!response.ok) return false;
-//     const body = await readBody(response);
-
-//     // Controller Spring Boot của bạn có thể trả LoginResponse trực tiếp,
-//     // trong khi API khác có thể trả { code, message, data }.
-//     const envelope = getEnvelope<RefreshResponse>(body);
-//         if (envelope && (envelope.code < 200 || envelope.code >= 300)) {
-//           return false;
-//         }
-//     const result = envelope ? envelope.data : body as RefreshResponse;
-
-//     if (!result || typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string') {
-//       return false;
-//     }
-//     tokenStorage.setTokens(result.accessToken, result.refreshToken);
-//     return true;
-//   } catch {
-//     return false;
-//   }
-// }
-
-// function refreshAccessToken(): Promise<boolean> {
-//   if (!refreshPromise) {
-//     refreshPromise = performRefresh().finally(() => {
-//       refreshPromise = null;
-//     });
-//   }
-
-//   return refreshPromise;
-// }
 type RefreshTask = {
   sessionVersion: number;
   promise: Promise<boolean>;
@@ -208,78 +162,47 @@ let refreshTask: RefreshTask | null = null;
 
 async function performRefresh(
   sessionVersion: number,
+  staleAccessToken: string | null,
 ): Promise<boolean> {
-  if (!authSession.isCurrent(sessionVersion)) {
-    return false;
-  }
-
-  const refreshToken = tokenStorage.getRefreshToken();
-
-  if (!refreshToken) return false;
-
-  try {
-    const response = await fetch(
-      buildApiUrl('/auth/refresh'),
-      {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ refreshToken }),
-      },
-    );
-
-    if (!response.ok) return false;
-
-    const body = await readBody(response);
-
-    const envelope = getEnvelope<RefreshResponse>(body);
-
-    if (
-      envelope &&
-      (envelope.code < 200 || envelope.code >= 300)
-    ) {
-      return false;
-    }
-
-    const result = envelope
-      ? envelope.data
-      : (body as RefreshResponse);
-
-    if (
-      !result ||
-      typeof result.accessToken !== 'string' ||
-      typeof result.refreshToken !== 'string' ||
-      !result.accessToken ||
-      !result.refreshToken
-    ) {
-      return false;
-    }
-
-    // Kiểm tra phiên trước khi lưu Token mới
+  const run = async (): Promise<boolean> => {
     if (!authSession.isCurrent(sessionVersion)) {
       return false;
     }
 
-    // Đảm bảo Refresh Token chưa bị thay thế
-    if (tokenStorage.getRefreshToken() !== refreshToken) {
-      return false;
+    // Tab khác có thể đã refresh xong trong lúc chờ lock (cookie dùng chung)
+    const current = tokenStorage.getAccessToken();
+    if (current && current !== staleAccessToken) {
+      return true;
     }
 
-    tokenStorage.setTokens(
-      result.accessToken,
-      result.refreshToken,
-    );
+    try {
+      const response = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
 
-    return true;
-  } catch {
-    return false;
+      if (!response.ok) return false;
+
+      // Kiểm tra phiên trước khi chấp nhận kết quả
+      if (!authSession.isCurrent(sessionVersion)) return false;
+
+      return Boolean(tokenStorage.getAccessToken());
+    } catch {
+      return false;
+    }
+  };
+
+  if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+    return navigator.locks.request(REFRESH_LOCK_NAME, run);
   }
+
+  return run();
 }
 
 function refreshAccessToken(
   sessionVersion: number,
+  staleAccessToken: string | null,
 ): Promise<boolean> {
   if (!authSession.isCurrent(sessionVersion)) {
     return Promise.resolve(false);
@@ -290,7 +213,7 @@ function refreshAccessToken(
     return refreshTask.promise;
   }
 
-  const promise = performRefresh(sessionVersion)
+  const promise = performRefresh(sessionVersion, staleAccessToken)
     .finally(() => {
       // Không xóa refresh task của phiên mới
       if (refreshTask?.promise === promise) {
@@ -433,7 +356,7 @@ async function request<T>(
       Boolean(currentToken) && currentToken !== accessToken;
 
     const refreshed =
-      tokenAlreadyRefreshed || await refreshAccessToken(sessionVersion);
+      tokenAlreadyRefreshed || await refreshAccessToken(sessionVersion, accessToken);
 
     assertCurrentSession(sessionVersion);
 

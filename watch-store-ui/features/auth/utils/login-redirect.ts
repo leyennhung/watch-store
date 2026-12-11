@@ -1,7 +1,7 @@
 
 import type { LoginResponse } from '@/features/auth/types/auth.type';
 
-export function getLoginRedirect(user: LoginResponse): string {
+export function getLoginRedirect(user: Pick<LoginResponse, 'roles'>): string {
   const roles = new Set(user.roles ?? []);
 
   // ADMIN luôn vào dashboard.
