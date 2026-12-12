@@ -4,7 +4,7 @@ export type CartUnavailableReason =
   | 'OUT_OF_STOCK'
   | 'INSUFFICIENT_STOCK';
 
-// Thuộc tính của biến thể
+// Thuộc tính của phiên bản
 export interface CartAttribute {
   attributeId: number;
   attributeName: string;

@@ -55,10 +55,8 @@ export default function CustomerOrders({ orders, loading, error, onRetry, onPage
                 ))}
               </tbody>
             </table>
-            <div className="px-4">
-              <OrderPagination page={orders.page} size={orders.size} totalElements={orders.totalElements}
-                onPageChange={onPageChange} />
-            </div>
+            <OrderPagination admin page={orders.page} size={orders.size} totalElements={orders.totalElements}
+              onPageChange={onPageChange} />
           </>
         )}
     </section>

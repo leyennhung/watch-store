@@ -75,8 +75,8 @@ export default function StaffTable({
   onChangeStatus,
 }: Props) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[1050px] text-left text-xs">
+    <div data-admin-table-container className="min-w-0 w-full">
+      <table data-admin-fit-table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             {[
@@ -116,11 +116,11 @@ export default function StaffTable({
                   isLocked ? 'bg-red-50/30' : ''
                 }`}
               >
-                <td className="px-3 py-3 text-stone-500">
+                <td data-admin-cell="Thứ tự" className="px-3 py-3 text-stone-500">
                   {page * size + index + 1}
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Nhân viên" className="px-3 py-3">
                   <div className="flex items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e8edf5] text-[11px] font-semibold text-[#0f1f3d]">
                       {initials(employee.fullName)}
@@ -142,7 +142,7 @@ export default function StaffTable({
                   </div>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Liên hệ" className="px-3 py-3">
                   <span className="block text-stone-700">
                     {employee.phone || '—'}
                   </span>
@@ -152,7 +152,7 @@ export default function StaffTable({
                   </span>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Vai trò" className="px-3 py-3">
                   <div className="flex flex-wrap gap-1">
                     {employee.roles.map((role) => (
                       <span
@@ -165,7 +165,7 @@ export default function StaffTable({
                   </div>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Trạng thái" className="px-3 py-3">
                   <span
                     className={`inline-block rounded-full px-2.5 py-1 text-[10px] font-semibold ${status.cls}`}
                   >
@@ -173,7 +173,7 @@ export default function StaffTable({
                   </span>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Xác minh email" className="px-3 py-3">
                   {employee.emailVerified ? (
                     <span className="font-medium text-emerald-700">
                       ✓ Đã xác minh
@@ -185,15 +185,15 @@ export default function StaffTable({
                   )}
                 </td>
 
-                <td className="whitespace-nowrap px-3 py-3 text-stone-600">
+                <td data-admin-cell="Ngày tạo" className="whitespace-nowrap px-3 py-3 text-stone-600">
                   {formatDate(employee.createdAt)}
                 </td>
 
-                <td className="whitespace-nowrap px-3 py-3 text-stone-600">
+                <td data-admin-cell="Đăng nhập gần nhất" className="whitespace-nowrap px-3 py-3 text-stone-600">
                   {formatDate(employee.lastLoginAt)}
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Thao tác" className="px-3 py-3">
                     <div className="flex items-center gap-1.5">
                         {/* Xem chi tiết nhân viên */}
                         <Link

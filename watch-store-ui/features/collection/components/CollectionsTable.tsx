@@ -30,8 +30,8 @@ export default function CollectionsTable({
   onToggleStatus,
 }: Props) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[850px] text-left text-xs">
+    <div data-admin-table-container className="min-w-0 w-full">
+      <table data-admin-fit-table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             {/* STT SORT */}
@@ -92,12 +92,12 @@ export default function CollectionsTable({
                 className="border-b border-stone-100 align-middle hover:bg-[#fcfaf5]"
               >
                 {/* STT */}
-                <td className="px-3 py-3 font-semibold text-stone-500">
+                <td data-admin-cell="Thứ tự" className="px-3 py-3 font-semibold text-stone-500">
                   {String(number).padStart(2, '0')}
                 </td>
 
                 {/* COLLECTION */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Bộ sưu tập" className="px-3 py-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded bg-[#f6f2e9]">
                       {c.image ? (
@@ -127,14 +127,14 @@ export default function CollectionsTable({
                 </td>
 
                 {/* BRAND */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Thương hiệu" className="px-3 py-3">
                   <span className="rounded bg-[#efe9dc] px-2 py-1 text-[10px] text-stone-700">
                     {c.brandName}
                   </span>
                 </td>
 
                 {/* STATUS */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Trạng thái" className="px-3 py-3">
                   <span
                     className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase ${
                       active
@@ -147,14 +147,14 @@ export default function CollectionsTable({
                 </td>
 
                 {/* UPDATED AT */}
-                <td className="whitespace-nowrap px-3 py-3 text-stone-500">
+                <td data-admin-cell="Cập nhật" className="whitespace-nowrap px-3 py-3 text-stone-500">
                   {c.updatedAt
                     ? new Date(c.updatedAt).toLocaleDateString('vi-VN')
                     : '—'}
                 </td>
 
                 {/* ACTIONS */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Thao tác" className="px-3 py-3">
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"

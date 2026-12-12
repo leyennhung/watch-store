@@ -21,7 +21,7 @@ export default function Gallery({
     (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
   );
 
-  // Tìm ảnh thuộc biến thể đang chọn
+  // Tìm ảnh thuộc phiên bản đang chọn
   const variantImageIndex =
     selectedVariantId === null
       ? -1
@@ -36,7 +36,7 @@ export default function Gallery({
   // Ảnh chính
   const [selectedImageId, setSelectedImageId] = useState<number | null>(initialImage?.id ?? null);
 
-  // Tính vị trí thumbnail để ảnh biến thể nằm trong vùng 4 ảnh
+  // Tính vị trí thumbnail để ảnh phiên bản nằm trong vùng 4 ảnh
   const initialStartIndex = Math.max( 0, initialImageIndex - VISIBLE_COUNT + 1);
 
   const [startIndex, setStartIndex] = useState(initialStartIndex);
