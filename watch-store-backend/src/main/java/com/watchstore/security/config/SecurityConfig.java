@@ -51,6 +51,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                                 // Cho phép TẤT CẢ các request Preflight (OPTIONS) đi qua mà không cần xác thực
                                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/api/v1/chatbot/messages").permitAll()
 
                                 // Công khai các endpoint Auth
                                 .requestMatchers(
