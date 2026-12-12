@@ -161,6 +161,7 @@ export interface ProductListResponse {
 }
 
 export interface ProductListParams extends Partial<ProductFilters> {
+  collectionId?: number;
   page?: number;
   size?: number;
 }
