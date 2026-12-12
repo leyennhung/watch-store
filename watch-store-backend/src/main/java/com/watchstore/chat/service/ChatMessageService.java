@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -73,7 +74,12 @@ public class ChatMessageService {
      * @throws ChatException 404 nếu không có quyền xem, 409 nếu hội thoại đã đóng/không cho phép gửi,
      *                       429 nếu vượt rate limit, 400/409 nếu nội dung hoặc tệp đính kèm không hợp lệ
      */
-    @Transactional
+    /*
+     * READ COMMITTED: lần kiểm tra trùng thứ hai (sau khi giữ khóa hội thoại) phải thấy tin vừa được
+     * request song song commit. Ở REPEATABLE READ (mặc định InnoDB), lần kiểm tra đầu tiên đã tạo snapshot
+     * nên lần kiểm tra lại không thấy tin mới và chèn bản trùng (đã tái hiện: 3 request cùng clientMessageId).
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SendResult send(ChatActor actor, Long conversationId, SendMessageRequest request) {
         String content = normalizeContent(request.getContent());
         List<Long> attachmentIds = distinct(request.getAttachmentIds());

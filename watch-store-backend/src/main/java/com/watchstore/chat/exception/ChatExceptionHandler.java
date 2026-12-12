@@ -7,6 +7,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -38,6 +39,15 @@ public class ChatExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleConcurrency(RuntimeException e) {
         log.warn("Xung đột cập nhật đồng thời trong module chat: {}", e.getClass().getSimpleName());
         return build(ChatErrorCode.CHAT_CONCURRENT_UPDATE, null, Map.of());
+    }
+
+    /**
+     * Không đủ quyền theo @PreAuthorize của controller chat (ví dụ khách gọi API quản lý, staff chưa được cấp
+     * CUSTOMER_SUPPORT): trả 403. Nếu để GlobalExceptionHandler xử lý, handler Exception chung trả 500.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException e) {
+        return build(ChatErrorCode.CHAT_FORBIDDEN, null, Map.of());
     }
 
     private ResponseEntity<ApiResponse<Object>> build(ChatErrorCode code, String message, Map<String, Object> details) {
