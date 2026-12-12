@@ -1,8 +1,10 @@
 'use client';
 
+import AdminFilterPanel, { AdminFilterReset, AdminFilterSearch, ADMIN_FILTER_INPUT, ADMIN_FILTER_ROW, ADMIN_FILTER_FIELD } from '@/components/admin/AdminFilterPanel';
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 import SupplierDialog, { type SupplierDialogAction } from './SupplierDialog';
 import { adminSupplierService } from '../services/admin-supplier.service';
@@ -91,8 +93,8 @@ export default function SuppliersView() {
         <p className="text-[11px] uppercase tracking-wider text-stone-500">Admin / Kho &amp; cung ứng</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl sm:text-4xl">Quản lý nhà cung cấp</h1>
-            <p className="mt-2 text-sm text-stone-600">Quản lý thông tin liên hệ và trạng thái của nhà cung cấp.</p>
+            <AdminPageTitle section="Nhà cung cấp">Quản lý nhà cung cấp</AdminPageTitle>
+            <p data-admin-description>Quản lý thông tin liên hệ và trạng thái của nhà cung cấp.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => exportCsv(filtered)} disabled={!filtered.length || suppliers.isError} className={button}>
@@ -116,22 +118,23 @@ export default function SuppliersView() {
           ))}
         </dl>
       )}
+      <AdminFilterPanel className={ADMIN_FILTER_ROW}>
+        <AdminFilterSearch>
+          <input aria-label="Tìm nhà cung cấp" className={ADMIN_FILTER_INPUT} value={keyword}
+            placeholder="Tìm theo mã, tên hoặc thông tin liên hệ"
+            onChange={event => { setKeyword(event.target.value); setPage(1); }} />
+        </AdminFilterSearch>
+        <select aria-label="Lọc theo trạng thái" value={status}
+          className={ADMIN_FILTER_FIELD}
+          onChange={event => { setStatus(event.target.value as SupplierStatus | 'all'); setPage(1); }}>
+          <option value="all">Tất cả trạng thái</option>
+          <option value="ACTIVE">Đang hoạt động</option>
+          <option value="INACTIVE">Ngừng hoạt động</option>
+        </select>
+        <AdminFilterReset onClick={() => { setKeyword(''); setStatus('all'); setPage(1); }} />
+      </AdminFilterPanel>
+
       <section className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center gap-3 border-b border-stone-200 p-4">
-          <label className="flex min-w-0 basis-full items-center gap-2 rounded-md border border-stone-300 px-3 py-2 text-sm sm:basis-auto sm:flex-1">
-            <Search size={16} className="shrink-0 text-stone-500" aria-hidden="true" />
-            <input aria-label="Tìm nhà cung cấp" className="w-full outline-none" value={keyword}
-              placeholder="Tìm theo mã, tên hoặc thông tin liên hệ"
-              onChange={event => { setKeyword(event.target.value); setPage(1); }} />
-          </label>
-          <select aria-label="Lọc theo trạng thái" value={status}
-            className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm"
-            onChange={event => { setStatus(event.target.value as SupplierStatus | 'all'); setPage(1); }}>
-            <option value="all">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang hoạt động</option>
-            <option value="INACTIVE">Ngừng hoạt động</option>
-          </select>
-        </div>
         {suppliers.isPending ? <p role="status" className="p-5 text-sm text-stone-600">Đang tải nhà cung cấp…</p>
           : suppliers.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm text-red-700">
             <span>{suppliers.error.message}</span>
@@ -192,7 +195,7 @@ export default function SuppliersView() {
             </table>
           )}
         {filtered.length > 0 && !suppliers.isError && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 px-4 py-3 text-xs text-stone-600">
+          <div data-admin-pagination className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 px-4 py-3 text-xs text-stone-600">
             <span>{filtered.length} nhà cung cấp · Trang {currentPage}/{pageCount}</span>
             {pageCount > 1 && <div className="flex gap-2">
               <button type="button" className={button} disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Trước</button>

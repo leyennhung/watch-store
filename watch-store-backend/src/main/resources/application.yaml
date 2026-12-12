@@ -16,7 +16,7 @@ server:
 jwt:
   # Ưu tiên lấy từ biến môi trường JWT_SECRET, nếu không có mới dùng secret dev
   secret: ${JWT_SECRET:}
-  access-expiration: ${JWT_ACCESS_EXPIRATION:900000} # 15 phút
+  access-expiration: ${JWT_ACCESS_EXPIRATION:1800000} # 30 phút
   refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000} # 7 ngày
 
 cloudinary:

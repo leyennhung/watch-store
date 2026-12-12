@@ -1,3 +1,4 @@
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import { Download } from 'lucide-react';
 import type { RevenueReport } from '../types/revenue-report.type';
 import { paymentLabels } from '../utils/revenue-display';
@@ -45,7 +46,7 @@ export default function RevenueReportHeader({ report, busy }: {
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="text-[11px] text-stone-500">ADMIN / BÁO CÁO & THỐNG KÊ / <b className="text-[#9a7b3c]">DOANH THU</b></p>
-        <h1 className="mt-2 font-display text-3xl sm:text-4xl">Thống kê doanh thu</h1>
+        <AdminPageTitle section="Báo cáo &amp; thống kê" className="mt-2">Thống kê doanh thu</AdminPageTitle>
       </div>
       <button type="button" className={primary} disabled={!report || busy}
         onClick={() => { if (report) exportReport(report); }}>

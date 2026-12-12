@@ -1,6 +1,8 @@
 
 'use client';
 
+import AdminFilterPanel, { AdminFilterReset, AdminFilterSearch, ADMIN_FILTER_INPUT, ADMIN_FILTER_ROW, ADMIN_FILTER_FIELD } from '@/components/admin/AdminFilterPanel';
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import {
   useCallback,
   useEffect,
@@ -301,8 +303,6 @@ export default function MovementsView() {
     URL.revokeObjectURL(url);
   }
 
-  const sel =
-    'rounded border border-stone-300 bg-white px-3 py-2.5 text-xs outline-none focus:border-[#9a7b3c]';
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -315,19 +315,16 @@ export default function MovementsView() {
           </b>
         </p>
 
-        <span className="mt-3 inline-block rounded border border-stone-200 bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#9a7b3c]">
-          Bộ máy đồng hồ
-        </span>
 
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl text-[#0f1f3d] md:text-4xl">
-              Quản Lý Bộ Máy
-            </h1>
+            <AdminPageTitle section="Bộ máy đồng hồ">
+              Quản lý bộ máy
+            </AdminPageTitle>
 
-            <p className="mt-3 max-w-md text-sm text-stone-500">
+            <p data-admin-description>
               Quản lý các bộ máy đồng hồ, thông số kỹ thuật
-              và nhà sản xuất trên website HORLOGE Genève.
+              và nhà sản xuất trên website WINNIEE.
             </p>
           </div>
 
@@ -376,11 +373,9 @@ export default function MovementsView() {
       <MovementsStats movements={movements} />
 
       {/* FILTERS */}
-      <section className="rounded-xl border border-stone-200 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded border border-stone-300 px-3 py-2.5 text-xs">
-            <span className="text-stone-400">⌕</span>
-
+      <AdminFilterPanel>
+        <div className={ADMIN_FILTER_ROW}>
+          <AdminFilterSearch>
             <input
               value={q}
               onChange={e => {
@@ -389,9 +384,9 @@ export default function MovementsView() {
               }}
               placeholder="Tìm tên bộ máy, nhà sản xuất…"
               aria-label="Tìm bộ máy"
-              className="w-full outline-none"
+              className={ADMIN_FILTER_INPUT}
             />
-          </label>
+          </AdminFilterSearch>
 
           <select
             aria-label="Loại bộ máy"
@@ -400,7 +395,7 @@ export default function MovementsView() {
               setType(e.target.value as TypeFilter);
               setPage(1);
             }}
-            className={sel}
+            className={ADMIN_FILTER_FIELD}
           >
             <option value="all">Tất cả loại bộ máy</option>
 
@@ -418,7 +413,7 @@ export default function MovementsView() {
               setManufacturer(e.target.value);
               setPage(1);
             }}
-            className={sel}
+            className={ADMIN_FILTER_FIELD}
           >
             <option value="all">Tất cả nhà sản xuất</option>
 
@@ -429,17 +424,9 @@ export default function MovementsView() {
             ))}
           </select>
 
-          <button
-            type="button"
-            onClick={reset}
-            aria-label="Đặt lại bộ lọc"
-            title="Đặt lại bộ lọc"
-            className="rounded border border-stone-300 px-3 py-2.5 text-xs"
-          >
-            ↻
-          </button>
+          <AdminFilterReset onClick={reset} />
         </div>
-      </section>
+      </AdminFilterPanel>
 
       {/* TABLE + PAGINATION */}
       <section className="overflow-hidden rounded-xl border border-stone-200 bg-white">
@@ -486,7 +473,7 @@ export default function MovementsView() {
         )}
 
         {!loading && !error && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-[#f6f2e9] px-4 py-3 text-xs text-stone-600">
+          <div data-admin-pagination className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-[#f6f2e9] px-4 py-3 text-xs text-stone-600">
             <span>
               Đang hiển thị <b>{shown.length}</b> trên tổng số{' '}
               <b>{filtered.length}</b> bộ máy

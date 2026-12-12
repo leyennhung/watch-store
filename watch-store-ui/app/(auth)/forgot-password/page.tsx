@@ -3,7 +3,7 @@ import ForgotPasswordForm from '@/features/auth/components/ForgotPasswordForm';
 import LoginAside from '@/features/auth/components/LoginAside';
 import { AUTH_IMAGE } from '@/features/auth/constants/constants';
 
-export const metadata: Metadata = { title: 'Quên mật khẩu — HORLOGE Geneve' };
+export const metadata: Metadata = { title: 'Quên mật khẩu — WINNIEE' };
 
 export default function ForgotPasswordPage() {
   return (

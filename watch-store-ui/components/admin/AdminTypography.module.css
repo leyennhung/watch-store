@@ -1,0 +1,250 @@
+.content {
+  --admin-text: #0f1f3d;
+  --admin-muted: #57534e;
+  --admin-copy-size: 0.875rem;
+  --admin-compact-size: 0.75rem;
+}
+
+.content :where([data-admin-description], label, legend, th, td, button, [role=button], [data-admin-action]):not(:where([data-admin-print] *)) {
+  font-family: var(--font-montserrat), system-ui, sans-serif;
+}
+
+.content :where([data-admin-description]):not(:where([data-admin-print] *)) {
+  margin-block-start: 0.5rem;
+  max-inline-size: 90ch;
+  color: var(--admin-muted);
+  font-size: var(--admin-copy-size);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.content :where(label, legend):not(:where([data-admin-print] *, .sr-only)) {
+  color: var(--admin-text);
+  font-size: var(--admin-compact-size);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.content :where(th, td):not(:where([data-admin-print] *)) {
+  font-size: var(--admin-compact-size);
+  line-height: 1.5;
+}
+
+.content :where(thead th):not(:where([data-admin-print] *)) {
+  color: var(--admin-text);
+  font-weight: 600;
+}
+
+.content :where(td, tbody th):not(:where(
+  [data-admin-print] *,
+  [class*=text-red-], [class*=text-amber-], [class*=text-green-],
+  [class*=text-emerald-], [class*=text-blue-], [class*=text-white]
+)) {
+  color: var(--admin-muted);
+}
+
+.content :where(button, [role=button], [data-admin-action]):not(:where([data-admin-print] *)) {
+  font-size: var(--admin-compact-size);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Các nút có màu riêng theo trạng thái hoặc phiên bản vẫn dùng màu của component. */
+.content :where(button, [role=button], [data-admin-action]):not(:where(
+  [data-admin-print] *,
+  [class*=text-white], [class*=text-red-], [class*=text-amber-],
+  [class*=text-green-], [class*=text-emerald-], [class*=text-blue-],
+  [class*=text-indigo-], [class*=text-violet-], [class*=text-purple-],
+  [class*=text-yellow-], [class*=text-orange-], [class*=text-teal-],
+  [class*=text-rose-], [class*=text-sky-], [class*=text-\[\#]
+)) {
+  color: var(--admin-text);
+}
+
+.content :where(table):not(:where([data-admin-print] *)) {
+  --admin-cell-inline: 0.75rem;
+  --admin-cell-block: 0.625rem;
+  --admin-row-height: 3.25rem;
+}
+
+.content :where(thead, thead tr):not(:where([data-admin-print] *)) {
+  background-color: #f6f2e9;
+}
+
+.content :where(thead th):not(:where([data-admin-print] *)) {
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.content :where(table:not([class~=block]) tr):not(:where([data-admin-print] *)) {
+  height: var(--admin-row-height);
+}
+
+.content :where(table:not([class~=block]) th, table:not([class~=block]) td):not(:where([colspan], [data-admin-print] *)) {
+  padding: var(--admin-cell-block) var(--admin-cell-inline);
+  vertical-align: middle;
+}
+
+@media (min-width: 64rem) {
+  .content :where(table[class~=lg\:table] tr):not(:where([data-admin-print] *)) {
+    height: var(--admin-row-height);
+  }
+
+  .content :where(table[class~=lg\:table] th, table[class~=lg\:table] td):not(:where([colspan], [data-admin-print] *)) {
+    padding: var(--admin-cell-block) var(--admin-cell-inline);
+    vertical-align: middle;
+  }
+}
+
+@media (min-width: 80rem) {
+  .content :where(table[class~=xl\:table] tr):not(:where([data-admin-print] *)) {
+    height: var(--admin-row-height);
+  }
+
+  .content :where(table[class~=xl\:table] th, table[class~=xl\:table] td):not(:where([colspan], [data-admin-print] *)) {
+    padding: var(--admin-cell-block) var(--admin-cell-inline);
+    vertical-align: middle;
+  }
+}
+
+.content :where(tbody td button, tbody td:last-child a[class*=rounded], tbody td a[data-admin-action], [data-admin-pagination] button):not(:where([data-admin-print] *)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  min-width: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid #d6d3d1;
+  border-radius: 0.375rem;
+  white-space: nowrap;
+  font-size: var(--admin-compact-size);
+  font-weight: 600;
+}
+
+.content :where(tbody td button, tbody td:last-child a[class*=rounded], tbody td a[data-admin-action]):not(:where([data-admin-print] *)) {
+  font-size: 0.6875rem;
+}
+
+.content :where(tbody td button, tbody td:last-child a[class*=rounded], tbody td a[data-admin-action], [data-admin-pagination] button):not(:where([data-admin-print] *, [class*=text-white], [aria-current=page])) {
+  background-color: #fff;
+}
+
+.content :where(tbody td button, tbody td:last-child a[class*=rounded], tbody td a[data-admin-action], [data-admin-pagination] button):not(:where([data-admin-print] *, :disabled, [class*=text-white], [aria-current=page])):hover {
+  border-color: #b28b40;
+  background-color: #fbf8f2;
+}
+
+.content :where([data-admin-pagination]) {
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid #e7e5e4;
+  background-color: #fbf8f2;
+  color: var(--admin-muted);
+  font-size: var(--admin-compact-size);
+}
+
+.content :where([data-admin-pagination] > div) {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.content :where([data-admin-pagination] > p) {
+  color: inherit;
+  font-size: inherit;
+}
+
+.content :where([data-admin-pagination] button[aria-current=page]) {
+  border-color: var(--admin-text);
+  background-color: var(--admin-text);
+  color: #fff;
+}
+
+.content :where([data-admin-pagination] button:disabled) {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.content :where([data-admin-table-container]) {
+  container: admin-table / inline-size;
+}
+
+.content :where([data-admin-fit-table]) {
+  width: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
+.content :where([data-admin-fit-table] th, [data-admin-fit-table] td, [data-admin-fit-table] td [class~=whitespace-nowrap]) {
+  white-space: normal;
+}
+
+.content :where([data-admin-fit-table] td button, [data-admin-fit-table] td a[data-admin-action], [data-admin-fit-table] td:last-child a[class*=rounded]) {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+@container admin-table (width < 68rem) {
+  .content :where([data-admin-fit-table], [data-admin-fit-table] tbody) {
+    display: block;
+  }
+
+  .content :where([data-admin-fit-table] colgroup) {
+    display: none;
+  }
+
+  .content :where([data-admin-fit-table] thead:not(:has(button, input)), [data-admin-fit-table] thead th:not(:has(button, input))) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .content :where([data-admin-fit-table] thead:has(button, input), [data-admin-fit-table] thead tr:has(button, input)) {
+    display: block;
+    height: auto;
+  }
+
+  .content :where([data-admin-fit-table] thead th:has(button, input)) {
+    display: inline-block;
+  }
+
+  .content :where([data-admin-fit-table] tbody tr) {
+    display: grid;
+    height: auto;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0.75rem;
+    padding: 0.875rem;
+  }
+
+  .content :where([data-admin-fit-table] [data-admin-cell]) {
+    display: block;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    text-align: start;
+  }
+
+  .content :where([data-admin-fit-table] [data-admin-cell])::before {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--admin-muted);
+    content: attr(data-admin-cell);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+  }
+
+  .content :where([data-admin-fit-table] tbody td[colspan]) {
+    grid-column: 1 / -1;
+  }
+
+  .content :where([data-admin-fit-table] [data-admin-cell] > div[class~=flex]) {
+    flex-wrap: wrap;
+  }
+}

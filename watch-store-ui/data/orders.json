@@ -1,0 +1,1037 @@
+[
+  {
+    "id": "HG-2025-8892",
+    "created_at": "2026-10-13T14:28:00",
+    "channel": "Horloge E-Store VN",
+    "status": "PREPARING",
+    "customer": {
+      "code": "CUST-VN-0091",
+      "name": "Nguyễn Văn Hoàng",
+      "phone": "0912888777",
+      "email": "hoang.nguyen@invest-luxury.example",
+      "tier": "VIP IV"
+    },
+    "shipping": {
+      "method": "express",
+      "address": "Tầng 18, Tòa nhà Lotte Center, 54 Liễu Giai, Phường Cống Vị, Quận Ba Đình, Hà Nội",
+      "note": "Hẹn giao ngoài giờ hành chính, gọi trước 15 phút."
+    },
+    "payment": {
+      "method": "cod",
+      "status": "UNPAID"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0001-4a10-9a01-000000000001",
+        "name": "Chronographe Squelette Navy",
+        "sku": "HG-01-SN-01",
+        "image": "https://nicewatch.vn/wp-content/uploads/2022/05/Thomas-Earnshaw-ES-8250-02-2-600x600.jpg.webp",
+        "qty": 1,
+        "unit_price": 720000,
+        "color": "Xanh navy",
+        "calibre": "Calibre H-101",
+        "collection": "L'Atelier",
+        "warranty": "5 năm"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 720000,
+      "member": 14400,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 705600
+    },
+    "handler": "Alexandre M.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-13T14:28:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-11-09T20:41:04",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Chuyển sang “PREPARING”.",
+        "by": "Quản trị viên",
+        "status": "PREPARING"
+      }
+    ]
+  },
+  {
+    "id": "HG-2025-8891",
+    "created_at": "2026-10-13T11:15:00",
+    "channel": "Horloge E-Store VN",
+    "status": "PREPARING",
+    "customer": {
+      "code": "CUST-VN-0112",
+      "name": "Trần Đình Khang",
+      "phone": "0918555919",
+      "email": "khang.td@example.com",
+      "tier": "Platinum"
+    },
+    "shipping": {
+      "method": "express",
+      "address": "12 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+      "note": ""
+    },
+    "payment": {
+      "method": "bank",
+      "status": "PAID",
+      "paid_at": "2026-10-13T11:20:00"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0002-4a10-9a01-000000000002",
+        "name": "Patrimoine Tourbillon Nacré",
+        "sku": "HG-02-TB-02",
+        "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoItRZy7Fv4OcWfpbAfV8u8_8HnGJJYZJnEeKN1iUxPQ&s=10",
+        "qty": 1,
+        "unit_price": 1580000,
+        "color": "Xà cừ",
+        "calibre": "Calibre H-202",
+        "collection": "Patrimoine",
+        "warranty": "5 năm"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 1580000,
+      "member": 31600,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 1548400
+    },
+    "handler": "Alexandre M.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-13T11:15:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-13T11:20:00",
+        "title": "Đã đối soát thanh toán",
+        "detail": "Khoản thanh toán đã được ghi nhận.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-10-13T11:50:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Alexandre M. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Alexandre M.",
+        "status": "PREPARING"
+      }
+    ]
+  },
+  {
+    "id": "HG-2025-8889",
+    "created_at": "2026-10-12T16:00:00",
+    "channel": "Horloge E-Store VN",
+    "status": "SHIPPING",
+    "customer": {
+      "code": "CUST-VN-0145",
+      "name": "Lê Ngọc Mai Phương",
+      "phone": "0903666345",
+      "email": "phuong.lnm@example.com",
+      "tier": "Thành viên"
+    },
+    "shipping": {
+      "method": "standard",
+      "address": "88 Bạch Đằng, Phường Hải Châu 1, Quận Hải Châu, Đà Nẵng",
+      "note": "Nhờ lễ tân nhận hộ nếu vắng."
+    },
+    "payment": {
+      "method": "vnpay",
+      "status": "PAID",
+      "paid_at": "2026-10-12T16:05:00"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0004-4a10-9a01-000000000004",
+        "name": "Astronomic Monophase",
+        "sku": "HG-04-MM-04",
+        "image": "https://swissvina.com/files/sanpham/32547/1/jpg/dong-ho-bovet-dimier-recital-22-grand-recital-r220001-phien-ban-gioi-han.jpg",
+        "qty": 1,
+        "unit_price": 920000,
+        "color": "Bạc",
+        "calibre": "Calibre H-404",
+        "collection": "Patrimoine",
+        "warranty": "5 năm",
+        "serial": "HG-MM-0004-017"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 920000,
+      "member": 18400,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 901600
+    },
+    "handler": "Céleste V.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-12T16:00:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-12T16:05:00",
+        "title": "Đã đối soát thanh toán",
+        "detail": "Khoản thanh toán đã được ghi nhận.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-10-12T16:35:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Céleste V. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Céleste V.",
+        "status": "PREPARING"
+      },
+      {
+        "at": "2026-10-12T20:00:00",
+        "title": "Bàn giao cho đơn vị vận chuyển",
+        "detail": "Hàng đã niêm phong, bàn giao cho Lê Hoàng Nam.",
+        "by": "Céleste V.",
+        "status": "SHIPPING"
+      }
+    ],
+    "courier": {
+      "lead": "Lê Hoàng Nam",
+      "vehicle": "Xe an ninh GPS 29A-123.45"
+    }
+  },
+  {
+    "id": "HG-2025-8888",
+    "created_at": "2026-10-11T09:10:00",
+    "channel": "Horloge E-Store VN",
+    "status": "DELIVERED",
+    "customer": {
+      "code": "CUST-VN-0160",
+      "name": "Phạm Quốc Tuấn",
+      "phone": "0971112345",
+      "email": "tuan.pq@example.com",
+      "tier": "Thành viên"
+    },
+    "shipping": {
+      "method": "standard",
+      "address": "25 Trần Thái Tông, Phường Dịch Vọng, Quận Cầu Giấy, Hà Nội",
+      "note": ""
+    },
+    "payment": {
+      "method": "cod",
+      "status": "PAID",
+      "paid_at": "2026-10-11T10:10:00"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0003-4a10-9a01-000000000003",
+        "name": "Nautique Diver 300 Deep Blue",
+        "sku": "HG-03-DV-03",
+        "image": "https://www.dangquangwatch.vn/upload/product/dong-ho-nam-kim-loai-Philippe-Auguste-PA5016I-2097442415.jpg",
+        "qty": 1,
+        "unit_price": 410000,
+        "color": "Xanh đậm",
+        "calibre": "Calibre H-303",
+        "collection": "Nautique",
+        "warranty": "5 năm",
+        "serial": "HG-DV-0003-052"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 410000,
+      "member": 8200,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 401800
+    },
+    "handler": "Alexandre M.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-11T09:10:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-11T09:45:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Alexandre M. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Alexandre M.",
+        "status": "PREPARING"
+      },
+      {
+        "at": "2026-10-11T13:10:00",
+        "title": "Bàn giao cho đơn vị vận chuyển",
+        "detail": "Hàng đã niêm phong, bàn giao cho Trần Văn Bình.",
+        "by": "Alexandre M.",
+        "status": "SHIPPING"
+      },
+      {
+        "at": "2026-10-11T10:10:00",
+        "title": "Giao hàng thành công",
+        "detail": "Khách đã nhận hàng và ký xác nhận.",
+        "by": "Trần Văn Bình",
+        "status": "DELIVERED"
+      }
+    ],
+    "courier": {
+      "lead": "Trần Văn Bình",
+      "vehicle": "Xe giao hàng 30H-456.78"
+    }
+  },
+  {
+    "id": "HG-2025-8884",
+    "created_at": "2026-10-10T17:45:00",
+    "channel": "Horloge E-Store VN",
+    "status": "DELIVERED",
+    "customer": {
+      "code": "CUST-VN-0172",
+      "name": "Đỗ Minh Trí",
+      "phone": "0933111678",
+      "email": "tri.dm@example.com",
+      "tier": "VIP II"
+    },
+    "shipping": {
+      "method": "express",
+      "address": "40 Lê Hồng Phong, Phường Máy Tơ, Quận Lê Chân, Hải Phòng",
+      "note": ""
+    },
+    "payment": {
+      "method": "momo",
+      "status": "PAID",
+      "paid_at": "2026-10-10T17:50:00"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0009-4a10-9a01-000000000009",
+        "name": "Classic Silver White",
+        "sku": "HG-09-QT-09",
+        "image": "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=800&q=80",
+        "qty": 2,
+        "unit_price": 590000,
+        "color": "Bạc",
+        "calibre": "Quartz Q-109",
+        "collection": "Classic",
+        "warranty": "12 tháng"
+      },
+      {
+        "kind": "acc",
+        "product_id": "acc-cloth",
+        "name": "Khăn Lau Tơ Vệ Sinh Đồng Hồ",
+        "sku": "ACC-CLOTH",
+        "image": "",
+        "qty": 1,
+        "unit_price": 3050000
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 4230000,
+      "member": 84600,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 4145400
+    },
+    "handler": "Céleste V.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-10T17:45:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-10T17:50:00",
+        "title": "Đã đối soát thanh toán",
+        "detail": "Khoản thanh toán đã được ghi nhận.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-10-10T18:20:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Céleste V. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Céleste V.",
+        "status": "PREPARING"
+      },
+      {
+        "at": "2026-10-10T21:45:00",
+        "title": "Bàn giao cho đơn vị vận chuyển",
+        "detail": "Hàng đã niêm phong, bàn giao cho Phạm Quốc Việt.",
+        "by": "Céleste V.",
+        "status": "SHIPPING"
+      },
+      {
+        "at": "2026-10-10T18:45:00",
+        "title": "Giao hàng thành công",
+        "detail": "Khách đã nhận hàng và ký xác nhận.",
+        "by": "Phạm Quốc Việt",
+        "status": "DELIVERED"
+      }
+    ],
+    "courier": {
+      "lead": "Phạm Quốc Việt",
+      "vehicle": "Giao hỏa tốc xe máy"
+    }
+  },
+  {
+    "id": "HG-2025-8880",
+    "created_at": "2026-10-10T10:20:00",
+    "channel": "Horloge E-Store VN",
+    "status": "PENDING",
+    "customer": {
+      "code": "CUST-VN-0188",
+      "name": "Vũ Thu Hà",
+      "phone": "0944222333",
+      "email": "ha.vt@example.com",
+      "tier": "Thành viên"
+    },
+    "shipping": {
+      "method": "standard",
+      "address": "15 Nguyễn Trãi, Phường Thanh Xuân Trung, Quận Thanh Xuân, Hà Nội",
+      "note": ""
+    },
+    "payment": {
+      "method": "vnpay",
+      "status": "PAID",
+      "paid_at": "2026-12-01T06:44:11"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0014-4a10-9a01-000000000014",
+        "name": "Sport Runner Black",
+        "sku": "HG-14-QT-14",
+        "image": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=800&q=80",
+        "qty": 1,
+        "unit_price": 320000,
+        "color": "Đen",
+        "calibre": "Quartz Q-114",
+        "collection": "Sport",
+        "warranty": "6 tháng"
+      },
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0022-4a10-9a01-000000000022",
+        "name": "Digital Multi Function",
+        "sku": "HG-22-QT-22",
+        "image": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=800&q=80",
+        "qty": 1,
+        "unit_price": 290000,
+        "color": "Đen",
+        "calibre": "Digital D-122",
+        "collection": "Sport",
+        "warranty": "6 tháng"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 610000,
+      "member": 12200,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 597800
+    },
+    "handler": "Alexandre M.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-10T10:20:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-12-01T06:44:11",
+        "title": "Xác nhận đã nhận tiền",
+        "detail": "Đối soát thủ công khoản thanh toán qua VNPAY.",
+        "by": "Quản trị viên"
+      }
+    ]
+  },
+  {
+    "id": "HG-2025-8877",
+    "created_at": "2026-10-09T15:05:00",
+    "channel": "Horloge E-Store VN",
+    "status": "PREPARING",
+    "customer": {
+      "code": "CUST-VN-0201",
+      "name": "Bùi Gia Bảo",
+      "phone": "0966333444",
+      "email": "bao.bg@example.com",
+      "tier": "Khách mới"
+    },
+    "shipping": {
+      "method": "standard",
+      "address": "70 Pasteur, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+      "note": ""
+    },
+    "payment": {
+      "method": "cod",
+      "status": "UNPAID"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0027-4a10-9a01-000000000027",
+        "name": "Open Heart Automatic",
+        "sku": "HG-27-AU-27",
+        "image": "https://images.unsplash.com/photo-1547996160-81dfa63595aa?auto=format&fit=crop&w=800&q=80",
+        "qty": 1,
+        "unit_price": 1750000,
+        "color": "Đen",
+        "calibre": "Automatic A-127",
+        "collection": "Classic",
+        "warranty": "12 tháng"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 1750000,
+      "member": 35000,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 1715000
+    },
+    "handler": "Céleste V.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-09T15:05:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-09T15:40:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Céleste V. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Céleste V.",
+        "status": "PREPARING"
+      }
+    ]
+  },
+  {
+    "id": "HG-2025-8873",
+    "created_at": "2026-10-09T08:30:00",
+    "channel": "Horloge E-Store VN",
+    "status": "SHIPPING",
+    "customer": {
+      "code": "CUST-VN-0215",
+      "name": "Ngô Khánh Linh",
+      "phone": "0922444555",
+      "email": "linh.nk@example.com",
+      "tier": "Thành viên"
+    },
+    "shipping": {
+      "method": "express",
+      "address": "9 Hùng Vương, Phường Hải Châu 2, Quận Hải Châu, Đà Nẵng",
+      "note": ""
+    },
+    "payment": {
+      "method": "momo",
+      "status": "PAID",
+      "paid_at": "2026-10-09T08:35:00"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0012-4a10-9a01-000000000012",
+        "name": "Petite Pink",
+        "sku": "HG-12-QT-12",
+        "image": "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?auto=format&fit=crop&w=800&q=80",
+        "qty": 1,
+        "unit_price": 350000,
+        "color": "Hồng nhạt",
+        "calibre": "Quartz Q-112",
+        "collection": "Elegance",
+        "warranty": "12 tháng"
+      },
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0026-4a10-9a01-000000000026",
+        "name": "Ladies Silver Mesh",
+        "sku": "HG-26-QT-26",
+        "image": "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?auto=format&fit=crop&w=800&q=80",
+        "qty": 1,
+        "unit_price": 550000,
+        "color": "Bạc",
+        "calibre": "Quartz Q-126",
+        "collection": "Elegance",
+        "warranty": "12 tháng"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 900000,
+      "member": 18000,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 882000
+    },
+    "handler": "Céleste V.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-09T08:30:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-09T08:35:00",
+        "title": "Đã đối soát thanh toán",
+        "detail": "Khoản thanh toán đã được ghi nhận.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-10-09T09:05:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Céleste V. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Céleste V.",
+        "status": "PREPARING"
+      },
+      {
+        "at": "2026-10-09T12:30:00",
+        "title": "Bàn giao cho đơn vị vận chuyển",
+        "detail": "Hàng đã niêm phong, bàn giao cho Nguyễn Hữu Phước.",
+        "by": "Céleste V.",
+        "status": "SHIPPING"
+      }
+    ],
+    "courier": {
+      "lead": "Nguyễn Hữu Phước",
+      "vehicle": "Giao hỏa tốc xe máy"
+    }
+  },
+  {
+    "id": "HG-2025-8869",
+    "created_at": "2026-10-08T13:00:00",
+    "channel": "Horloge E-Store VN",
+    "status": "DELIVERED",
+    "customer": {
+      "code": "CUST-VN-0230",
+      "name": "Hoàng Minh Đức",
+      "phone": "0955666777",
+      "email": "duc.hm@example.com",
+      "tier": "Platinum"
+    },
+    "shipping": {
+      "method": "standard",
+      "address": "101 Láng Hạ, Phường Láng Hạ, Quận Đống Đa, Hà Nội",
+      "note": ""
+    },
+    "payment": {
+      "method": "bank",
+      "status": "PAID",
+      "paid_at": "2026-10-08T13:05:00"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0001-4a10-9a01-000000000001",
+        "name": "Chronographe Squelette Navy",
+        "sku": "HG-01-SN-01",
+        "image": "https://nicewatch.vn/wp-content/uploads/2022/05/Thomas-Earnshaw-ES-8250-02-2-600x600.jpg.webp",
+        "qty": 1,
+        "unit_price": 720000000,
+        "color": "Xanh navy",
+        "calibre": "Calibre H-101",
+        "collection": "L'Atelier",
+        "warranty": "5 năm"
+      },
+      {
+        "kind": "acc",
+        "product_id": "acc-strap",
+        "name": "Bộ Dây Da Caramel Thủ Công",
+        "sku": "ACC-STRAP",
+        "image": "",
+        "qty": 1,
+        "unit_price": 16500000
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 736500000,
+      "member": 14730000,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 721770000
+    },
+    "handler": "Alexandre M.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-08T13:00:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-08T13:05:00",
+        "title": "Đã đối soát thanh toán",
+        "detail": "Khoản thanh toán đã được ghi nhận.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-10-08T13:35:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Alexandre M. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Alexandre M.",
+        "status": "PREPARING"
+      },
+      {
+        "at": "2026-10-08T17:00:00",
+        "title": "Bàn giao cho đơn vị vận chuyển",
+        "detail": "Hàng đã niêm phong, bàn giao cho Lê Hoàng Nam.",
+        "by": "Alexandre M.",
+        "status": "SHIPPING"
+      },
+      {
+        "at": "2026-10-08T14:00:00",
+        "title": "Giao hàng thành công",
+        "detail": "Khách đã nhận hàng và ký xác nhận.",
+        "by": "Lê Hoàng Nam",
+        "status": "DELIVERED"
+      }
+    ],
+    "courier": {
+      "lead": "Lê Hoàng Nam",
+      "vehicle": "Xe an ninh GPS 29A-123.45"
+    }
+  },
+  {
+    "id": "HG-2025-8861",
+    "created_at": "2026-10-07T19:25:00",
+    "channel": "Horloge E-Store VN",
+    "status": "CANCELLED",
+    "customer": {
+      "code": "CUST-VN-0244",
+      "name": "Đặng Thị Mai",
+      "phone": "0911777888",
+      "email": "mai.dt@example.com",
+      "tier": "Thành viên"
+    },
+    "shipping": {
+      "method": "standard",
+      "address": "33 Võ Thị Sáu, Phường 6, Quận 3, TP. Hồ Chí Minh",
+      "note": ""
+    },
+    "payment": {
+      "method": "vnpay",
+      "status": "UNPAID"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0015-4a10-9a01-000000000015",
+        "name": "Elegant Gold Champagne",
+        "sku": "HG-15-QT-15",
+        "image": "https://images.unsplash.com/photo-1547996160-81dfa63595aa?auto=format&fit=crop&w=800&q=80",
+        "qty": 1,
+        "unit_price": 690000,
+        "color": "Champagne",
+        "calibre": "Quartz Q-115",
+        "collection": "Elegance",
+        "warranty": "12 tháng"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 690000,
+      "member": 13800,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 676200
+    },
+    "handler": "Céleste V.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-07T19:25:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-07T20:00:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Céleste V. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Céleste V.",
+        "status": "PREPARING"
+      },
+      {
+        "at": "2026-10-07T20:55:00",
+        "title": "Đơn hàng đã hủy",
+        "detail": "Khách đổi ý, muốn chọn phiên bản màu khác.",
+        "by": "Céleste V.",
+        "status": "CANCELLED"
+      }
+    ],
+    "cancel_reason": "Khách đổi ý, muốn chọn phiên bản màu khác."
+  },
+  {
+    "id": "HG-2025-8856",
+    "created_at": "2026-10-06T12:40:00",
+    "channel": "Horloge E-Store VN",
+    "status": "RETURNED",
+    "customer": {
+      "code": "CUST-VN-0258",
+      "name": "Vương Tuấn Kiệt",
+      "phone": "0988888999",
+      "email": "kiet.vt@example.com",
+      "tier": "VIP II"
+    },
+    "shipping": {
+      "method": "standard",
+      "address": "5 Trần Phú, Phường Lộc Thọ, TP. Nha Trang, Khánh Hòa",
+      "note": ""
+    },
+    "payment": {
+      "method": "cod",
+      "status": "PAID",
+      "paid_at": "2026-10-06T13:40:00"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0024-4a10-9a01-000000000024",
+        "name": "Classic Black Gold",
+        "sku": "HG-24-QT-24",
+        "image": "https://images.unsplash.com/photo-1547996160-81dfa63595aa?auto=format&fit=crop&w=800&q=80",
+        "qty": 1,
+        "unit_price": 850000,
+        "color": "Đen",
+        "calibre": "Quartz Q-124",
+        "collection": "Classic",
+        "warranty": "12 tháng"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 850000,
+      "member": 17000,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 833000
+    },
+    "handler": "Alexandre M.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-06T12:40:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-06T13:15:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Alexandre M. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Alexandre M.",
+        "status": "PREPARING"
+      },
+      {
+        "at": "2026-10-06T16:40:00",
+        "title": "Bàn giao cho đơn vị vận chuyển",
+        "detail": "Hàng đã niêm phong, bàn giao cho Trần Văn Bình.",
+        "by": "Alexandre M.",
+        "status": "SHIPPING"
+      },
+      {
+        "at": "2026-10-06T12:20:00",
+        "title": "Ghi nhận đổi / trả",
+        "detail": "Khách đổi sang mẫu khác sau khi nhận hàng.",
+        "by": "Alexandre M.",
+        "status": "RETURNED"
+      }
+    ],
+    "courier": {
+      "lead": "Trần Văn Bình",
+      "vehicle": "Xe giao hàng 30H-456.78"
+    },
+    "cancel_reason": "Khách đổi sang mẫu khác sau khi nhận hàng."
+  },
+  {
+    "id": "HG-2025-8850",
+    "created_at": "2026-10-05T09:55:00",
+    "channel": "Horloge E-Store VN",
+    "status": "DELIVERED",
+    "customer": {
+      "code": "CUST-VN-0263",
+      "name": "Lý Thanh Tùng",
+      "phone": "0903999000",
+      "email": "tung.lt@example.com",
+      "tier": "Thành viên"
+    },
+    "shipping": {
+      "method": "pickup",
+      "address": "Nhận tại Hanoi Heritage Boutique — 55 Tràng Tiền, Hoàn Kiếm, Hà Nội",
+      "note": ""
+    },
+    "payment": {
+      "method": "bank",
+      "status": "PAID",
+      "paid_at": "2026-10-05T10:00:00"
+    },
+    "items": [
+      {
+        "kind": "watch",
+        "product_id": "0b6f1c1e-0023-4a10-9a01-000000000023",
+        "name": "Modern Mesh Silver",
+        "sku": "HG-23-QT-23",
+        "image": "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=800&q=80",
+        "qty": 1,
+        "unit_price": 599000,
+        "color": "Bạc",
+        "calibre": "Quartz Q-123",
+        "collection": "Urban",
+        "warranty": "12 tháng"
+      }
+    ],
+    "services": [
+      "box",
+      "dossier"
+    ],
+    "engraving": "",
+    "coupon": "",
+    "totals": {
+      "subtotal": 599000,
+      "member": 11980,
+      "coupon": 0,
+      "services": 0,
+      "shipping": 0,
+      "total": 587020
+    },
+    "handler": "Céleste V.",
+    "reserved": false,
+    "events": [
+      {
+        "at": "2026-10-05T09:55:00",
+        "title": "Đơn hàng được khởi tạo",
+        "detail": "Khách đặt hàng qua Horloge E-Store VN. Hệ thống ghi nhận thông tin thanh toán và giữ hàng.",
+        "by": "Hệ thống",
+        "status": "PENDING"
+      },
+      {
+        "at": "2026-10-05T10:00:00",
+        "title": "Đã đối soát thanh toán",
+        "detail": "Khoản thanh toán đã được ghi nhận.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-10-05T10:30:00",
+        "title": "Đã xác nhận đơn hàng",
+        "detail": "Céleste V. xác nhận thông tin và chuyển bộ phận chuẩn bị hàng.",
+        "by": "Céleste V.",
+        "status": "PREPARING"
+      },
+      {
+        "at": "2026-10-05T13:55:00",
+        "title": "Bàn giao cho đơn vị vận chuyển",
+        "detail": "Hàng đã niêm phong, bàn giao cho đơn vị vận chuyển.",
+        "by": "Céleste V.",
+        "status": "SHIPPING"
+      },
+      {
+        "at": "2026-10-05T10:55:00",
+        "title": "Giao hàng thành công",
+        "detail": "Khách đã nhận hàng và ký xác nhận.",
+        "by": "Céleste V.",
+        "status": "DELIVERED"
+      }
+    ]
+  }
+]

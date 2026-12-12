@@ -33,16 +33,22 @@ export default function SupportInbox({ userId }: { userId: string }) {
   const inbox = useSupportInbox(userId, filters);
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-9rem)] min-h-0 w-full max-w-[1600px] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2.5">
-        <div>
-          <h1 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a7b3c]">Trò chuyện &amp; Khách hàng</h1>
+    <div className="mx-auto flex h-[calc(100dvh-9rem-var(--admin-toolbar-height,0px))] min-h-0 w-full max-w-[1600px] flex-col gap-2 text-[#0f1f3d]">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-1 py-1.5 sm:px-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#ece2cf] text-[#785721]">
+            <MessageSquareText size={17} aria-hidden="true" />
+          </span>
+          <h1 className="font-display text-lg leading-tight sm:text-xl">Trò chuyện &amp; Khách hàng</h1>
         </div>
         {inbox.stats && (
-          <p className="hidden text-right text-[11px] text-stone-500 sm:block">
-            Chờ tiếp nhận: <b className="text-amber-700">{inbox.stats.waiting}</b> · Của tôi: <b>{inbox.stats.mineInProgress}</b>
-            {inbox.stats.supportUnread > 0 && <> · Chưa đọc: <b className="text-red-600">{inbox.stats.supportUnread}</b></>}
-          </p>
+          <dl className="hidden flex-wrap justify-end gap-1.5 text-[11px] sm:flex">
+            <div className="flex gap-1.5 rounded-full border border-[#e4d7bd] bg-[#f6efdf] px-2.5 py-1"><dt>Chờ tiếp nhận</dt><dd className="font-semibold text-[#785721]">{inbox.stats.waiting}</dd></div>
+            <div className="flex gap-1.5 rounded-full border border-stone-200 bg-white px-2.5 py-1"><dt>Của tôi</dt><dd className="font-semibold">{inbox.stats.mineInProgress}</dd></div>
+            {inbox.stats.supportUnread > 0 && (
+              <div className="flex gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-rose-800"><dt>Chưa đọc</dt><dd className="font-semibold">{inbox.stats.supportUnread}</dd></div>
+            )}
+          </dl>
         )}
       </div>
       <ConnectionBanner status={status} onRetry={retry} />
@@ -51,8 +57,8 @@ export default function SupportInbox({ userId }: { userId: string }) {
         Dùng flex thay cho grid: hàng grid mặc định co giãn theo nội dung (auto) nên cột cao vượt khung,
         nội dung bị cắt và vùng cuộn bên trong không hoạt động. Mỗi cột: min-h-0 + một vùng cuộn riêng.
       */}
-      <div className="flex min-h-0 flex-1">
-        <div className={`${selectedId ? 'hidden lg:flex' : 'flex'} min-h-0 w-full shrink-0 flex-col lg:w-[300px] xl:w-[320px]`}>
+      <div className="flex min-h-0 flex-1 gap-3">
+        <div className={`${selectedId ? 'hidden lg:flex' : 'flex'} min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm lg:w-[275px] xl:w-[300px]`}>
           <ConversationListPane
             tabs={tabs}
             activeTab={tabKey}
@@ -73,7 +79,7 @@ export default function SupportInbox({ userId }: { userId: string }) {
           />
         </div>
 
-        <div className={`${selectedId ? 'flex' : 'hidden lg:flex'} min-h-0 min-w-0 flex-1 flex-col`}>
+        <div className={`${selectedId ? 'flex' : 'hidden lg:flex'} min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm`}>
           {selectedId ? (
             <ConversationThreadPane
               key={selectedId}
@@ -85,9 +91,12 @@ export default function SupportInbox({ userId }: { userId: string }) {
               renderContext={(conversation) => <CustomerContextPane userId={userId} conversation={conversation} />}
             />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#fbf8f2] text-center text-sm text-stone-500">
-              <MessageSquareText size={32} className="text-stone-300" />
-              Chọn một cuộc hội thoại để xem và trả lời.
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_center,#fff_0%,#f5f1e8_100%)] px-6 text-center">
+              <span className="mb-2 grid size-14 place-items-center rounded-2xl border border-[#e5c98e]/50 bg-white text-[#8a6a2d] shadow-sm">
+                <MessageSquareText size={25} aria-hidden="true" />
+              </span>
+              <p className="font-display text-xl text-[#0f1f3d]">Chọn một cuộc hội thoại</p>
+              <p className="text-xs text-stone-600">Chọn từ danh sách để xem tin nhắn và trả lời khách hàng.</p>
             </div>
           )}
         </div>

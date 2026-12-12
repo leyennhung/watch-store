@@ -18,6 +18,7 @@ public class UserProfileResponse {
     private String email;
     private String fullName;
     private String phone;
+    private String avatarUrl;
     private String status;
     private Boolean emailVerified;
     private Set<String> roles;

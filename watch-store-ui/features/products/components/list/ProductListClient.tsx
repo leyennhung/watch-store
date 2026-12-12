@@ -82,11 +82,11 @@ export default function ProductListClient({ initialData, initialFilters }: Produ
       <section className="bg-gradient-to-b from-[#f7f2e8] to-[#fbf8f2]">
         <div className="mx-auto max-w-6xl px-6 pb-10 pt-12">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">
-            ● HORLOGE · Đồng hồ chính hãng
+            ● WINNIEE · Đồng hồ chính hãng
           </p>
           <h1 className="mt-3 font-display text-4xl text-[#0f1f3d] md:text-5xl">Danh sách sản phẩm</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
-            Khám phá những mẫu đồng hồ tại HORLOGE. Dễ dàng tìm chiếc đồng hồ phù hợp với sở thích và nhu cầu của bạn.
+            Khám phá những mẫu đồng hồ tại WINNIEE. Dễ dàng tìm chiếc đồng hồ phù hợp với sở thích và nhu cầu của bạn.
           </p>
 
           {/* Tìm kiếm sản phẩm */}

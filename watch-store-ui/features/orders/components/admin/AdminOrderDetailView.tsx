@@ -1,5 +1,6 @@
 'use client';
 
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import Link from 'next/link';
 import { ArrowLeft, RefreshCw, ClipboardList, AlertCircle } from 'lucide-react';
 import { useAdminOrderDetail } from '../../hooks/useAdminOrderDetail';
@@ -120,12 +121,9 @@ export default function AdminOrderDetailView({
             </div>
 
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a7b3c]">
-                Đơn hàng
-              </p>
-              <h1 className="mt-1 font-display text-2xl text-[#0f1f3d] sm:text-3xl">
-                Chi Tiết Đơn Hàng
-              </h1>
+              <AdminPageTitle section="Đơn hàng" className="mt-1">
+                Chi tiết đơn hàng
+              </AdminPageTitle>
               <p className="mt-1 break-all text-sm font-semibold text-[#9a7b3c]">
                 #{order.orderCode}
               </p>

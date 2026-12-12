@@ -1,7 +1,9 @@
 'use client';
+import AdminFilterPanel, { AdminFilterReset, AdminFilterSearch, ADMIN_FILTER_INPUT, ADMIN_FILTER_ROW, ADMIN_FILTER_FIELD } from '@/components/admin/AdminFilterPanel';
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import { useEffect, useState } from 'react';
 import {
-  RefreshCw, Download, Search, FilterX, ChevronLeft, ChevronRight,
+  RefreshCw, Download, ChevronLeft, ChevronRight,
   ClipboardList, Clock3, Truck, CircleCheck, Wallet, AlertCircle,
   LoaderCircle, type LucideIcon,} from 'lucide-react';
 import { useAdminOrders } from '../../hooks/useAdminOrders';
@@ -27,7 +29,6 @@ const TABS: { id: TabId; label: string }[] = [
 ];
 const CLOSED_STATUSES: OrderStatus[] = ['CANCELLED', 'EXPIRED', 'RETURNING', 'RETURNED'];
 const BUTTON = 'inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 text-[11px] font-semibold text-[#0f1f3d] transition-colors hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50';
-const INPUT = 'h-9 min-w-0 rounded-md border border-stone-300 bg-white px-2.5 text-[11px] text-stone-700 outline-none focus:border-[#9a7b3c] focus:ring-1 focus:ring-[#9a7b3c]';
 
 type Props = { userId: string };
 
@@ -196,14 +197,11 @@ export default function AdminOrderListView({ userId }: Props) {
         <p className="text-[11px] text-stone-500">
           ADMIN / TỔNG QUAN / <b className="text-[#9a7b3c]">QUẢN LÝ ĐƠN HÀNG</b>
         </p>
-        <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a7b3c]">
-          ● Xử lý &amp; điều phối đơn hàng
-        </p>
 
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl text-[#0f1f3d] md:text-4xl">Quản Lý Đơn Hàng</h1>
-            <p className="mt-1 text-xs text-stone-500">
+            <AdminPageTitle section="Xử lý &amp; điều phối đơn hàng">Quản lý đơn hàng</AdminPageTitle>
+            <p data-admin-description>
               Theo dõi đơn hàng, kiểm tra thông tin thanh toán và quản lý tiến trình giao hàng của khách hàng.
             </p>
           </div>
@@ -266,9 +264,9 @@ export default function AdminOrderListView({ userId }: Props) {
         </p>
         </section>
 
-      <section className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+      <AdminFilterPanel>
         {/* Tab trạng thái */}
-        <div className="overflow-x-auto border-b border-stone-200 px-3 py-2">
+        <div className="overflow-x-auto border-b border-stone-100 pb-2">
         <div role="tablist" aria-label="Trạng thái đơn hàng" className="flex min-w-max items-center gap-1">
             {TABS.map(item => (
             <button
@@ -289,29 +287,28 @@ export default function AdminOrderListView({ userId }: Props) {
         </div>
 
         {/* Tìm kiếm và bộ lọc */}
-        <div className="border-b border-stone-200 px-3 py-2.5">
+        <div className="pt-3">
         <div className="overflow-x-auto">
-            <div className="flex min-w-[900px] items-center gap-2">
+            <div className={ADMIN_FILTER_ROW}>
 
             {/* Tìm kiếm */}
-            <label className="flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-md border border-stone-300 px-2.5 focus-within:border-[#9a7b3c]">
-                <Search size={15} className="shrink-0 text-stone-400" />
-                <input
+            <AdminFilterSearch>
+              <input
                 value={q}
                 onChange={e => setQ(e.target.value)}
                 maxLength={200}
                 placeholder="Mã đơn, người nhận, SĐT..."
                 aria-label="Tìm kiếm đơn hàng"
-                className="w-full min-w-0 bg-transparent text-[11px] outline-none"
+                className={ADMIN_FILTER_INPUT}
                 />
-            </label>
+            </AdminFilterSearch>
 
             {/* Phương thức thanh toán */}
             <select
                 value={paymentMethod}
                 onChange={e => { setPaymentMethod(e.target.value as PaymentMethod | ''); setPage(0); }}
                 aria-label="Phương thức thanh toán"
-                className={`${INPUT} w-[125px] shrink-0`}
+                className={ADMIN_FILTER_FIELD}
             >
                 <option value="">Phương thức</option>
                 {Object.entries(ADMIN_PAYMENT_METHOD).map(([key, label]) => (
@@ -324,7 +321,7 @@ export default function AdminOrderListView({ userId }: Props) {
                 value={paymentStatus}
                 onChange={e => { setPaymentStatus(e.target.value as PaymentStatus | ''); setPage(0); }}
                 aria-label="Trạng thái thanh toán"
-                className={`${INPUT} w-[135px] shrink-0`}
+                className={ADMIN_FILTER_FIELD}
             >
                 <option value="">Thanh toán</option>
                 {Object.entries(ADMIN_PAYMENT_STATUS).map(([key, item]) => (
@@ -337,7 +334,7 @@ export default function AdminOrderListView({ userId }: Props) {
                 setReturnRequestStatus(event.target.value as OrderReturnRequestStatus | '');
                 setPage(0);
               }}
-              className={`${INPUT} w-[150px] shrink-0`}>
+              className={ADMIN_FILTER_FIELD}>
               <option value="">Yêu cầu hoàn hàng</option>
               {Object.entries(orderReturnRequestLabels).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -349,7 +346,7 @@ export default function AdminOrderListView({ userId }: Props) {
                 value={sort}
                 onChange={e => { setSort(e.target.value as AdminOrderSort); setPage(0); }}
                 aria-label="Sắp xếp đơn hàng"
-                className={`${INPUT} w-[115px] shrink-0`}
+                className={ADMIN_FILTER_FIELD}
             >
                 <option value="newest">Mới nhất</option>
                 <option value="oldest">Cũ nhất</option>
@@ -358,7 +355,7 @@ export default function AdminOrderListView({ userId }: Props) {
             </select>
 
             {/* Khoảng thời gian */}
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:flex sm:w-auto">
                 <input
                 type="date"
                 value={fromDate}
@@ -366,7 +363,7 @@ export default function AdminOrderListView({ userId }: Props) {
                 onChange={e => { setFromDate(e.target.value); setPage(0); }}
                 aria-label="Từ ngày"
                 title="Từ ngày"
-                className={`${INPUT} w-[125px]`}
+                className={ADMIN_FILTER_FIELD}
                 />
                 <span className="text-xs text-stone-400">–</span>
                 <input
@@ -376,21 +373,12 @@ export default function AdminOrderListView({ userId }: Props) {
                 onChange={e => { setToDate(e.target.value); setPage(0); }}
                 aria-label="Đến ngày"
                 title="Đến ngày"
-                className={`${INPUT} w-[125px]`}
+                className={ADMIN_FILTER_FIELD}
                 />
             </div>
 
             {/* Xóa toàn bộ bộ lọc */}
-            <button
-                type="button"
-                onClick={resetFilters}
-                disabled={!hasFilters}
-                title="Xóa bộ lọc"
-                aria-label="Xóa bộ lọc"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-stone-300 text-[#9a7b3c] transition-colors hover:border-[#9a7b3c] hover:bg-[#f6f2e9] disabled:cursor-not-allowed disabled:opacity-30"
-            >
-                <FilterX size={16} />
-            </button>
+            <AdminFilterReset onClick={resetFilters} disabled={!hasFilters} />
             </div>
         </div>
 
@@ -400,7 +388,9 @@ export default function AdminOrderListView({ userId }: Props) {
             </p>
         )}
         </div>
+      </AdminFilterPanel>
 
+      <section className="overflow-hidden rounded-xl border border-stone-200 bg-white">
         {/* Trạng thái tải, lỗi và dữ liệu */}
         {invalidDate ? (
           <div className="px-5 py-14 text-center text-sm text-stone-500">Vui lòng chọn khoảng thời gian hợp lệ.</div>
@@ -426,7 +416,7 @@ export default function AdminOrderListView({ userId }: Props) {
             <AdminOrdersTable rows={rows} />
 
             {/* Phân trang theo kết quả Backend */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-[#f6f2e9] px-4 py-3 text-xs text-stone-600">
+            <div data-admin-pagination className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-[#f6f2e9] px-4 py-3 text-xs text-stone-600">
               <span>
                 Hiển thị <b>{rows.length ? currentPage * PAGE_SIZE + 1 : 0} – {rows.length ? currentPage * PAGE_SIZE + rows.length : 0}</b> trong tổng số <b>{total}</b> đơn hàng
               </span>

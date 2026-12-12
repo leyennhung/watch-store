@@ -2,5 +2,5 @@ import CustomerDetailView from "@/features/user/components/customers/detail/Cust
 
 export default async function AdminCustomerDetailPage({params,}: { params: Promise<{ id: string }>;}) {
   const { id } = await params;
-  return <CustomerDetailView customerId={id} />;
+  return <CustomerDetailView key={id} customerId={id} />;
 }

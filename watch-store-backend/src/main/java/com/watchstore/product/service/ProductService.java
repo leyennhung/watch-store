@@ -177,7 +177,7 @@ public class ProductService {
         categories.forEach(product::addCategory);
         attributes.forEach(product.getVariantAttributes()::add);
 
-        // Tạo các biến thể và thuộc tính biến thể.
+        // Tạo các phiên bản và thuộc tính phiên bản.
         List<ProductVariant> createdVariants = new ArrayList<>();
 
         Set<String> usedCombinationKeys = new HashSet<>();
@@ -260,12 +260,12 @@ public class ProductService {
         }
 
         /*
-         * Lưu Product và các biến thể trước để Hibernate sinh ID.
+         * Lưu Product và các phiên bản trước để Hibernate sinh ID.
          * Product phải có cascade phù hợp cho variants.
          */
         productRepository.saveAndFlush(product);
 
-        // Tạo ảnh sau khi đã có ID của biến thể.
+        // Tạo ảnh sau khi đã có ID của phiên bản.
         if (request.getImages() != null) {
             for (ProductImageRequest imageRequest : request.getImages()) {
 
@@ -285,7 +285,7 @@ public class ProductService {
                     }
 
                     // Không dựa vào thứ tự của Set; cần dùng danh sách
-                    // variants từ request để xác định đúng biến thể.
+                    // variants từ request để xác định đúng phiên bản.
                     ProductVariant targetVariant = createdVariants.get(variantIndex);
 
                     if (targetVariant.getId() == null) {

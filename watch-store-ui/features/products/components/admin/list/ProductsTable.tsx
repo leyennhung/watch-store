@@ -55,8 +55,8 @@ export default function ProductsTable({
     rows.every((product) => selected.has(product.id));
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px] text-left text-xs">
+    <div data-admin-table-container className="min-w-0 w-full">
+      <table data-admin-fit-table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             <th className="w-10 px-3 py-3">
@@ -114,7 +114,7 @@ export default function ProductsTable({
                 className="border-b border-stone-100 align-middle hover:bg-[#fbf8f2]"
               >
                 {/* CHECKBOX */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Chọn sản phẩm" className="px-3 py-3">
                   <input
                     type="checkbox"
                     checked={selected.has(product.id)}
@@ -125,12 +125,12 @@ export default function ProductsTable({
                 </td>
 
                 {/* NUMBER */}
-                <td className="px-1 py-3 text-stone-400">
+                <td data-admin-cell="Thứ tự" className="px-1 py-3 text-stone-400">
                   {start + index + 1}
                 </td>
 
                 {/* PRODUCT */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Sản phẩm" className="px-3 py-3">
                   <div className="flex items-center gap-3">
                     <div className="h-12 w-12 shrink-0 overflow-hidden rounded bg-stone-100">
                       {product.mainImageUrl ? (
@@ -163,21 +163,21 @@ export default function ProductsTable({
                 </td>
 
                 {/* BRAND */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Thương hiệu" className="px-3 py-3">
                   <span className="font-medium text-stone-700">
                     {product.brandName ?? '—'}
                   </span>
                 </td>
 
                 {/* CATEGORY */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Danh mục" className="px-3 py-3">
                   <span className="rounded bg-[#efe9dc] px-2 py-1 text-[10px] text-stone-700">
                     {product.categoryName ?? '—'}
                   </span>
                 </td>
 
                 {/* PRICE */}
-                <td className="whitespace-nowrap px-3 py-3 font-semibold text-[#0f1f3d]">
+                <td data-admin-cell="Giá bán" className="whitespace-nowrap px-3 py-3 font-semibold text-[#0f1f3d]">
                   {formatVND(displayPrice)}
 
                   {hasDiscount && (
@@ -188,7 +188,7 @@ export default function ProductsTable({
                 </td>
 
                 {/* STATUS */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Trạng thái" className="px-3 py-3">
                   <span
                     className={`rounded px-2 py-1 text-[10px] font-semibold ${status.cls}`}
                   >
@@ -197,9 +197,10 @@ export default function ProductsTable({
                 </td>
 
                 {/* ACTIONS */}
-                <td className="px-3 py-3">
+                <td data-admin-cell="Hành động" className="px-3 py-3">
                   <div className="flex gap-2 text-[10px] font-semibold uppercase tracking-wider">
                     <Link
+                      data-admin-action
                       href={`/admin/products/${product.id}/edit`}
                       className="rounded border border-stone-300 px-2.5 py-1.5 hover:bg-stone-50"
                     >

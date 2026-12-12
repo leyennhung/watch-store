@@ -158,11 +158,7 @@ export default function Header() {
         {/* LOGO */}
         <Link href="/" className="leading-none">
           <span className="block font-display text-xl tracking-[0.3em] text-[#0f1f3d]">
-            HORLOGE
-          </span>
-
-          <span className="mt-1 block text-[8px] tracking-[0.35em] text-stone-500">
-            GENEVE · 1886
+            WINNIEE
           </span>
         </Link>
 

@@ -32,6 +32,24 @@ public interface OrderRepository extends
     // Lịch sử đơn hàng
     Page<Order> findByUser_Id(UUID userId, Pageable pageable);
 
+    // Tính chi tiêu đã thu trừ hoàn tiền trên các đơn từng hoàn thành.
+    @Query(value = """
+        SELECT COUNT(*) AS totalOrders,
+               COUNT(customer_order.completed_at) AS completedOrders,
+               MAX(customer_order.created_at) AS latestOrderAt,
+               (
+                   SELECT COALESCE(SUM(payment.amount - payment.refunded_amount), 0)
+                   FROM payments payment
+                   JOIN orders paid_order ON paid_order.id = payment.order_id
+                   WHERE paid_order.user_id = :userId
+                     AND paid_order.completed_at IS NOT NULL
+                     AND payment.paid_at IS NOT NULL
+               ) AS netSpent
+        FROM orders customer_order
+        WHERE customer_order.user_id = :userId
+        """, nativeQuery = true)
+    CustomerOrderSummaryProjection summarizeCustomerOrders(@Param("userId") String userId);
+
     Page<Order> findByUser_IdAndStatus(
             UUID userId, OrderStatus status, Pageable pageable
     );

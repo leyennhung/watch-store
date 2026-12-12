@@ -87,7 +87,7 @@ public final class ProductSpecification {
                     cb.like(cb.lower(category.get("name")), keyword)
             );
 
-            // Tìm theo SKU của biến thể
+            // Tìm theo SKU của phiên bản
             Subquery<Long> variantSub = query.subquery(Long.class);
             Root<ProductVariant> variantRoot = variantSub.from(ProductVariant.class);
 

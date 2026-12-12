@@ -1,4 +1,4 @@
-import DashboardView from '@/components/admin/DashboardView';
+import DashboardView from "@/features/dashboard/components/DashboardView";
 
 export default function AdminDashboardPage() {
     return <DashboardView />;

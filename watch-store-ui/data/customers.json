@@ -1,0 +1,436 @@
+[
+  {
+    "id": "CUST-VN-0263",
+    "name": "Lý Thanh Tùng",
+    "phone": "0903999000",
+    "email": "tung.lt@example.com",
+    "gender": "MALE",
+    "birthday": "1993-06-06",
+    "address": "",
+    "tier": "MEMBER",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Céleste V.",
+    "marketing": false,
+    "created_at": "2026-08-04T09:00:00",
+    "last_login_at": "2026-10-13T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-04T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0258",
+    "name": "Vương Tuấn Kiệt",
+    "phone": "0988888999",
+    "email": "kiet.vt@example.com",
+    "gender": "MALE",
+    "birthday": "1980-10-10",
+    "address": "5 Trần Phú, Phường Lộc Thọ, TP. Nha Trang, Khánh Hòa",
+    "tier": "VIP",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Alexandre M.",
+    "marketing": true,
+    "created_at": "2026-08-19T09:00:00",
+    "last_login_at": "2026-10-10T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-19T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-09-20T10:00:00",
+        "title": "Nâng hạng lên VIP",
+        "detail": "Chuyên viên phụ trách nâng hạng sau khi xem xét lịch sử mua hàng.",
+        "by": "Alexandre M."
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0244",
+    "name": "Đặng Thị Mai",
+    "phone": "0911777888",
+    "email": "mai.dt@example.com",
+    "gender": "FEMALE",
+    "birthday": "1989-02-27",
+    "address": "33 Võ Thị Sáu, Phường 6, Quận 3, TP. Hồ Chí Minh",
+    "tier": "MEMBER",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Céleste V.",
+    "marketing": false,
+    "created_at": "2026-08-05T09:00:00",
+    "last_login_at": "2026-10-10T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-05T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0230",
+    "name": "Hoàng Minh Đức",
+    "phone": "0955666777",
+    "email": "duc.hm@example.com",
+    "gender": "MALE",
+    "birthday": "1975-08-16",
+    "address": "101 Láng Hạ, Phường Láng Hạ, Quận Đống Đa, Hà Nội",
+    "tier": "PLATINUM",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Alexandre M.",
+    "marketing": true,
+    "created_at": "2026-08-11T09:00:00",
+    "last_login_at": "2026-10-10T20:15:00",
+    "notes": [
+      {
+        "at": "2026-09-25T14:00:00",
+        "by": "Alexandre M.",
+        "text": "Thường mua tặng đối tác."
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-08-11T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-09-20T10:00:00",
+        "title": "Nâng hạng lên PLATINUM",
+        "detail": "Chuyên viên phụ trách nâng hạng sau khi xem xét lịch sử mua hàng.",
+        "by": "Alexandre M."
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0215",
+    "name": "Ngô Khánh Linh",
+    "phone": "0922444555",
+    "email": "linh.nk@example.com",
+    "gender": "FEMALE",
+    "birthday": "1991-04-04",
+    "address": "9 Hùng Vương, Phường Hải Châu 2, Quận Hải Châu, Đà Nẵng",
+    "tier": "MEMBER",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Céleste V.",
+    "marketing": true,
+    "created_at": "2026-08-16T09:00:00",
+    "last_login_at": "2026-10-11T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-16T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0201",
+    "name": "Bùi Gia Bảo",
+    "phone": "0966333444",
+    "email": "bao.bg@example.com",
+    "gender": "MALE",
+    "birthday": "1995-12-25",
+    "address": "70 Pasteur, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+    "tier": "NEW",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Céleste V.",
+    "marketing": false,
+    "created_at": "2026-08-02T09:00:00",
+    "last_login_at": "2026-10-11T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-02T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0188",
+    "name": "Vũ Thu Hà",
+    "phone": "0944222333",
+    "email": "ha.vt@example.com",
+    "gender": "FEMALE",
+    "birthday": "1992-05-18",
+    "address": "15 Nguyễn Trãi, Phường Thanh Xuân Trung, Quận Thanh Xuân, Hà Nội",
+    "tier": "MEMBER",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Alexandre M.",
+    "marketing": true,
+    "created_at": "2026-08-09T09:00:00",
+    "last_login_at": "2026-10-10T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-09T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0172",
+    "name": "Đỗ Minh Trí",
+    "phone": "0933111678",
+    "email": "tri.dm@example.com",
+    "gender": "MALE",
+    "birthday": "1984-09-09",
+    "address": "40 Lê Hồng Phong, Phường Máy Tơ, Quận Lê Chân, Hải Phòng",
+    "tier": "VIP",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Céleste V.",
+    "marketing": true,
+    "created_at": "2026-08-13T09:00:00",
+    "last_login_at": "2026-10-12T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-13T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-09-20T10:00:00",
+        "title": "Nâng hạng lên VIP",
+        "detail": "Chuyên viên phụ trách nâng hạng sau khi xem xét lịch sử mua hàng.",
+        "by": "Céleste V."
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0160",
+    "name": "Phạm Quốc Tuấn",
+    "phone": "0971112345",
+    "email": "tuan.pq@example.com",
+    "gender": "MALE",
+    "birthday": "1986-01-30",
+    "address": "25 Trần Thái Tông, Phường Dịch Vọng, Quận Cầu Giấy, Hà Nội",
+    "tier": "MEMBER",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Alexandre M.",
+    "marketing": false,
+    "created_at": "2026-08-01T09:00:00",
+    "last_login_at": "2026-10-10T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-01T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0145",
+    "name": "Lê Ngọc Mai Phương",
+    "phone": "0903666345",
+    "email": "phuong.lnm@example.com",
+    "gender": "FEMALE",
+    "birthday": "1990-07-21",
+    "address": "88 Bạch Đằng, Phường Hải Châu 1, Quận Hải Châu, Đà Nẵng",
+    "tier": "MEMBER",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Céleste V.",
+    "marketing": true,
+    "created_at": "2026-08-06T09:00:00",
+    "last_login_at": "2026-10-11T20:15:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-08-06T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0112",
+    "name": "Trần Đình Khang",
+    "phone": "0918555919",
+    "email": "khang.td@example.com",
+    "gender": "MALE",
+    "birthday": "1978-11-02",
+    "address": "12 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+    "tier": "PLATINUM",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Alexandre M.",
+    "marketing": true,
+    "created_at": "2026-08-13T09:00:00",
+    "last_login_at": "2026-10-12T20:15:00",
+    "notes": [
+      {
+        "at": "2026-09-25T14:00:00",
+        "by": "Alexandre M.",
+        "text": "Sưu tầm dòng Tourbillon, quan tâm bản giới hạn."
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-08-13T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-09-20T10:00:00",
+        "title": "Nâng hạng lên PLATINUM",
+        "detail": "Chuyên viên phụ trách nâng hạng sau khi xem xét lịch sử mua hàng.",
+        "by": "Alexandre M."
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0091",
+    "name": "Nguyễn Văn Hoàng",
+    "phone": "0912888777",
+    "email": "hoang.nguyen@invest-luxury.example",
+    "gender": "MALE",
+    "birthday": "1982-03-14",
+    "address": "Tầng 18, Tòa nhà Lotte Center, 54 Liễu Giai, Phường Cống Vị, Quận Ba Đình, Hà Nội",
+    "tier": "VIP",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Alexandre M.",
+    "marketing": true,
+    "created_at": "2026-08-12T09:00:00",
+    "last_login_at": "2026-10-11T20:15:00",
+    "notes": [
+      {
+        "at": "2026-09-25T14:00:00",
+        "by": "Alexandre M.",
+        "text": "Khách VIP, ưu tiên giao ngoài giờ hành chính."
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-08-12T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-09-20T10:00:00",
+        "title": "Nâng hạng lên VIP",
+        "detail": "Chuyên viên phụ trách nâng hạng sau khi xem xét lịch sử mua hàng.",
+        "by": "Alexandre M."
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0275",
+    "name": "Phan Thị Lan Anh",
+    "phone": "0937111222",
+    "email": "lananh.pt@example.com",
+    "gender": "FEMALE",
+    "birthday": "1994-03-03",
+    "address": "21 Nguyễn Đình Chiểu, Phường Đa Kao, Quận 1, TP. Hồ Chí Minh",
+    "tier": "MEMBER",
+    "status": "ACTIVE",
+    "source": "WEB",
+    "advisor": "Céleste V.",
+    "marketing": true,
+    "created_at": "2026-10-03T10:20:00",
+    "last_login_at": "2026-10-12T21:00:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-10-03T10:20:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0281",
+    "name": "Cao Minh Quân",
+    "phone": "0985222333",
+    "email": "quan.cm@example.com",
+    "gender": "MALE",
+    "birthday": "",
+    "address": "",
+    "tier": "NEW",
+    "status": "ACTIVE",
+    "source": "SALON",
+    "advisor": "Alexandre M.",
+    "marketing": false,
+    "created_at": "2026-10-08T15:40:00",
+    "notes": [
+      {
+        "at": "2026-10-08T15:45:00",
+        "by": "Alexandre M.",
+        "text": "Khách ghé salon tham khảo dòng Nautique, hẹn quay lại cuối tuần."
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-10-08T15:40:00",
+        "title": "Tạo tài khoản",
+        "detail": "Nhân viên salon tạo hồ sơ cho khách.",
+        "by": "Alexandre M."
+      }
+    ]
+  },
+  {
+    "id": "CUST-VN-0290",
+    "name": "Trịnh Hải Yến",
+    "phone": "0909444555",
+    "email": "yen.th@example.com",
+    "gender": "FEMALE",
+    "birthday": "1988-12-12",
+    "address": "",
+    "tier": "MEMBER",
+    "status": "LOCKED",
+    "lock_reason": "Nghi ngờ gian lận thanh toán, đang chờ xác minh.",
+    "source": "WEB",
+    "advisor": "Céleste V.",
+    "marketing": false,
+    "created_at": "2026-09-02T09:00:00",
+    "notes": [],
+    "events": [
+      {
+        "at": "2026-09-02T09:00:00",
+        "title": "Tạo tài khoản",
+        "detail": "Khách đăng ký thành viên trên website.",
+        "by": "Hệ thống"
+      },
+      {
+        "at": "2026-10-06T11:30:00",
+        "title": "Khóa tài khoản",
+        "detail": "Nghi ngờ gian lận thanh toán, đang chờ xác minh.",
+        "by": "Quản trị viên"
+      }
+    ]
+  }
+]

@@ -266,7 +266,7 @@ public class OrderTransactionService {
                 throw conflict("Cart item quantity has changed");
             }
 
-            // Kiểm tra trạng thái sản phẩm và biến thể.
+            // Kiểm tra trạng thái sản phẩm và phiên bản.
             if (variant.getStatus() != ProductStatus.ACTIVE
                     || variant.getProduct().getStatus()
                     != ProductStatus.ACTIVE) {

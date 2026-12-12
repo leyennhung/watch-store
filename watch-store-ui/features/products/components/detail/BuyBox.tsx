@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ProductDetail, ProductVariant } from '@/features/products/types/product.type';
 import { formatVND } from '@/lib/format';
 import AddToCartButton from '@/components/ui/AddToCartButton';
+import WishlistButton from '@/components/ui/WishlistButton';
 import { DirectBuyNowButton } from '../BuyNowButton';
 
 const genderLabels: Record<string, string> = {
@@ -94,7 +95,7 @@ export default function BuyBox({ p, onVariantChange }: BuyBoxProps) {
 
       {/* Thương hiệu và bộ sưu tập */}
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">
-        {p.brand?.name ?? 'HORLOGE'}
+        {p.brand?.name ?? 'WINNIEE'}
         {p.collection?.name ? ` · ${p.collection.name}` : ''}
       </p>
 
@@ -218,15 +219,8 @@ export default function BuyBox({ p, onVariantChange }: BuyBoxProps) {
           )}
         </div>
 
-        {/* Nút yêu thích */}
-        <button type="button" aria-label="Thêm vào danh sách yêu thích" title="Yêu thích"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e8dfce] bg-[#f5f1e8] text-[#9a7b3c] transition-colors hover:bg-[#9a7b3c] hover:text-white">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-            fill="none" stroke="currentColor" strokeWidth="1.7" className="h-5 w-5">
-            <path strokeLinecap="round" strokeLinejoin="round"
-              d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.8 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
-          </svg>
-        </button>
+        <WishlistButton id={p.id}
+          className="flex size-10 items-center justify-center rounded-full border border-[#e8dfce] bg-[#f5f1e8]" />
       </div>
 
       {/* Nút mua hàng */}
