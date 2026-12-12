@@ -3,6 +3,7 @@ type Props = {
   size: number;
   totalElements: number;
   onPageChange: (page: number) => void;
+  admin?: boolean;
 };
 
 export default function OrderPagination({
@@ -10,13 +11,14 @@ export default function OrderPagination({
   size,
   totalElements,
   onPageChange,
+  admin = false,
 }: Props) {
   const totalPages = Math.ceil(totalElements / size);
 
   if (totalPages <= 1) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+    <div data-admin-pagination={admin || undefined} className="flex flex-wrap items-center justify-between gap-4 py-5">
       <p className="text-sm text-gray-500">
         Hiển thị {page * size + 1}–{Math.min((page + 1) * size, totalElements)}
         {' '}trong {totalElements} đơn hàng

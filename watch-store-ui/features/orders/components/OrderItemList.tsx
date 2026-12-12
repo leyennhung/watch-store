@@ -95,7 +95,7 @@ export default function OrderItemList({
                   SKU: <span className="font-medium text-gray-600">{item.sku}</span>
                 </p>
 
-                {/* Thuộc tính biến thể */}
+                {/* Thuộc tính phiên bản */}
                 {attributes && (
                   <div className="flex flex-wrap gap-1.5">
                     <span className="break-words rounded-md border border-gray-100 bg-gray-50 px-2.5 py-1 text-xs leading-relaxed text-gray-600">

@@ -387,7 +387,7 @@ function CheckoutContent({ checkout }: CheckoutContentProps) {
           </div>
         ) : (
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {!isCod && (
+            {!isCod && !isPaid && (
               <Link
                 href={`/payment/result?orderId=${encodeURIComponent(createdOrder.orderId)}`}
                 className="rounded-lg bg-[#0f1f3d] px-6 py-3 text-xs text-white"
@@ -396,11 +396,11 @@ function CheckoutContent({ checkout }: CheckoutContentProps) {
               </Link>
             )}
 
-            <Link href="/cart" className="rounded-lg border border-stone-200 px-6 py-3 text-xs text-[#0f1f3d]">
-              Về giỏ hàng
+            <Link href={isCod || isPaid ? '/orders' : '/cart'} className="rounded-lg border border-stone-200 px-6 py-3 text-xs text-[#0f1f3d]">
+              {isCod || isPaid ? 'Đơn hàng của tôi' : 'Về giỏ hàng'}
             </Link>
 
-            <Link href="/" className="rounded-lg border border-stone-200 px-6 py-3 text-xs text-[#0f1f3d]">
+            <Link href="/products" className="rounded-lg bg-[#0f1f3d] px-6 py-3 text-xs text-white hover:bg-[#1b3052]">
               Tiếp tục mua sắm
             </Link>
           </div>

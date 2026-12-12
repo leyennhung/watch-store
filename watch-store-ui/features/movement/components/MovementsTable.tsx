@@ -29,8 +29,8 @@ export default function MovementsTable({
   onDelete,
 }: Props) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[950px] text-left text-xs">
+    <div data-admin-table-container className="min-w-0 w-full">
+      <table data-admin-fit-table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             <th
@@ -92,12 +92,12 @@ export default function MovementsTable({
                 key={movement.id}
                 className="border-b border-stone-100 align-middle hover:bg-[#fcfaf5]"
               >
-                <td className="px-3 py-3 font-semibold text-stone-500">
+                <td data-admin-cell="Thứ tự" className="px-3 py-3 font-semibold text-stone-500">
                   {String(number).padStart(2, '0')}
                 </td>
 
-                <td className="px-3 py-3">
-                  <div className="min-w-[150px]">
+                <td data-admin-cell="Bộ máy" className="px-3 py-3">
+                  <div className="min-w-0">
                     <b className="block font-display text-base text-[#0f1f3d]">
                       {movement.name}
                     </b>
@@ -117,35 +117,35 @@ export default function MovementsTable({
                   </div>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Loại bộ máy" className="px-3 py-3">
                   <span className="inline-block whitespace-nowrap rounded bg-amber-100 px-2.5 py-1 text-[10px] font-semibold text-amber-800">
                     {MOVEMENT_TYPE_LABELS[movement.type]}
                   </span>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Nhà sản xuất" className="px-3 py-3">
                   <span className="rounded bg-[#efe9dc] px-2 py-1 text-[10px] text-stone-700">
                     {movement.manufacturer || '—'}
                   </span>
                 </td>
 
-                <td className="whitespace-nowrap px-3 py-3 text-stone-600">
+                <td data-admin-cell="Trữ cót" className="whitespace-nowrap px-3 py-3 text-stone-600">
                   {movement.powerReserve != null
                     ? `${movement.powerReserve} giờ`
                     : '—'}
                 </td>
 
-                <td className="px-3 py-3 text-stone-600">
+                <td data-admin-cell="Chân kính" className="px-3 py-3 text-stone-600">
                   {movement.jewelCount ?? '—'}
                 </td>
 
-                <td className="whitespace-nowrap px-3 py-3 text-stone-600">
+                <td data-admin-cell="Tần số" className="whitespace-nowrap px-3 py-3 text-stone-600">
                   {movement.frequency != null
                     ? `${movement.frequency.toLocaleString('vi-VN')} vph`
                     : '—'}
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Thao tác" className="px-3 py-3">
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"

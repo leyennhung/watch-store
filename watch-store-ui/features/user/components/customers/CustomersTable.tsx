@@ -72,8 +72,8 @@ export default function CustomersTable({
   onChangeStatus,
 }: Props) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[1050px] text-left text-xs">
+    <div data-admin-table-container className="min-w-0 w-full">
+      <table data-admin-fit-table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             {[
@@ -108,11 +108,11 @@ export default function CustomersTable({
                   isLocked ? 'bg-red-50/30' : ''
                 }`}
               >
-                <td className="px-3 py-3 text-stone-500">
+                <td data-admin-cell="Thứ tự" className="px-3 py-3 text-stone-500">
                   {page * size + index + 1}
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Khách hàng" className="px-3 py-3">
                   <div className="flex items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1e6c8] text-[11px] font-semibold text-[#8a6a25]">
                       {initials(customer.fullName)}
@@ -136,7 +136,7 @@ export default function CustomersTable({
                   </div>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Liên hệ" className="px-3 py-3">
                   <span className="block text-stone-700">
                     {customer.phone || '—'}
                   </span>
@@ -146,7 +146,7 @@ export default function CustomersTable({
                   </span>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Trạng thái" className="px-3 py-3">
                   <span
                     className={`inline-block rounded-full px-2.5 py-1 text-[10px] font-semibold ${status.cls}`}
                   >
@@ -154,7 +154,7 @@ export default function CustomersTable({
                   </span>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Xác minh email" className="px-3 py-3">
                   {customer.emailVerified ? (
                     <span className="font-medium text-emerald-700">
                       ✓ Đã xác minh
@@ -166,15 +166,15 @@ export default function CustomersTable({
                   )}
                 </td>
 
-                <td className="whitespace-nowrap px-3 py-3 text-stone-600">
+                <td data-admin-cell="Ngày tạo" className="whitespace-nowrap px-3 py-3 text-stone-600">
                   {formatDate(customer.createdAt)}
                 </td>
 
-                <td className="whitespace-nowrap px-3 py-3 text-stone-600">
+                <td data-admin-cell="Đăng nhập gần nhất" className="whitespace-nowrap px-3 py-3 text-stone-600">
                   {formatDate(customer.lastLoginAt)}
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Thao tác" className="px-3 py-3">
                   <div className="flex gap-1.5 text-[10px] font-semibold uppercase tracking-wider">
                     <Link
                       href={`/admin/customers/${customer.id}`}
