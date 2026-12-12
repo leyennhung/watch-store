@@ -95,7 +95,7 @@ export default function BuyBox({ p, onVariantChange }: BuyBoxProps) {
 
       {/* Thương hiệu và bộ sưu tập */}
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">
-        {p.brand?.name ?? 'HORLOGE'}
+        {p.brand?.name ?? 'WINNIEE'}
         {p.collection?.name ? ` · ${p.collection.name}` : ''}
       </p>
 

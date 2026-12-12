@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import WarrantyLookupView from '@/features/warranty/components/WarrantyLookupView';
 
 export const metadata: Metadata = {
-  title: 'Tra cứu bảo hành | HORLOGE',
+  title: 'Tra cứu bảo hành | WINNIEE',
   description: 'Kiểm tra thời hạn bảo hành đồng hồ bằng số serial.',
 };
 

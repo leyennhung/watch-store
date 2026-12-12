@@ -1,5 +1,7 @@
 'use client';
 
+import AdminFilterPanel, { AdminFilterReset, AdminFilterSearch, ADMIN_FILTER_INPUT, ADMIN_FILTER_ROW, ADMIN_FILTER_FIELD } from '@/components/admin/AdminFilterPanel';
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import { useCallback, useEffect, useState } from 'react';
 
 import { adminUserService } from '@/features/user/services/admin-user.service';
@@ -32,8 +34,6 @@ const STATUS_OPTIONS: {
   },
 ];
 
-const selectClass =
-  'rounded border border-stone-300 bg-white px-3 py-2.5 text-xs outline-none focus:border-[#9a7b3c]';
 
 export default function StaffView() {
   const [staff, setStaff] = useState<AdminUser[]>([]);
@@ -219,17 +219,14 @@ export default function StaffView() {
           </b>
         </p>
 
-        <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a7b3c]">
-          ● Hồ sơ nhân viên &amp; tài khoản
-        </p>
 
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl text-[#0f1f3d] md:text-4xl">
-              Quản Lý Nhân Viên
-            </h1>
+            <AdminPageTitle section="Hồ sơ nhân viên &amp; tài khoản">
+              Quản lý nhân viên
+            </AdminPageTitle>
 
-            <p className="mt-1 max-w-xl text-sm text-stone-600">
+            <p data-admin-description>
               Theo dõi thông tin, vai trò, trạng thái
               tài khoản và lịch sử đăng nhập của nhân viên.
             </p>
@@ -288,99 +285,88 @@ export default function StaffView() {
       />
 
       {/* DANH SÁCH */}
-      <section className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-        {/* FILTER */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-stone-200 p-4">
-          <div className="flex flex-wrap gap-1">
-            {[
-              {
-                id: '' as StatusFilter,
-                label: 'Tất cả',
-              },
-              {
-                id: 'ACTIVE' as StatusFilter,
-                label: 'Hoạt động',
-              },
-              {
-                id: 'LOCKED' as StatusFilter,
-                label: 'Đã khóa',
-              },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => changeStatus(tab.id)}
-                aria-pressed={status === tab.id}
-                className={`rounded px-3 py-2 text-xs ${
-                  status === tab.id
-                    ? 'bg-[#0f1f3d] font-semibold text-white'
-                    : 'text-stone-600 hover:bg-stone-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded border border-stone-300 px-3 py-2.5 text-xs">
-            <span className="text-stone-400">⌕</span>
-
-            <input
-              value={keyword}
-              onChange={(event) =>
-                setKeyword(event.target.value)
-              }
-              placeholder="Tìm tên, email, số điện thoại..."
-              aria-label="Tìm nhân viên"
-              className="w-full bg-transparent outline-none"
-            />
-          </label>
-
-          <select
-            aria-label="Lọc trạng thái"
-            value={status}
-            onChange={(event) =>
-              changeStatus(
-                event.target.value as StatusFilter,
-              )
-            }
-            className={selectClass}
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option
-                key={option.value}
-                value={option.value}
-              >
-                {option.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Sắp xếp"
-            value={sort}
-            onChange={(event) =>
-              changeSort(
-                event.target.value as 'asc' | 'desc',
-              )
-            }
-            className={selectClass}
-          >
-            <option value="desc">Mới nhất</option>
-            <option value="asc">Cũ nhất</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={resetFilters}
-            aria-label="Đặt lại bộ lọc"
-            title="Đặt lại bộ lọc"
-            className="rounded border border-stone-300 px-3 py-2.5 text-xs"
-          >
-            ↻
-          </button>
+      <AdminFilterPanel className={ADMIN_FILTER_ROW}>
+        <div className="flex basis-full flex-wrap gap-1 border-b border-stone-100 pb-2">
+          {[
+            {
+              id: '' as StatusFilter,
+              label: 'Tất cả',
+            },
+            {
+              id: 'ACTIVE' as StatusFilter,
+              label: 'Hoạt động',
+            },
+            {
+              id: 'LOCKED' as StatusFilter,
+              label: 'Đã khóa',
+            },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => changeStatus(tab.id)}
+              aria-pressed={status === tab.id}
+              className={`rounded px-3 py-2 text-xs ${
+                status === tab.id
+                  ? 'bg-[#0f1f3d] font-semibold text-white'
+                  : 'text-stone-600 hover:bg-stone-100'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
+        <AdminFilterSearch>
+          <input
+            value={keyword}
+            onChange={(event) =>
+              setKeyword(event.target.value)
+            }
+            placeholder="Tìm tên, email, số điện thoại..."
+            aria-label="Tìm nhân viên"
+            className={ADMIN_FILTER_INPUT}
+          />
+        </AdminFilterSearch>
+
+        <select
+          aria-label="Lọc trạng thái"
+          value={status}
+          onChange={(event) =>
+            changeStatus(
+              event.target.value as StatusFilter,
+            )
+          }
+          className={ADMIN_FILTER_FIELD}
+        >
+          {STATUS_OPTIONS.map((option) => (
+            <option
+              key={option.value}
+              value={option.value}
+            >
+              {option.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Sắp xếp"
+          value={sort}
+          onChange={(event) =>
+            changeSort(
+              event.target.value as 'asc' | 'desc',
+            )
+          }
+          className={ADMIN_FILTER_FIELD}
+        >
+          <option value="desc">Mới nhất</option>
+          <option value="asc">Cũ nhất</option>
+        </select>
+
+        <AdminFilterReset onClick={resetFilters} />
+      </AdminFilterPanel>
+
+      <section className="overflow-hidden rounded-xl border border-stone-200 bg-white">
         {/* ERROR */}
         {error && (
           <div
@@ -416,7 +402,7 @@ export default function StaffView() {
 
         {/* PAGINATION */}
         {!loading && !error && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-[#f6f2e9] px-4 py-3 text-xs text-stone-600">
+          <div data-admin-pagination className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-[#f6f2e9] px-4 py-3 text-xs text-stone-600">
             <span>
               Hiển thị {from} – {to} trong tổng số{' '}
               <b>{totalElements}</b> nhân viên

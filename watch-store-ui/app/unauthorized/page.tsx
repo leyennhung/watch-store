@@ -6,7 +6,7 @@ export default function UnauthorizedPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4] px-6">
       <section className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-10 text-center shadow-sm">
         <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#9a7b3c]">
-          HORLOGE Genève
+          WINNIEE
         </p>
 
         <h1 className="mt-5 font-display text-3xl text-[#0f1f3d]">

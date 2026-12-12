@@ -1,4 +1,5 @@
 'use client';
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -152,9 +153,9 @@ export default function CustomerDetailView({ customerId }: Props) {
             </span>
 
             <div className="min-w-0">
-              <h1 className="font-display text-3xl text-[#0f1f3d]">
+              <AdminPageTitle section="Hồ sơ khách hàng">
                 {customer.fullName || 'Chưa cập nhật tên'}
-              </h1>
+              </AdminPageTitle>
 
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-semibold">
                 {customer.roles.map(role => (

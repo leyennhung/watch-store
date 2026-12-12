@@ -23,6 +23,6 @@ public class ProductImageRequest {
     private Integer sortOrder;
 
     // null = ảnh chung của sản phẩm.
-    // Có giá trị = ảnh thuộc biến thể ở vị trí tương ứng trong danh sách variants.
+    // Có giá trị = ảnh thuộc phiên bản ở vị trí tương ứng trong danh sách variants.
     private Integer variantIndex;
 }

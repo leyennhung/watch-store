@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import ResendVerificationForm from '@/features/auth/components/ResendVerificationForm';
 
-export const metadata: Metadata = { title: 'Xác minh email — HORLOGE Geneve' };
+export const metadata: Metadata = { title: 'Xác minh email — WINNIEE' };
 
 export default async function ResendVerificationPage({ searchParams }: {
   searchParams: Promise<{ registered?: string }>;

@@ -1,5 +1,7 @@
 'use client';
 
+import AdminFilterPanel, { AdminFilterReset, AdminFilterSearch, ADMIN_FILTER_INPUT, ADMIN_FILTER_ROW, ADMIN_FILTER_FIELD } from '@/components/admin/AdminFilterPanel';
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/lib/http/http-client';
@@ -164,7 +166,6 @@ export default function ProductsView({ flash }: Props) {
     URL.revokeObjectURL(url);
   }
 
-  const selectClass = 'rounded border border-stone-300 bg-white px-3 py-2.5 text-xs outline-none focus:border-[#9a7b3c]';
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -176,8 +177,8 @@ export default function ProductsView({ flash }: Props) {
 
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl text-[#0f1f3d] md:text-4xl">Quản Lý Sản Phẩm</h1>
-            <p className="mt-1 max-w-md text-sm text-stone-600">
+            <AdminPageTitle section="Sản phẩm &amp; kho hàng">Quản lý sản phẩm</AdminPageTitle>
+            <p data-admin-description>
               Quản lý thông tin, giá bán, hình ảnh và trạng thái sản phẩm trên website.
             </p>
           </div>
@@ -190,7 +191,7 @@ export default function ProductsView({ flash }: Props) {
               className="rounded border border-stone-300 bg-white px-4 py-2.5 disabled:opacity-50">
               ↧ Xuất CSV
             </button>
-            <Link href="/admin/products/new" className="rounded bg-[#e6b457] px-4 py-2.5 text-[#0f1f3d]">
+            <Link data-admin-action href="/admin/products/new" className="rounded bg-[#e6b457] px-4 py-2.5 text-[#0f1f3d]">
               + Thêm sản phẩm mới
             </Link>
           </div>
@@ -216,19 +217,18 @@ export default function ProductsView({ flash }: Props) {
       <ProductStats reloadKey={reloadKey} />
 
       {/* FILTERS */}
-      <section className="rounded-xl border border-stone-200 bg-white p-4">
+      <AdminFilterPanel>
         <form onSubmit={(event) => {
             event.preventDefault();
             setKeyword(draft.trim());
             setPage(0);
             setSelected(new Set());
             reload();
-            }} className="flex flex-wrap items-center gap-3">
-          <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded border border-stone-300 px-3 py-2.5 text-xs">
-            <span className="text-stone-400">⌕</span>
+            }} className={ADMIN_FILTER_ROW}>
+          <AdminFilterSearch>
             <input value={draft} onChange={(event) => setDraft(event.target.value)}
-              placeholder="Tìm tên, slug, thương hiệu..." className="w-full outline-none" />
-          </label>
+              aria-label="Tìm sản phẩm" placeholder="Tìm tên, slug, thương hiệu..." className={ADMIN_FILTER_INPUT} />
+          </AdminFilterSearch>
 
           <select
             aria-label="Trạng thái sản phẩm"
@@ -239,23 +239,20 @@ export default function ProductsView({ flash }: Props) {
                 setSelected(new Set());
                 reload();
             }}
-            className={selectClass}
+            className={ADMIN_FILTER_FIELD}
             >
             {STATUS_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>{option.label}</option>
             ))}
             </select>
 
-          <button type="button" onClick={resetFilters}
-            className="rounded border border-stone-300 px-3 py-2.5 text-xs">
-            ↻ Đặt lại
-          </button>
+          <AdminFilterReset onClick={resetFilters} />
           {/* <button type="submit"
             className="rounded bg-black px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white">
             Lọc
           </button> */}
         </form>
-      </section>
+      </AdminFilterPanel>
 
       {/* PRODUCT TABLE */}
       <section className="overflow-hidden rounded-xl border border-stone-200 bg-white">
@@ -281,7 +278,7 @@ export default function ProductsView({ flash }: Props) {
         )}
 
         {/* PAGINATION */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-stone-200 bg-[#f6f2e9] px-4 py-3">
+        <div data-admin-pagination className="flex flex-wrap items-center justify-between gap-4 border-t border-stone-200 bg-[#f6f2e9] px-4 py-3">
         {/* Thông tin sản phẩm */}
         <span className="text-xs text-stone-600">
             Hiển thị {totalElements > 0 ? start + 1 : 0}–

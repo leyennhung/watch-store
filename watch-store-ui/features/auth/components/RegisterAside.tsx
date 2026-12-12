@@ -8,7 +8,7 @@ const perks = [
 export default function RegisterAside({ image, alt }: { image: string; alt: string }) {
   return (
     <aside className="flex flex-col bg-stone-100 p-8 md:p-10">
-      <p className="text-sm font-semibold tracking-wide text-stone-900">HORLOGE</p>
+      <p className="text-sm font-semibold tracking-wide text-stone-900">WINNIEE</p>
       {/* <h2 className="mt-3 text-2xl font-semibold text-stone-900">Đăng kí tài khoản</h2> */}
       <p className="mt-5 text-sm text-stone-600">
         Đăng ký để nhận ưu đãi và theo dõi đơn hàng của bạn.

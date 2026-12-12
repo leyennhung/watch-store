@@ -82,7 +82,7 @@ function PanelHeader({ subtitle, onMinimize, onClose }: { subtitle?: string; onM
   return (
     <div className="flex shrink-0 items-center gap-3 bg-[#0f1f3d] px-4 py-3 text-white">
       <div className="min-w-0 flex-1">
-        <p className="font-display text-base leading-tight">HORLOGE · Chăm sóc khách hàng</p>
+        <p className="font-display text-base leading-tight">WINNIEE · Chăm sóc khách hàng</p>
         {subtitle && <p className="truncate text-[11px] text-[#e9d9b2]">{subtitle}</p>}
       </div>
       {onMinimize && (

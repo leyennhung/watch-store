@@ -4,7 +4,7 @@ import RegisterAside from '@/features/auth/components/RegisterAside';
 import RegisterForm from '@/features/auth/components/RegisterForm';
 import { AUTH_IMAGE } from '@/features/auth/constants/constants';
 
-export const metadata: Metadata = { title: 'Đăng ký — HORLOGE' };
+export const metadata: Metadata = { title: 'Đăng ký — WINNIEE' };
 
 export default function RegisterPage() {
 

@@ -98,7 +98,7 @@ export default function StockReceiptForm({ initialProductId }: { initialProductI
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 rounded-xl bg-[#f7f5f0] p-4 font-sans text-stone-800 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3 [&_h1]:font-display [&_h1]:text-[#0f1f3d]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <ReceiptHeader title="Tạo phiếu nhập kho" description="Ghi nhận hàng hóa và số serial nhập vào kho." />
         <span className="rounded bg-[#f4efe4] px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-[#8a6a2d]">Bản nháp</span>
       </div>
@@ -222,8 +222,8 @@ export default function StockReceiptForm({ initialProductId }: { initialProductI
               </div>
             )}
             {lines.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-sm">
+              <div data-admin-table-container className="min-w-0 w-full">
+                <table data-admin-fit-table className="w-full text-left text-sm">
                   <thead className="bg-[#f7f5f0] text-[11px] font-semibold uppercase tracking-wide text-stone-600">
                     <tr>
                       {HEADINGS.map(heading => (
@@ -238,31 +238,31 @@ export default function StockReceiptForm({ initialProductId }: { initialProductI
                       const count = parseSerials(serialText).length;
                       return (
                         <tr key={variant.variantId}>
-                          <td className="px-3 py-4">{index + 1}</td>
-                          <th scope="row" className="px-3 py-4 font-semibold">{variant.variantName}
+                          <td data-admin-cell="Thứ tự" className="px-3 py-4">{index + 1}</td>
+                          <th data-admin-cell="Sản phẩm / phiên bản" scope="row" className="px-3 py-4 font-semibold">{variant.variantName}
                             <span className="mt-1 block text-xs font-normal text-stone-600">SKU: {variant.sku}</span>
                           </th>
-                          <td className="w-20 px-3 py-4">
+                          <td data-admin-cell="SL nhập" className="w-20 px-3 py-4">
                             <input type="number" min={1} step={1} value={quantity} className={fieldClass}
                               aria-label={'Số lượng nhập cho ' + variant.sku}
                               onChange={event => updateLine(variant.variantId, { quantity: event.target.value })} />
                           </td>
-                          <td className="w-36 px-3 py-4">
+                          <td data-admin-cell="Đơn giá nhập" className="w-36 px-3 py-4">
                             <input type="number" min={0} max={9999999999999} step={1} value={unitCost}
                               placeholder="Nhập giá" className={fieldClass} aria-label={'Đơn giá nhập cho ' + variant.sku}
                               onChange={event => updateLine(variant.variantId, { unitCost: event.target.value })} />
                           </td>
-                          <td className="px-3 py-4">
+                          <td data-admin-cell="Serial" className="px-3 py-4">
                             <a href={'#serial-' + variant.variantId}
                               className={'inline-block whitespace-nowrap rounded-md border border-stone-300 px-3 py-2.5 text-xs font-semibold '
                                 + (count === Number(quantity) ? 'text-emerald-700' : 'text-amber-700')}>
                               {count}/{quantity || 0} serial
                             </a>
                           </td>
-                          <td className="whitespace-nowrap px-3 py-4 font-semibold">
+                          <td data-admin-cell="Thành tiền" className="whitespace-nowrap px-3 py-4 font-semibold">
                             {unitCost ? formatVnd(Number(unitCost) * Number(quantity)) : '—'}
                           </td>
-                          <td className="px-2 py-4">
+                          <td data-admin-cell="Thao tác" className="px-2 py-4">
                             <button type="button" aria-label={'Bỏ ' + variant.sku}
                               className="grid size-9 place-items-center rounded-md border border-stone-300 text-red-700 hover:bg-red-50"
                               onClick={() => setLines(current => current.filter(item => item.variant.variantId !== variant.variantId))}>

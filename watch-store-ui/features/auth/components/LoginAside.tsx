@@ -3,7 +3,7 @@ import { PhoneIcon } from './icons';
 export default function LoginAside({ image, alt }: { image: string; alt: string }) {
   return (
     <aside className="flex flex-col bg-stone-100 p-8 md:p-10">
-      <p className="text-sm font-semibold tracking-wide text-stone-900">HORLOGE</p>
+      <p className="text-sm font-semibold tracking-wide text-stone-900">WINNIEE</p>
       <h2 className="mt-3 text-2xl font-semibold text-stone-900">Chào mừng bạn quay lại</h2>
       <p className="mt-2 text-sm text-stone-600">
         Đăng nhập để xem đơn hàng và mua đồng hồ nhanh hơn.

@@ -9,8 +9,10 @@ import {
 } from 'react';
 
 import { usePathname, useRouter } from 'next/navigation';
+import { Menu } from 'lucide-react';
 
 import AdminSidebar from './AdminSidebar';
+import typography from './AdminTypography.module.css';
 
 import {
   filterAdminNav,
@@ -131,7 +133,7 @@ export default function AdminShell({
   }
 
   return (
-    <div className="admin-shell flex min-h-screen bg-[#faf7f0]">
+    <div className="admin-shell flex min-h-screen bg-[#faf7f0] [--admin-toolbar-height:2.75rem] lg:[--admin-toolbar-height:0px]">
       <AdminSidebar
         open={open}
         onClose={() => setOpen(false)}
@@ -139,7 +141,19 @@ export default function AdminShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="flex-1 p-4 md:p-8">
+        <div className="sticky top-[var(--site-header-height,4rem)] z-10 flex h-11 shrink-0 items-center border-b border-stone-200 bg-[#faf7f0] px-4 lg:hidden">
+          <button
+            type="button"
+            aria-controls="admin-sidebar"
+            aria-expanded={open}
+            onClick={() => setOpen((current) => !current)}
+            className="inline-flex h-8 items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-[#0f1f3d] hover:bg-stone-100"
+          >
+            <Menu size={16} aria-hidden="true" />
+            Menu
+          </button>
+        </div>
+        <main className={`flex-1 p-4 md:p-8 ${pathname === '/admin/consultants' ? '' : typography.content}`}>
           {children}
         </main>
       </div>

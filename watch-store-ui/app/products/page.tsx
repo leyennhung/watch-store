@@ -3,8 +3,8 @@ import ProductListClient from "@/features/products/components/list/ProductListCl
 import { getProducts } from "@/features/products/services/products/product.server.service";
 import {DEFAULT_FILTERS, type ProductFilters, type ProductSort} from "@/features/products/types/product.type";
 export const metadata: Metadata = {
-  title: "Bộ sưu tập đồng hồ — HORLOGE",
-  description: "Khám phá bộ sưu tập đồng hồ chính hãng tại HORLOGE.",
+  title: "Bộ sưu tập đồng hồ — WINNIEE",
+  description: "Khám phá bộ sưu tập đồng hồ chính hãng tại WINNIEE.",
 };
 
 interface PageProps {

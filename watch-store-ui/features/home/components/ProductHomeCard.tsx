@@ -75,7 +75,7 @@ export default function ProductHomeCard({ product }: ProductCardProps) {
         {/* Thương hiệu và danh mục */}
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-[11px] font-semibold uppercase tracking-[0.15em] text-[#9a7b3c]">
-            {brandName || 'HORLOGE'}
+            {brandName || 'WINNIEE'}
           </span>
 
           {categoryName && (

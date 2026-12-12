@@ -1,4 +1,5 @@
 'use client';
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import StaffPermissionDialog from './StaffPermissionDialog';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -120,7 +121,7 @@ export default function StaffDetailView({ staffId }: Props) {
             </span>
 
             <div className="min-w-0">
-              <h1 className="font-display text-3xl text-[#0f1f3d]">{staff.fullName || 'Chưa cập nhật tên'}</h1>
+              <AdminPageTitle section="Hồ sơ nhân viên">{staff.fullName || 'Chưa cập nhật tên'}</AdminPageTitle>
 
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-semibold">
                 {staff.roles.map(role => (

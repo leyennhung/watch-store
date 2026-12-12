@@ -1,5 +1,6 @@
 'use client';
 
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
@@ -34,8 +35,8 @@ function DashboardContent({ userId, canReadOrders }: { userId: string | null; ca
     <div className="mx-auto max-w-7xl space-y-4 text-[#0f1f3d]">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl">Tổng quan cửa hàng</h1>
-          <p className="mt-2 text-sm text-stone-600">Theo dõi đơn hàng và tình hình vận hành của cửa hàng.</p>
+          <AdminPageTitle section="Vận hành cửa hàng">Tổng quan cửa hàng</AdminPageTitle>
+          <p data-admin-description>Theo dõi đơn hàng và tình hình vận hành của cửa hàng.</p>
         </div>
         {data && <time dateTime={data.asOfDate} className="text-sm text-stone-600">{dashboardDate(data.asOfDate)}</time>}
       </header>

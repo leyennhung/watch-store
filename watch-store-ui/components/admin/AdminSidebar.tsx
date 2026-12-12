@@ -2,6 +2,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowUpRight, Store, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
@@ -21,9 +22,6 @@ export default function AdminSidebar({
   const pathname = usePathname();
   const [online, setOnline] = useState(true);
 
-  // Trang đầu tiên mà user có quyền truy cập.
-  const homeHref = nav[0]?.items[0]?.href ?? '/unauthorized';
-
   return (
     <>
       {/* Overlay mobile */}
@@ -36,23 +34,20 @@ export default function AdminSidebar({
       )}
 
       <aside
-        className={`fixed left-0 top-[var(--site-header-height,4rem)] z-[25] flex h-[calc(100dvh-var(--site-header-height,4rem))] w-64 shrink-0 flex-col self-start bg-[#0b1730] text-white transition-transform lg:sticky lg:z-auto lg:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        id="admin-sidebar"
+        className={`fixed left-0 top-[var(--site-header-height,4rem)] z-[25] flex h-[calc(100dvh-var(--site-header-height,4rem))] w-64 shrink-0 flex-col self-start bg-[#0b1730] text-white transition-transform lg:visible lg:sticky lg:z-auto lg:translate-x-0 ${
+          open ? 'translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
-        {/* Logo */}
-        <Link
-          href={homeHref}
-          onClick={onClose}
-          className="block px-6 pb-4 pt-6 leading-none"
-        >
-          <span className="mt-1 block text-[8px] tracking-[0.25em] text-white/50">
-            GENEVE • HAUTE HORLOGERIE
-          </span>
-        </Link>
-
+        <div className="flex shrink-0 items-center justify-between px-4 pt-3 lg:hidden">
+          <span className="text-xs font-semibold">Menu quản trị</span>
+          <button type="button" onClick={onClose} aria-label="Đóng menu quản trị"
+            className="grid size-8 place-items-center rounded-lg hover:bg-white/10">
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
         {/* Trạng thái */}
-        <div className="mx-4 flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-[11px]">
+        <div className="mx-4 mt-4 flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-[11px]">
           <span className="text-white/60">Trạng thái</span>
 
           <button
@@ -110,15 +105,16 @@ export default function AdminSidebar({
           ))}
         </nav>
 
-        {/* Footer */}
-        <div className="m-4 rounded-lg bg-white/5 p-3 text-[10px]">
-          <p className="font-semibold uppercase tracking-wider text-[#e6c980]">
-            Calibre 3200 Master
-          </p>
-
-          <p className="text-white/50">
-            Geneva Vault Node #01
-          </p>
+        <div className="shrink-0 border-t border-white/10 px-3 py-3">
+          <Link
+            href="/"
+            onClick={onClose}
+            className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#e6c980]"
+          >
+            <Store size={16} aria-hidden="true" className="shrink-0 text-[#e6c980]" />
+            <span className="flex-1">Về trang cửa hàng</span>
+            <ArrowUpRight size={14} aria-hidden="true" className="text-white/50 group-hover:text-[#e6c980]" />
+          </Link>
         </div>
       </aside>
     </>

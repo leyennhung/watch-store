@@ -4,6 +4,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRightLeft, CircleCheck, Lock, LockOpen, PanelRightOpen, Undo2, UserCheck } from 'lucide-react';
 
 import ConversationStatusBadge from '../shared/ConversationStatusBadge';
+import ChatAvatar from '../shared/ChatAvatar';
 import AttachmentComposer from '../shared/AttachmentComposer';
 import MessageAttachments, { LocalAttachmentSummary } from '../shared/MessageAttachments';
 import MessageList from '../shared/MessageList';
@@ -74,9 +75,11 @@ export default function ConversationThreadPane({ userId, conversationId, onBack,
         type="button"
         disabled={isPerforming}
         onClick={onClick}
-        className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${danger
+        className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${danger
           ? 'border-red-200 text-red-700 hover:bg-red-50'
-          : 'border-stone-300 text-stone-700 hover:border-[#9a7b3c] hover:bg-[#f6f2e9]'}`}
+          : action === 'CLAIM'
+            ? 'border-[#0f1f3d] bg-[#0f1f3d] text-white hover:bg-[#1b3052]'
+            : 'border-stone-200 bg-white text-stone-700 hover:border-[#9a7b3c] hover:bg-[#f6f2e9]'}`}
       >
         {icon}{label}
       </button>
@@ -84,12 +87,15 @@ export default function ConversationThreadPane({ userId, conversationId, onBack,
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#fbf8f2]" aria-label="Nội dung hội thoại">
-        <header className="shrink-0 space-y-2 border-b border-stone-200 bg-white px-3 py-2.5">
-          <div className="flex items-center gap-2">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#f9f8f4]" aria-label="Nội dung hội thoại">
+        <header className="shrink-0 space-y-2 border-b border-stone-200 bg-white px-3 py-2.5 sm:px-4">
+          <div className="flex items-center gap-2.5">
             <button type="button" onClick={onBack} aria-label="Quay lại danh sách" className="rounded p-1 hover:bg-stone-100 lg:hidden">
               <ArrowLeft size={16} />
             </button>
+            {conversation && (
+              <ChatAvatar name={conversation.customer?.displayName} avatarUrl={conversation.customer?.avatarUrl} />
+            )}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-[#0f1f3d]">
                 {isLoading ? 'Đang tải…' : conversation?.customer?.displayName ?? `Hội thoại #${conversationId}`}
@@ -106,7 +112,7 @@ export default function ConversationThreadPane({ userId, conversationId, onBack,
               onClick={() => setDrawerOpen((v) => !v)}
               aria-label="Thông tin khách hàng"
               aria-pressed={drawerOpen}
-              className="rounded p-1.5 text-stone-600 hover:bg-stone-100 xl:hidden"
+              className="grid size-8 shrink-0 place-items-center rounded-lg border border-stone-200 text-[#0f1f3d] hover:bg-stone-100 xl:hidden"
             >
               <PanelRightOpen size={16} />
             </button>
@@ -115,7 +121,7 @@ export default function ConversationThreadPane({ userId, conversationId, onBack,
               onClick={onToggleContext}
               aria-label={contextOpen ? 'Ẩn cột thông tin khách hàng' : 'Hiện cột thông tin khách hàng'}
               aria-pressed={contextOpen}
-              className="hidden rounded p-1.5 text-stone-600 hover:bg-stone-100 xl:inline-flex"
+              className="hidden size-8 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-[#0f1f3d] hover:bg-stone-100 xl:inline-flex"
             >
               <PanelRightOpen size={16} />
             </button>
@@ -160,17 +166,19 @@ export default function ConversationThreadPane({ userId, conversationId, onBack,
             ? <MessageAttachments userId={userId} context="support" conversationId={message.conversationId} attachments={message.attachments} />
             : null)}
           renderLocalAttachments={(message) => <LocalAttachmentSummary attachments={message.attachments} />}
-          emptyState={<p className="py-10 text-center text-xs text-stone-400">Chưa có tin nhắn.</p>}
+          emptyState={<p className="mx-auto mt-7 w-fit rounded-full border border-stone-200 bg-white/80 px-4 py-2 text-xs text-stone-600">Chưa có tin nhắn.</p>}
         />
 
-        <AttachmentComposer
-          context="support"
-          conversationId={conversationId}
-          onSend={thread.send}
-          disabled={!canReply}
-          disabledReason={canReply ? undefined : replyBlockedReason}
-          placeholder="Trả lời khách hàng…"
-        />
+        <div className="shrink-0 border-t border-stone-200 bg-[#f9f8f4] px-2 pb-1 [&>div]:rounded-xl [&>div]:border-t-0 [&>div]:bg-transparent [&_textarea]:border-stone-200 [&_textarea]:bg-white [&_textarea:focus]:border-[#9a7b3c]">
+          <AttachmentComposer
+            context="support"
+            conversationId={conversationId}
+            onSend={thread.send}
+            disabled={!canReply}
+            disabledReason={canReply ? undefined : replyBlockedReason}
+            placeholder="Trả lời khách hàng…"
+          />
+        </div>
       </section>
 
       {conversation && drawerOpen && (

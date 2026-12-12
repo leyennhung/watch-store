@@ -65,7 +65,7 @@ export default function WarrantyLookupView({ initialSerial = '' }: Props) {
       {/* Tiêu đề trang */}
       <header className="rounded-xl bg-[#101d32] px-5 py-10 text-center text-white sm:py-14">
         <ShieldCheck size={40} className="mx-auto text-[#c6a46a]" />
-        <p className="mt-4 text-xs tracking-[.3em] text-[#c6a46a]">HORLOGE</p>
+        <p className="mt-4 text-xs tracking-[.3em] text-[#c6a46a]">WINNIEE</p>
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Tra cứu bảo hành</h1>
         <p className="mt-3 text-sm text-stone-300">
           Kiểm tra thông tin và thời hạn bảo hành đồng hồ bằng số serial.
