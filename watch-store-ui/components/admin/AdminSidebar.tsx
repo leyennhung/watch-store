@@ -29,14 +29,14 @@ export default function AdminSidebar({
       {/* Overlay mobile */}
       {open && (
         <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          className="fixed inset-x-0 bottom-0 top-[var(--site-header-height,4rem)] z-20 bg-black/40 lg:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-[#0b1730] text-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed left-0 top-[var(--site-header-height,4rem)] z-[25] flex h-[calc(100dvh-var(--site-header-height,4rem))] w-64 shrink-0 flex-col self-start bg-[#0b1730] text-white transition-transform lg:sticky lg:z-auto lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -71,7 +71,7 @@ export default function AdminSidebar({
 
         {/* Menu */}
         <nav
-          className="mt-4 flex-1 space-y-5 overflow-y-auto px-3 pb-4"
+          className="mt-4 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Điều hướng quản trị"
         >
           {nav.map((group, index) => (

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
@@ -11,7 +11,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAuthUser } from '@/features/auth/hooks/useAuthUser';
 import { useCart } from '@/features/cart/hooks/useCart';
 import { customerProfileQuery } from '@/features/user/services/user.service';
-import { ReceiptText, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, ReceiptText, ShieldCheck } from 'lucide-react';
 import {
   HeartIcon,
   BagIcon,
@@ -29,6 +29,8 @@ const Badge = ({ n }: { n: number }) =>
 
 export default function Header() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
 
   // Xử lý đăng xuất
   const { handleLogout: logout } = useAuth();
@@ -38,6 +40,7 @@ export default function Header() {
     user,
     userId,
     isCustomer,
+    isStaffOrAdmin,
     isLoading: isLoadingAuth,
   } = useAuthUser();
   const { data: profile } = useQuery(customerProfileQuery(!isLoadingAuth && isCustomer ? userId : null));
@@ -57,6 +60,21 @@ export default function Header() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const menuRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const updateHeight = () => root.style.setProperty('--site-header-height', `${header.offsetHeight}px`);
+    const observer = new ResizeObserver(updateHeight);
+    updateHeight();
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--site-header-height');
+    };
+  }, []);
 
   const wishlist = useWishlist(!isLoadingAuth && isCustomer ? userId : null);
   const wishlistCount = wishlist.data?.length ?? 0;
@@ -134,7 +152,7 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-stone-200/60 bg-[#fbf8f2]/90 backdrop-blur">
+    <header ref={headerRef} className="sticky top-0 z-30 border-b border-stone-200/60 bg-[#fbf8f2]/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-y-3 px-4 py-4 text-xs sm:px-6">
 
         {/* LOGO */}
@@ -196,6 +214,21 @@ export default function Header() {
             <ShieldCheck size={20} strokeWidth={1.7} />
           </Link>
 
+          
+          {!isLoadingAuth && isStaffOrAdmin && !isAdminPage && (
+            <Link
+              href="/admin/dashboard"
+              aria-label="Về Dashboard quản trị"
+              title="Về Dashboard quản trị"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0f1f3d] px-3.5 text-xs font-semibold text-white transition hover:bg-[#16305c]"
+            >
+              <LayoutDashboard size={17} aria-hidden="true" />
+              <span className="hidden sm:inline">Dashboard</span>
+            </Link>
+          )}
+
+
+          {!isLoadingAuth && !isStaffOrAdmin && <>
           {/* YÊU THÍCH */}
           <Link
             href="/wishlist"
@@ -218,6 +251,7 @@ export default function Header() {
 
             <Badge n={displayCartCount} />
           </Link>
+          </>}
 
           {/* ĐANG ĐỒNG BỘ THÔNG TIN USER */}
           {isLoadingAuth ? (
@@ -263,15 +297,16 @@ export default function Header() {
                     Thông tin tài khoản
                   </Link>
 
-                  {/* Đơn hàng */}
-                  <Link
-                    href="/orders"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-stone-700 transition hover:bg-[#fbf8f2]"
-                  >
-                    <ReceiptText size={20} strokeWidth={1.7} aria-hidden="true" />
-                    Đơn hàng của tôi
-                  </Link>
+                  {isCustomer && !isStaffOrAdmin && (
+                    <Link
+                      href="/orders"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-stone-700 transition hover:bg-[#fbf8f2]"
+                    >
+                      <ReceiptText size={20} strokeWidth={1.7} aria-hidden="true" />
+                      Đơn hàng của tôi
+                    </Link>
+                  )}
 
                   {/* ĐĂNG XUẤT */}
                   <button
