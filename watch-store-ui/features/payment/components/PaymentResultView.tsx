@@ -367,13 +367,13 @@ function PaymentResultContent({ userId, orderId }: PaymentContentProps) {
         {/* Điều hướng */}
         <div className="mt-7 flex flex-wrap justify-center gap-3 border-t border-stone-100 pt-6">
           <Link
-            href="/cart"
+            href={isPaid ? '/orders' : '/cart'}
             className="rounded-lg border border-stone-200 px-6 py-3 text-xs text-[#0f1f3d] hover:border-[#9a7b3c]"
           >
-            Về giỏ hàng
+            {isPaid ? 'Đơn hàng của tôi' : 'Về giỏ hàng'}
           </Link>
           <Link
-            href="/"
+            href="/products"
             className="rounded-lg bg-[#0f1f3d] px-6 py-3 text-xs text-white"
           >
             Tiếp tục mua sắm

@@ -14,6 +14,7 @@ import com.watchstore.security.service.AuthCacheService;
 import com.watchstore.user.entity.User;
 import com.watchstore.user.entity.UserStatus;
 import com.watchstore.user.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ public class SecurityAuditService {
     private final UserSessionRepository userSessionRepository;
     private final ObjectMapper objectMapper;
     private final AuthCacheService authCacheService;
+    private final EntityManager entityManager;
 
     // REQUIRES_NEW giúp commit độc lập lượt đếm và Lockout kể cả khi throw Exception
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -45,9 +47,10 @@ public class SecurityAuditService {
         user.setFailedLoginAttempts(attempts);
         user.setUpdatedAt(LocalDateTime.now());
         if (shouldLock) {
-            user.setStatus(com.watchstore.user.entity.UserStatus.LOCKED);
+            // KHÔNG đổi status: status = LOCKED chỉ dành cho Admin khóa vĩnh viễn.
+            // Khóa tạm thời chỉ dựa vào lockedUntil để giữ nguyên trạng thái gốc.
             user.setLockedUntil(lockTime);
-            logEventInternal(user, "LOGIN_LOCKOUT", "FAILURE", "Khóa tài khoản 15 phút do nhập sai " + attempts + " lần");
+            logEventInternal(user, "LOGIN_LOCKOUT", "FAILURE", "Khóa tạm thời 15 phút do nhập sai " + attempts + " lần");
         } else {
             logEventInternal(user, "LOGIN_FAILED", "FAILURE", "Mật khẩu không chính xác. Số lần thử: " + attempts);
         }
@@ -176,6 +179,11 @@ public class SecurityAuditService {
     // Thu hồi toàn bộ session và refresh token của một user
     @Transactional(propagation = Propagation.MANDATORY)
     public void revokeAllSessions(User user, String reason) {
+        // Chặn việc truyền principal (bản sao từ Redis) vào đây: save() sẽ ghi đè dữ liệu thiếu
+        if (!entityManager.contains(user)) {
+            throw new IllegalStateException(
+                    "revokeAllSessions yêu cầu User được quản lý bởi JPA (load từ DB), không dùng principal từ cache");
+        }
         LocalDateTime now = LocalDateTime.now();
         // 1. Khóa các Session ACTIVE
         List<UserSession> sessions =

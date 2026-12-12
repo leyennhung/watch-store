@@ -17,7 +17,7 @@ import java.util.UUID;
                 @Index(name = "idx_password_reset_expires_at", columnList = "expires_at")
         },
         uniqueConstraints = {
-                @UniqueConstraint(name = "uk_password_reset_token_hash", columnNames = "token_hash")
+                @UniqueConstraint(name = "uk_password_reset_token_hash", columnNames = "reset_token_hash")
         }
 )
 @Getter
@@ -51,6 +51,15 @@ public class PasswordResetToken {
 
     @Column(name = "used_at")
     private LocalDateTime usedAt;
+
+    // Số lần nhập sai OTP (tối đa 5 lần)
+    @Builder.Default
+    @Column(name = "failed_attempts", nullable = false)
+    private int failedAttempts = 0;
+
+    // Thời điểm OTP được xác thực thành công (OTP chỉ xác thực được 1 lần)
+    @Column(name = "otp_verified_at")
+    private LocalDateTime otpVerifiedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

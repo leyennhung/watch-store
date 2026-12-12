@@ -26,6 +26,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.Set;
@@ -41,6 +42,9 @@ public class RefreshTokenRotationService {
     private final JwtService jwtService;
     private final SecurityAuditService securityAuditService;
     private final AuthCacheService authCacheService;
+
+    // Khoảng ân hạn cho phép dùng lại Refresh Token vừa rotate (request đồng thời)
+    static final Duration REUSE_GRACE_PERIOD = Duration.ofSeconds(10);
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RefreshRotationResult rotate(String tokenHash) {
@@ -90,9 +94,31 @@ public class RefreshTokenRotationService {
             );
         }
 
-// 3. Phát hiện Replay Attack
+// 3. Phát hiện Replay Attack (có khoảng ân hạn cho request refresh đồng thời)
         if (currentToken.getStatus() == RefreshTokenStatus.USED
                 || currentToken.getStatus() == RefreshTokenStatus.REVOKED) {
+
+            // 3a. Request đồng thời (nhiều tab / middleware + http-client) dùng cùng token
+            // trong vài giây: chỉ cấp Access Token mới, KHÔNG cấp Refresh Token,
+            // không phân nhánh token family. Cookie refresh_token đã được request thắng cập nhật.
+            if (isConcurrentReuse(currentToken, now)) {
+                String graceAccessToken =
+                        jwtService.generateAccessToken(user, session.getId());
+                session.setLastUsedAt(now);
+
+                LoginResponse graceResponse = LoginResponse.builder()
+                        .accessToken(graceAccessToken)
+                        .refreshToken(null)
+                        .tokenType("Bearer")
+                        .userId(user.getId())
+                        .email(user.getEmail())
+                        .fullName(user.getFullName())
+                        .roles(getUserRoles(user))
+                        .permissions(getUserPermissions(user))
+                        .build();
+
+                return RefreshRotationResult.success(graceResponse);
+            }
 
             // Thu hồi ngay trong transaction đang giữ khóa Session
             securityAuditService.handleReplayAttack(session);
@@ -183,6 +209,21 @@ public class RefreshTokenRotationService {
                 .build();
 
         return RefreshRotationResult.success(response);
+    }
+
+    // Token vừa bị USED trong khoảng ân hạn và token thay thế vẫn ACTIVE
+    // => request đồng thời hợp lệ, không phải Replay Attack
+    private boolean isConcurrentReuse(RefreshToken token, LocalDateTime now) {
+        if (token.getStatus() != RefreshTokenStatus.USED || token.getUsedAt() == null) {
+            return false;
+        }
+        if (token.getUsedAt().plus(REUSE_GRACE_PERIOD).isBefore(now)) {
+            return false;
+        }
+        RefreshToken successor = token.getReplacedBy();
+        return successor != null
+                && successor.getStatus() == RefreshTokenStatus.ACTIVE
+                && successor.getExpiresAt().isAfter(now);
     }
 
     private String hashSha256(String data) {

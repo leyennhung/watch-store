@@ -23,8 +23,8 @@ export default function InventoryProductTable({
   onSelect,
 }: Props) {
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full min-w-[1000px] table-fixed text-left text-xs">
+    <div data-admin-table-container className="min-w-0 w-full">
+      <table data-admin-fit-table className="w-full table-fixed text-left text-xs">
 
         {/* Phân chia chiều rộng 8 cột */}
         <colgroup>
@@ -57,7 +57,7 @@ export default function InventoryProductTable({
             </th>
 
             <th className="px-2 py-3 text-center font-semibold">
-              Biến thể
+              Phiên bản
             </th>
 
             <th className="px-2 py-3 text-center font-semibold">
@@ -81,7 +81,7 @@ export default function InventoryProductTable({
               className="transition-colors hover:bg-[#fdfcf9]"
             >
               {/* Sản phẩm */}
-              <td className="px-3 py-3.5 align-middle">
+              <td data-admin-cell="Sản phẩm" className="px-3 py-3.5 align-middle">
                 <div className="flex min-w-0 items-center gap-3">
 
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-stone-200 bg-[#f7f5f0]">
@@ -119,7 +119,7 @@ export default function InventoryProductTable({
               </td>
 
               {/* Thương hiệu / danh mục */}
-              <td className="px-3 py-3.5 align-middle">
+              <td data-admin-cell="Thương hiệu / danh mục" className="px-3 py-3.5 align-middle">
                 <p
                   title={product.brandName ?? ''}
                   className="truncate font-semibold text-stone-700"
@@ -140,7 +140,7 @@ export default function InventoryProductTable({
               </td>
 
               {/* Dòng / bộ máy */}
-              <td className="px-3 py-3.5 align-middle">
+              <td data-admin-cell="Dòng / bộ máy" className="px-3 py-3.5 align-middle">
                 <p
                   title={product.collectionName ?? ''}
                   className="truncate font-medium text-stone-700"
@@ -157,21 +157,21 @@ export default function InventoryProductTable({
               </td>
 
               {/* Giá bán */}
-              <td className="whitespace-nowrap px-3 py-3.5 text-right align-middle">
+              <td data-admin-cell="Giá bán từ" className="whitespace-nowrap px-3 py-3.5 text-right align-middle">
                 <span className="text-[11px] font-semibold text-[#0f1f3d]">
                   {money(product.minSalePrice)}
                 </span>
               </td>
 
-              {/* Số biến thể */}
-              <td className="px-2 py-3.5 text-center align-middle">
+              {/* Số phiên bản */}
+              <td data-admin-cell="Phiên bản" className="px-2 py-3.5 text-center align-middle">
                 <span className="font-semibold text-[#0f1f3d]">
                   {number(product.totalVariants)}
                 </span>
               </td>
 
               {/* Tồn kho */}
-              <td className="px-2 py-3.5 text-center align-middle">
+              <td data-admin-cell="Tồn kho" className="px-2 py-3.5 text-center align-middle">
                 <p className="font-semibold text-[#0f1f3d]">
                   {number(product.totalStock)}
                 </p>
@@ -186,7 +186,7 @@ export default function InventoryProductTable({
               </td>
 
               {/* Tình trạng */}
-              <td className="px-2 py-3.5 align-middle">
+              <td data-admin-cell="Tình trạng" className="px-2 py-3.5 align-middle">
                 <InventoryStatusBadge
                   status={product.stockStatus}
                 />
@@ -199,7 +199,7 @@ export default function InventoryProductTable({
               </td>
 
               {/* Thao tác */}
-              <td className="px-2 py-3.5 text-center align-middle">
+              <td data-admin-cell="Thao tác" className="px-2 py-3.5 text-center align-middle">
                 <button
                   type="button"
                   onClick={() => onSelect(product)}

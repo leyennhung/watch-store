@@ -72,8 +72,8 @@ export default function StaffLoginHistory({
           Không có phiên đăng nhập nào.
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-xs">
+        <div data-admin-table-container className="min-w-0 w-full">
+          <table data-admin-fit-table className="w-full text-left text-xs">
             <thead className="bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
               <tr>
                 {[
@@ -105,26 +105,26 @@ export default function StaffLoginHistory({
                     key={session.id}
                     className="border-t border-stone-100 hover:bg-[#fbf8f2]"
                     >
-                    <td className="whitespace-nowrap px-4 py-3">
+                    <td data-admin-cell="Thời gian đăng nhập" className="whitespace-nowrap px-4 py-3">
                         {formatDate(session.createdAt)}
                     </td>
 
-                    <td className="whitespace-nowrap px-4 py-3">
+                    <td data-admin-cell="Hoạt động gần nhất" className="whitespace-nowrap px-4 py-3">
                         {formatDate(session.lastUsedAt)}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td data-admin-cell="Địa chỉ IP" className="px-4 py-3">
                         {session.ipAddress || '—'}
                     </td>
 
-                    <td
+                    <td data-admin-cell="Thiết bị"
                         title={session.userAgent || undefined}
                         className="max-w-[260px] truncate px-4 py-3"
                     >
                         {session.userAgent || '—'}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td data-admin-cell="Trạng thái" className="px-4 py-3">
                         <span
                         className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusInfo.cls}`}
                         >

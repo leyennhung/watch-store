@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import { productServerService } from '@/features/products/services/products/product.server.service';
 import { ApiError } from '@/lib/http/http-client';
 import ProductDetailClient from '@/features/products/components/detail/ProductDetailClient';
 import ProductDescription from '@/features/products/components/detail/ProductDescription';
-import Related from '../../../features/products/components/detail/Related';
+import Related from '@/features/products/components/detail/Related';
 import Reviews from '@/features/products/components/detail/Reviews';
 
 type PageProps = {
@@ -178,12 +179,9 @@ export default async function ProductPage({ params }: PageProps) {
       <Reviews key={slug} slug={slug} />
 
       {/* 6. SẢN PHẨM TƯƠNG TỰ */}
-      {/*
-        Tạm thời chưa render Related.
-        Cần API danh sách sản phẩm tương tự và DTO riêng
-        trước khi thay dữ liệu mock bằng dữ liệu thật.
-      */}
-      {/* <Related /> */}
+      <Suspense fallback={null}>
+        <Related product={product} />
+      </Suspense>
 
     </main>
   );

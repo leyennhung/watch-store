@@ -1,29 +1,33 @@
 import Link from 'next/link';
-import type { Product } from '@/types/watch';
-import { formatVND, mainImage } from '@/lib/format';
+import { ArrowRight } from 'lucide-react';
+import type { ProductDetail } from '../../types/product.type';
+import { getRelatedProducts } from '../../services/products/related-product.server.service';
+import ProductCard from '../list/ProductCard';
 
-export default function Related({ items }: { items: Product[] }) {
+export default async function Related({ product }: { product: ProductDetail }) {
+  const items = await getRelatedProducts(product);
+  if (items.length === 0) return null;
+
+  const categoryId = product.categories?.[0]?.id;
+  const browseHref = categoryId != null ? `/products?categoryId=${categoryId}` : '/products';
+
   return (
-    <section className="mx-auto max-w-6xl px-6 py-16">
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9a7b3c]">Gợi ý dành cho bạn</p>
-          <h2 className="mt-2 font-display text-3xl text-[#0f1f3d]">Các Kiệt Tác Cùng Triết Lý</h2>
-        </div>
-        <Link href="/#collection" className="text-xs text-[#9a7b3c] hover:underline">Xem toàn bộ bộ sưu tập →</Link>
+    <section aria-labelledby="related-products-title" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="related-products-title" className="font-display text-2xl text-[#0f1f3d] sm:text-3xl">
+          Sản phẩm tương tự
+        </h2>
+        <Link href={browseHref} className="inline-flex items-center gap-2 text-sm font-semibold text-[#775921] hover:underline hover:underline-offset-4">
+          Xem thêm sản phẩm <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        {items.map((p) => (
-          <Link key={p.id} href={`/products/${p.slug}`} className="group rounded-lg border border-stone-200 bg-white p-3 shadow-sm">
-            <div className="aspect-[4/3] overflow-hidden rounded bg-stone-100">
-              <img src={mainImage(p)} alt={p.name} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" />
-            </div>
-            <p className="mt-3 text-[10px] uppercase tracking-wider text-stone-500">{p.collection?.name}</p>
-            <h3 className="font-display text-lg text-[#0f1f3d]">{p.name}</h3>
-            <p className="mt-1 text-sm font-semibold text-[#0f1f3d]">{formatVND(p.sale_price ?? p.original_price)}</p>
-          </Link>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map(item => (
+          <li key={item.id} className="min-w-0">
+            <ProductCard product={item} />
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

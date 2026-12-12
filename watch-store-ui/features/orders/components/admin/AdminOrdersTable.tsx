@@ -43,8 +43,8 @@ type Props = {
 
 export default function AdminOrdersTable({ rows }: Props) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[1080px] text-left text-xs">
+    <div data-admin-table-container className="min-w-0 w-full">
+      <table data-admin-fit-table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             {['Mã đơn & thời gian', 'Khách hàng', 'Người nhận hàng', 'Sản phẩm', 'Tổng giá trị', 'Thanh toán', 'Trạng thái đơn', 'Hành động'].map(label => (
@@ -62,7 +62,7 @@ export default function AdminOrdersTable({ rows }: Props) {
             return (
               <tr key={order.orderId} className="align-top transition-colors hover:bg-[#fbf8f2]">
                 {/* Mã đơn và thời gian đặt hàng */}
-                <td className="px-4 py-4">
+                <td data-admin-cell="Mã đơn và thời gian" className="px-4 py-4">
                   <Link href={detailUrl} className="inline-flex items-center gap-1 font-semibold text-[#0f1f3d] hover:text-[#9a7b3c]">
                     #{order.orderCode}<ArrowUpRight size={13} />
                   </Link>
@@ -70,19 +70,19 @@ export default function AdminOrdersTable({ rows }: Props) {
                 </td>
 
                 {/* Tài khoản khách hàng đặt đơn */}
-                <td className="px-4 py-4">
+                <td data-admin-cell="Khách hàng" className="px-4 py-4">
                   <p className="font-semibold text-[#0f1f3d]">{order.customer.fullName}</p>
                   <p className="mt-1 max-w-[180px] break-all text-[11px] text-stone-500">{order.customer.email}</p>
                 </td>
 
                 {/* Thông tin người nhận tại thời điểm đặt hàng */}
-                <td className="px-4 py-4">
+                <td data-admin-cell="Người nhận hàng" className="px-4 py-4">
                   <p className="font-medium text-stone-800">{order.recipientName}</p>
                   <p className="mt-1 whitespace-nowrap text-[11px] text-stone-500">{order.recipientPhone}</p>
                 </td>
 
                 {/* API danh sách chỉ trả tổng số lượng sản phẩm */}
-                <td className="px-4 py-4">
+                <td data-admin-cell="Sản phẩm" className="px-4 py-4">
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f6f2e9] text-[#9a7b3c]">
                       <Package size={19} strokeWidth={1.7} />
@@ -95,7 +95,7 @@ export default function AdminOrdersTable({ rows }: Props) {
                 </td>
 
                 {/* Tổng giá trị do Backend tính toán */}
-                <td className="whitespace-nowrap px-4 py-4">
+                <td data-admin-cell="Tổng giá trị" className="whitespace-nowrap px-4 py-4">
                   <p className="font-semibold text-[#0f1f3d]">{formatOrderPrice(order.totalAmount)}</p>
                   <p className="mt-1 text-[10px] text-stone-500">Phí giao: {formatOrderPrice(order.shippingFee)}</p>
                   {order.discountAmount > 0 && (
@@ -104,7 +104,7 @@ export default function AdminOrdersTable({ rows }: Props) {
                 </td>
 
                 {/* Phương thức và trạng thái thanh toán */}
-                <td className="px-4 py-4">
+                <td data-admin-cell="Thanh toán" className="px-4 py-4">
                   <p className="whitespace-nowrap font-medium text-stone-700">{ADMIN_PAYMENT_METHOD[order.paymentMethod]}</p>
                   <span className={`mt-1.5 inline-block rounded px-2 py-1 text-[10px] font-medium ${payment.cls}`}>
                     {payment.label}
@@ -112,14 +112,14 @@ export default function AdminOrdersTable({ rows }: Props) {
                 </td>
 
                 {/* Trạng thái vận hành đơn hàng */}
-                <td className="px-4 py-4">
+                <td data-admin-cell="Trạng thái đơn" className="px-4 py-4">
                   <span className={`inline-block whitespace-nowrap rounded px-2.5 py-1.5 text-[10px] font-semibold ${status.cls}`}>
                     {status.label}
                   </span>
                 </td>
 
                 {/* Điều hướng đến chi tiết bằng UUID */}
-                <td className="px-4 py-4">
+                <td data-admin-cell="Hành động" className="px-4 py-4">
                   <Link href={detailUrl} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded border border-stone-300 px-3 py-2 text-[11px] font-semibold text-[#0f1f3d] transition-colors hover:border-[#0f1f3d] hover:bg-[#0f1f3d] hover:text-white">
                     <Eye size={14} /> Chi tiết
                   </Link>

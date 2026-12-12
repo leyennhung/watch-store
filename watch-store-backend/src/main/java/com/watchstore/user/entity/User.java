@@ -41,6 +41,12 @@ public class User {
     @Column(name = "email", nullable = false, length = 255)
     private String email;
 
+    @Column(name = "google_subject", length = 255)
+    private String googleSubject;
+
+    @Column(name = "facebook_subject", length = 255)
+    private String facebookSubject;
+
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 

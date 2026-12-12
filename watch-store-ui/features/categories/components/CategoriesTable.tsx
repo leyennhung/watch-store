@@ -32,8 +32,8 @@ export default function CategoriesTable({
   onToggleStatus,
 }: Props) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[800px] text-left text-xs">
+    <div data-admin-table-container className="min-w-0 w-full">
+      <table data-admin-fit-table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             {[
@@ -63,11 +63,11 @@ export default function CategoriesTable({
                   level ? 'bg-[#fcfaf5]' : ''
                 } ${dim ? 'opacity-60' : ''}`}
               >
-                <td className="px-3 py-3 font-semibold text-stone-500">
+                <td data-admin-cell="Thứ tự" className="px-3 py-3 font-semibold text-stone-500">
                   {idx}
                 </td>
 
-                <td className={`px-3 py-3 ${level ? 'pl-8' : ''}`}>
+                <td data-admin-cell="Danh mục" className={`px-3 py-3 ${level ? 'pl-8' : ''}`}>
                   <div className="flex items-center gap-2">
                     {level === 0 && kids > 0 ? (
                       <button
@@ -104,7 +104,7 @@ export default function CategoriesTable({
                   </div>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Cấp danh mục" className="px-3 py-3">
                   <span className="rounded bg-[#efe9dc] px-2 py-1 text-[10px] text-stone-700">
                     {level === 0
                       ? 'Danh mục chính'
@@ -112,14 +112,14 @@ export default function CategoriesTable({
                   </span>
                 </td>
 
-                <td
+                <td data-admin-cell="Số sản phẩm"
                   className="whitespace-nowrap px-3 py-3 text-stone-400"
                   title="API chưa cung cấp số lượng sản phẩm"
                 >
                   —
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Trạng thái" className="px-3 py-3">
                   <span
                     className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase ${
                       active
@@ -131,7 +131,7 @@ export default function CategoriesTable({
                   </span>
                 </td>
 
-                <td className="px-3 py-3">
+                <td data-admin-cell="Thao tác" className="px-3 py-3">
                   <div className="flex items-center gap-1.5">
                     <button
                       disabled={busy}

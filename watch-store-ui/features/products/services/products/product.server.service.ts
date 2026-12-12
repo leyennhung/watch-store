@@ -50,6 +50,10 @@ export async function getProducts(params: ProductListParams = {},): Promise<Prod
     query.set("brandId", String(params.brandId));
   }
 
+  if (params.collectionId != null) {
+    query.set("collectionId", String(params.collectionId));
+  }
+
   if (params.movementType) {
     query.set("movementType", params.movementType);
   }
