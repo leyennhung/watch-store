@@ -84,12 +84,12 @@ function setCustomerConversation(queryClient: QueryClient, userId: string, conve
     if (old && old.id !== conversation.id && old.status !== 'CLOSED') return old;
     // Khách đã chọn "Bắt đầu cuộc trò chuyện mới": event muộn của hội thoại đã đóng không được hiện lại nó.
     if (old === null && conversation.status === 'CLOSED') return old;
+    // Hội thoại đã đóng không còn thao tác nào cho khách. KHÔNG tải lại "current": API đó chỉ trả hội thoại
+    // chưa đóng nên sẽ trả null và khách bị đưa ngay về màn hình lời chào, không thấy thông báo "đã kết thúc".
+    // Hội thoại đóng được giữ trong cache cho tới khi khách chọn "Bắt đầu cuộc trò chuyện mới".
+    if (conversation.status === 'CLOSED') return { ...conversation, allowedActions: [] };
     return { ...conversation, allowedActions: old?.id === conversation.id ? old.allowedActions : conversation.allowedActions };
   });
-  if (conversation.status === 'CLOSED') {
-    // allowedActions đổi theo trạng thái: lấy lại từ server.
-    invalidateDebounced(queryClient, chatKeys.customerCurrent(userId), 300);
-  }
 }
 
 // ===================================================================== NHÂN VIÊN / ADMIN

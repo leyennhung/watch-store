@@ -1,6 +1,7 @@
 package com.watchstore.chat.realtime;
 
 import com.watchstore.chat.config.ChatBackgroundScheduler;
+import com.watchstore.chat.config.ChatProperties;
 import com.watchstore.chat.config.ConditionalOnChatEnabled;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,16 +24,17 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class ChatWsSessionSweeper {
 
-    private static final Duration INTERVAL = Duration.ofSeconds(30);
     private static final Duration UNAUTHENTICATED_GRACE = Duration.ofSeconds(15);
 
     private final ChatWsSessionRegistry registry;
     private final ChatWsAuthenticator authenticator;
     private final ChatBackgroundScheduler scheduler;
+    private final ChatProperties properties;
 
     @EventListener(ApplicationReadyEvent.class)
     public void register() {
-        scheduler.scheduleWithFixedDelay("ws-session-sweep", this::sweep, INTERVAL);
+        // Chu kỳ theo app.chat.websocket.revalidate-after: phiên không có event vẫn bị đóng sớm sau khi mất hiệu lực.
+        scheduler.scheduleWithFixedDelay("ws-session-sweep", this::sweep, properties.getWebsocket().getRevalidateAfter());
     }
 
     void sweep() {

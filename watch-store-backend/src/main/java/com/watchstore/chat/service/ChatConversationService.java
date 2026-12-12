@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -434,7 +435,14 @@ public class ChatConversationService {
      */
     @Transactional
     public ConversationResponse claim(ChatActor actor, Long conversationId) {
-        ChatConversation c = lockForSupport(actor, conversationId);
+        ChatConversation c = conversationRepository.findByIdForUpdate(conversationId)
+                .orElseThrow(() -> new ChatException(ChatErrorCode.CHAT_CONVERSATION_NOT_FOUND));
+        if (!accessPolicy.canView(actor, c)) {
+            // Người thua trong lượt tiếp nhận đồng thời không còn quyền xem (hội thoại đã thuộc người khác):
+            // báo "đã được tiếp nhận" thay vì 404, để giao diện không hiểu nhầm là mất quyền/không tồn tại.
+            throw new ChatException(c.getStatus() != ConversationStatus.WAITING
+                    ? ChatErrorCode.CHAT_ALREADY_ASSIGNED : ChatErrorCode.CHAT_CONVERSATION_NOT_FOUND);
+        }
         if (!accessPolicy.canClaim(actor, c)) {
             throw new ChatException(c.getAssignedStaff() != null || c.getStatus() == ConversationStatus.IN_PROGRESS
                     ? ChatErrorCode.CHAT_ALREADY_ASSIGNED : ChatErrorCode.CHAT_INVALID_STATUS);
@@ -522,7 +530,9 @@ public class ChatConversationService {
      * Supervisor mở lại hội thoại đã đóng và tự phụ trách. Không cho phép nếu khách đang có hội thoại mở khác
      * (khóa dòng users của khách giống khi tạo hội thoại để tránh tạo trùng đồng thời).
      */
-    @Transactional
+    // READ COMMITTED: kiểm tra "khách có hội thoại mở khác" sau khi khóa phải thấy hội thoại khách vừa tạo
+    // (lần đọc snapshot trước khóa ở REPEATABLE READ sẽ che mất nó).
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ConversationResponse reopen(ChatActor actor, Long conversationId) {
         ChatConversation snapshot = conversationRepository.findDetailById(conversationId)
                 .orElseThrow(() -> new ChatException(ChatErrorCode.CHAT_CONVERSATION_NOT_FOUND));

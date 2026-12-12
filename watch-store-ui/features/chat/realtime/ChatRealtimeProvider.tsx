@@ -61,10 +61,12 @@ export function ChatRealtimeProvider({ children }: { children: ReactNode }) {
   const handleUserEvent = useEffectEvent((body: unknown) => {
     if (!userId || !body || typeof body !== 'object') return;
     const event = body as ChatEventEnvelope;
-    const conversation = (event.data as { conversation?: { customer?: unknown } } | undefined)?.conversation;
-    // Event góc nhìn hỗ trợ luôn có thông tin khách hàng; góc nhìn khách hàng thì không.
-    const supportView = conversation?.customer !== undefined;
-    if (supportView && canSupport) {
+    const data = event.data as { conversation?: { customer?: unknown }; accessRevoked?: boolean } | undefined;
+    // Định tuyến theo loại tài khoản đang xem. Chỉ khi một tài khoản vừa là khách vừa có quyền hỗ trợ mới cần
+    // dựa vào nội dung event. Không dựa vào việc có field "customer": event thu hồi quyền (sau khi chuyển giao)
+    // chỉ mang bản rút gọn, trước đây bị chuyển nhầm sang xử lý của khách nên giao diện staff cũ không cập nhật.
+    const supportView = canSupport && (!isCustomer || data?.accessRevoked === true || data?.conversation?.customer !== undefined);
+    if (supportView) {
       applySupportEvent(queryClient, { userId, isSupervisor }, event);
     } else if (!supportView && isCustomer) {
       applyCustomerEvent(queryClient, userId, event);

@@ -48,7 +48,7 @@ public class ChatProperties {
     @Getter
     @Setter
     public static class WebSocket {
-        /** Thời gian tối đa giữa hai lần kiểm tra lại session khi phân phối event. */
+        /** Chu kỳ kiểm tra lại các phiên WebSocket không có event (event luôn được kiểm tra trước khi gửi). */
         private Duration revalidateAfter = Duration.ofSeconds(10);
         /** Số kết nối STOMP tối đa của một người dùng (nhiều tab/thiết bị). */
         private int maxSessionsPerUser = 5;
