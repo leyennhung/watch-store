@@ -1,11 +1,13 @@
 package com.watchstore.user.controller;
 import com.watchstore.product.dto.response.PageResponse;
+import com.watchstore.order.dto.request.OrderFilterRequest;
 import com.watchstore.user.dto.request.UpdateStaffPermissionsRequest;
 import com.watchstore.user.dto.request.UpdateUserRoleRequest;
 import com.watchstore.user.dto.request.UpdateUserStatusRequest;
 import com.watchstore.user.dto.request.UserFilterRequest;
 import com.watchstore.user.dto.response.*;
 import com.watchstore.user.service.AdminUserService;
+import com.watchstore.user.service.CustomerOrderHistoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +25,7 @@ import java.util.UUID;
 public class AdminUserController {
 
     private final AdminUserService adminUserService;
+    private final CustomerOrderHistoryService customerOrderHistoryService;
 
     // DANH SÁCH KHÁCH HÀNG
     @GetMapping("/customers")
@@ -53,6 +56,14 @@ public class AdminUserController {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<AdminCustomerDetailResponse> getCustomerDetail(@PathVariable UUID id) {
         return ResponseEntity.ok(adminUserService.getCustomerById(id));
+    }
+
+    // Lấy đơn hàng phân trang và thống kê chi tiêu của khách.
+    @GetMapping("/customers/{id}/orders")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public CustomerOrderHistoryResponse getCustomerOrders(
+            @PathVariable UUID id, @Valid @ModelAttribute OrderFilterRequest filter) {
+        return customerOrderHistoryService.getHistory(id, filter);
     }
 
     // DETAIL STAFF

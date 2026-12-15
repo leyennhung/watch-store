@@ -18,7 +18,7 @@ export default function ProductNotFound() {
         {/* Thông báo */}
         <p className="mt-4 text-sm leading-7 text-stone-500 md:text-base">
           Sản phẩm bạn đang tìm kiếm không tồn tại hoặc hiện
-          không còn được kinh doanh tại HORLOGE.
+          không còn được kinh doanh tại WINNIEE.
           Hãy khám phá những mẫu đồng hồ khác trong bộ sưu tập
           của chúng tôi.
         </p>

@@ -79,7 +79,7 @@ function notifyAuthUserChanged(): void {
   }
 }
 
-export function setAuthUser(user: LoginResponse): void {
+export function setAuthUser(user: AuthUser): void {
   const authUser: AuthUser = {
     userId: user.userId,
     email: user.email,

@@ -13,7 +13,7 @@ export default function WarrantySupportInfo() {
 
           <p className="mt-2 text-sm leading-relaxed text-stone-600">
             Quý khách vui lòng mang đồng hồ và thông tin mua hàng đến cửa hàng
-            HORLOGE để được kiểm tra và hỗ trợ bảo hành.
+            WINNIEE để được kiểm tra và hỗ trợ bảo hành.
           </p>
 
           <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-stone-600">

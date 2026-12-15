@@ -22,9 +22,8 @@ export default function Footer() {
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid gap-x-8 gap-y-9 py-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.8fr_0.9fr_1.15fr] lg:py-14">
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link href="/" aria-label="HORLOGE, về trang chủ" className="inline-block text-white hover:text-[#e5c98e]">
-              <span className="block font-display text-3xl leading-none tracking-[0.18em]">HORLOGE</span>
-              <span className="mt-2 block text-[10px] font-semibold tracking-[0.23em] text-[#e5c98e]">GENÈVE</span>
+            <Link href="/" aria-label="WINNIEE, về trang chủ" className="inline-block text-white hover:text-[#e5c98e]">
+              <span className="block font-display text-3xl leading-none tracking-[0.18em]">WINNIEE</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-300">
               Khám phá các mẫu đồng hồ theo thương hiệu và phong cách.
@@ -59,7 +58,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-white/15 py-4 text-center text-xs text-slate-300">
-          © {new Date().getFullYear()} HORLOGE. Bảo lưu mọi quyền.
+          © {new Date().getFullYear()} WINNIEE. Bảo lưu mọi quyền.
         </div>
       </div>
     </footer>

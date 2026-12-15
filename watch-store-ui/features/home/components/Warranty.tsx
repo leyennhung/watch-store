@@ -15,7 +15,7 @@ const benefits = [
   {
     icon: Store,
     title: 'Hỗ trợ trực tiếp tại cửa hàng',
-    description: 'Mang đồng hồ đến HORLOGE để được kiểm tra và hỗ trợ bảo hành.',
+    description: 'Mang đồng hồ đến WINNIEE để được kiểm tra và hỗ trợ bảo hành.',
   },
 ];
 
@@ -28,7 +28,7 @@ export default function Warranty() {
         <div>
           <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c9a862]">
             <ShieldCheck size={15} />
-            Dịch vụ hậu mãi HORLOGE
+            Dịch vụ hậu mãi WINNIEE
           </p>
 
           <h2 className="mt-3 font-display text-3xl leading-tight">
@@ -37,7 +37,7 @@ export default function Warranty() {
 
           <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70">
             Dễ dàng tra cứu thông tin và thời hạn bảo hành đồng hồ bằng số serial.
-            HORLOGE luôn đồng hành cùng bạn trong suốt hành trình sở hữu.
+            WINNIEE luôn đồng hành cùng bạn trong suốt hành trình sở hữu.
           </p>
 
           {/* Chuyển đến trang tra cứu bảo hành */}

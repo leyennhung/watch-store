@@ -73,7 +73,7 @@ export default function ProductCard({ product, variant = 'grid' }: ProductCardPr
       <div className={`flex min-w-0 flex-1 flex-col p-4 ${isList ? 'sm:justify-center sm:p-5' : ''}`}>
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-[11px] font-semibold uppercase tracking-[0.15em] text-[#9a7b3c]">
-            {brandName || 'HORLOGE'}
+            {brandName || 'WINNIEE'}
           </span>
 
           {categoryName && (

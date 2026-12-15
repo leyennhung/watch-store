@@ -1,5 +1,7 @@
 'use client';
 
+import AdminFilterPanel, { AdminFilterReset, AdminFilterSearch, ADMIN_FILTER_INPUT, ADMIN_FILTER_ROW } from '@/components/admin/AdminFilterPanel';
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Download, History, PackagePlus } from 'lucide-react';
@@ -90,7 +92,7 @@ function Pagination({
   const end = Math.min((page + 1) * size, totalElements);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-stone-100 px-4 py-3 text-[11px] text-stone-500 sm:flex-row sm:items-center sm:justify-between">
+    <div data-admin-pagination className="flex flex-col gap-3 border-t border-stone-100 px-4 py-3 text-[11px] text-stone-500 sm:flex-row sm:items-center sm:justify-between">
       <span>
         Hiển thị {number(start)}–{number(end)} trong tổng số{' '}
         {number(totalElements)}
@@ -338,13 +340,13 @@ useEffect(() => {
               <span className="text-[#8a6a2d]">Quản lý kho hàng</span>
             </div>
 
-            <h1 className="font-serif text-3xl text-[#242424] sm:text-4xl">
+            <AdminPageTitle section="Sản phẩm &amp; kho hàng">
               Quản lý kho hàng
-            </h1>
+            </AdminPageTitle>
 
-            <p className="mt-2 text-sm text-stone-500">
+            <p data-admin-description>
               Theo dõi số lượng tồn, hàng giữ chỗ và tồn khả dụng
-              theo từng sản phẩm và biến thể.
+              theo từng sản phẩm và phiên bản.
             </p>
           </div>
 
@@ -368,7 +370,7 @@ useEffect(() => {
             </button>
             {canReceiveStock && (
               <>
-                <Link href="/admin/inventory/receipts"
+                <Link data-admin-action href="/admin/inventory/receipts"
                   className={secondaryActionClass}>
                   <History size={17} className="hidden shrink-0 sm:block" aria-hidden="true" /> Lịch sử phiếu nhập
                 </Link>
@@ -395,9 +397,9 @@ useEffect(() => {
           </div>
         )}
 
-        <section className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm">
+        <AdminFilterPanel>
           {/* Breadcrumb và tiêu đề */}
-          <div className="border-b border-stone-200 px-4 py-4 sm:px-5">
+          <div className="pb-3">
             {selectedProduct ? (
               <>
                 <button
@@ -428,39 +430,37 @@ useEffect(() => {
           </div>
 
           {/* Tìm kiếm */}
-          <div className="border-b border-stone-100 bg-[#fdfcf9] px-4 py-3 sm:px-5">
+          <div className="border-t border-stone-100 pt-3">
             <form
               onSubmit={handleSearch}
-              className="flex flex-col gap-2 sm:flex-row"
+              className={ADMIN_FILTER_ROW}
             >
-              <input
+              <AdminFilterSearch>
+                <input
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
                 placeholder={
                   selectedProduct
-                    ? 'Tìm SKU hoặc mã tổ hợp biến thể...'
+                    ? 'Tìm SKU hoặc mã tổ hợp phiên bản...'
                     : 'Tìm tên hoặc slug sản phẩm...'
                 }
-                className="w-full max-w-md rounded-md border border-stone-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-[#a58a53]"
+                aria-label="Tìm trong kho" className={ADMIN_FILTER_INPUT}
               />
+              </AdminFilterSearch>
 
               <button
                 type="submit"
-                className="rounded-md bg-[#17283d] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#263d56]"
+                className="h-10 w-full shrink-0 rounded-lg bg-[#0f1f3d] px-4 text-xs font-semibold text-white hover:bg-[#263d56] sm:w-auto"
               >
                 Tìm kiếm
               </button>
 
-              <button
-                type="button"
-                onClick={resetSearch}
-                className="rounded-md border border-stone-200 bg-white px-4 py-2.5 text-xs text-stone-600 hover:bg-stone-50"
-              >
-                Đặt lại
-              </button>
+              <AdminFilterReset onClick={resetSearch} />
             </form>
           </div>
+        </AdminFilterPanel>
 
+        <section className="mt-4 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm">
           {/* Lỗi */}
           {error && (
             <div

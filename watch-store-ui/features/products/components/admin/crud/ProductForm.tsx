@@ -1,5 +1,6 @@
 'use client';
 
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -380,8 +381,8 @@ export default function ProductForm(props: Props) {
     <form onSubmit={submit} className="mx-auto max-w-7xl space-y-6 pb-24">
       <div>
         <p className="text-[11px] uppercase tracking-wider text-stone-500">Admin / Sản phẩm / {isEdit ? 'Chỉnh sửa' : 'Thêm mới'}</p>
-        <h1 className="mt-3 font-display text-3xl text-[#0f1f3d]">{isEdit ? 'Chỉnh Sửa Sản Phẩm' : 'Thêm Sản Phẩm Mới'}</h1>
-        <p className="mt-1 text-xs text-stone-500">{isEdit ? 'Cập nhật thông tin, giá bán và hình ảnh sản phẩm.' : 'Nhập thông tin, phiên bản và hình ảnh sản phẩm.'}</p>
+        <AdminPageTitle section="Sản phẩm" className="mt-3">{isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}</AdminPageTitle>
+        <p data-admin-description>{isEdit ? 'Cập nhật thông tin, giá bán và hình ảnh sản phẩm.' : 'Nhập thông tin, phiên bản và hình ảnh sản phẩm.'}</p>
         {props.mode === 'edit' && <p className="mt-2 text-xs text-[#9a7b3c]">ID sản phẩm: {props.productId}</p>}
       </div>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}

@@ -50,11 +50,11 @@ export async function generateMetadata({params,}: PageProps): Promise<Metadata> 
   if (!product) {notFound();}
 
   return {
-    title: `${product.name} | HORLOGE`,
+    title: `${product.name} | WINNIEE`,
     description:
       product.shortDescription ??
       product.description ??
-      `Khám phá ${product.name} tại HORLOGE.`,
+      `Khám phá ${product.name} tại WINNIEE.`,
   };
 }
 

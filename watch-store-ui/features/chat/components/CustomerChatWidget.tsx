@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { MessageCircle, Minus, X } from 'lucide-react';
 
 import ConnectionBanner from './shared/ConnectionBanner';
+import AssistantPanel from './AssistantPanel';
 import AttachmentComposer from './shared/AttachmentComposer';
 import MessageAttachments, { LocalAttachmentSummary } from './shared/MessageAttachments';
 import MessageList from './shared/MessageList';
@@ -28,23 +29,36 @@ export default function CustomerChatWidget() {
   const pathname = usePathname();
   const { userId, isCustomer, isLoading } = useAuthUser();
   const [open, setOpen] = useState(false);
+  const [assistant, setAssistant] = useState(true);
 
   const hidden = !CHAT_FEATURE_ENABLED || HIDDEN_PREFIXES.some((prefix) => pathname?.startsWith(prefix));
   if (hidden || isLoading || (userId && !isCustomer)) return null;
 
   return (
     <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
-      {open ? (
+      <div hidden={!open}>
         <div
           role="dialog"
           aria-label="Chăm sóc khách hàng"
           className="fixed inset-0 flex min-h-0 flex-col overflow-hidden bg-[#fbf8f2] shadow-2xl sm:static sm:h-[600px] sm:max-h-[calc(100dvh-3rem)] sm:w-[380px] sm:rounded-2xl sm:border sm:border-stone-200"
         >
-          {userId
+          <div className="flex shrink-0 bg-[#0f1f3d] px-3 pt-3 text-xs font-semibold">
+            {['Trợ lý AI', 'Nhắn nhân viên'].map((label, index) => (
+              <button key={label} type="button" aria-pressed={assistant === (index === 0)}
+                onClick={() => setAssistant(index === 0)}
+                className="flex-1 rounded-lg py-2 text-white hover:bg-white/10 aria-pressed:bg-[#e9d9b2] aria-pressed:text-[#0f1f3d]">
+                {label}
+              </button>
+            ))}
+          </div>
+          {assistant && <PanelHeader subtitle="Tư vấn đồng hồ · Giá và tồn kho từ cửa hàng" onMinimize={() => setOpen(false)} />}
+          <AssistantPanel key={userId ?? 'guest'} active={open && assistant} />
+          {open && !assistant && (userId
             ? <CustomerChatPanel userId={userId} onMinimize={() => setOpen(false)} />
-            : <GuestPanel onClose={() => setOpen(false)} />}
+            : <GuestPanel onClose={() => setOpen(false)} />)}
         </div>
-      ) : (
+      </div>
+      {!open && (
         <LauncherButton userId={userId} onOpen={() => setOpen(true)} />
       )}
     </div>
@@ -82,7 +96,7 @@ function PanelHeader({ subtitle, onMinimize, onClose }: { subtitle?: string; onM
   return (
     <div className="flex shrink-0 items-center gap-3 bg-[#0f1f3d] px-4 py-3 text-white">
       <div className="min-w-0 flex-1">
-        <p className="font-display text-base leading-tight">HORLOGE · Chăm sóc khách hàng</p>
+        <p className="font-display text-base leading-tight">WINNIEE · Chăm sóc khách hàng</p>
         {subtitle && <p className="truncate text-[11px] text-[#e9d9b2]">{subtitle}</p>}
       </div>
       {onMinimize && (

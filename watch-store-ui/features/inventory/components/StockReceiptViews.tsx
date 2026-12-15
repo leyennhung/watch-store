@@ -1,5 +1,6 @@
 'use client';
 
+import AdminPageTitle from '@/components/admin/AdminPageTitle';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -29,8 +30,8 @@ export function ReceiptHeader({ title, description }: { title: string; descripti
         <span aria-hidden="true">/</span>
         <Link href={ROOT} className="hover:text-[#8a6a2d]">Phiếu nhập kho</Link>
       </nav>
-      <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">{title}</h1>
-      <p className="mt-2 text-sm text-stone-600">{description}</p>
+      <AdminPageTitle section="Phiếu nhập kho" className="mt-3">{title}</AdminPageTitle>
+      <p data-admin-description>{description}</p>
     </header>
   );
 }
@@ -51,7 +52,7 @@ export function StockReceiptHistory() {
     <div className="mx-auto max-w-7xl space-y-6 text-[#0f1f3d]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <ReceiptHeader title="Lịch sử phiếu nhập kho" description="Xem các lần nhập kho và mở phiếu để in." />
-        <Link className={primaryButton} href={ROOT + '/new'}><PackagePlus size={17} /> Lập phiếu nhập kho</Link>
+        <Link data-admin-action className={primaryButton} href={ROOT + '/new'}><PackagePlus size={17} /> Lập phiếu nhập kho</Link>
       </div>
       <section className="overflow-hidden rounded-xl border border-stone-200 bg-white">
         {receipts.isPending && <p role="status" className="p-5">Đang tải phiếu nhập…</p>}
@@ -114,7 +115,7 @@ export function StockReceiptHistory() {
           </table>
         ) : <p className="p-5 text-sm text-stone-600">Chưa có phiếu nhập kho.</p>)}
         {data && (page > 0 || data.totalElements > data.size) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 px-4 py-3 text-sm">
+          <div data-admin-pagination className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 px-4 py-3 text-sm">
             <span>{data.totalElements} phiếu · Trang {page + 1}</span>
             <div className="flex gap-2">
               <button type="button" className={button} disabled={page === 0} onClick={() => setPage(page - 1)}>Trước</button>
@@ -153,10 +154,10 @@ export function StockReceiptDetail({ id, created }: { id: string; created: boole
         {created && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 print:hidden">
           Đã nhập kho {quantity(receipt)} chiếc.
         </p>}
-        <article className={styles.receipt + ' space-y-6 rounded-xl border border-[#dde1e8] bg-white p-5 sm:p-8'}>
+        <article data-admin-print className={styles.receipt + ' space-y-6 rounded-xl border border-[#dde1e8] bg-white p-5 sm:p-8'}>
           <header className="flex flex-wrap justify-between gap-4 border-b border-[#b18c47] pb-5">
             <div>
-              <p className="text-2xl font-semibold tracking-[0.25em]">HORLOGE</p>
+              <p className="text-2xl font-semibold tracking-[0.25em]">WINNIEE</p>
               <p className="mt-1 text-xs font-medium text-[#8a6a2d]">LUXURY WATCHES</p>
               <p className="mt-1 text-sm text-stone-600">Bộ phận quản lý kho</p>
             </div>

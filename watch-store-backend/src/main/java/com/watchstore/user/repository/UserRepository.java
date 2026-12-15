@@ -21,6 +21,8 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByEmail(String email);
 
+    boolean existsByIdAndRoles_Name(UUID id, String roleName);
+
     @EntityGraph(attributePaths = {"roles"})
     Optional<User> findByEmail(String email);
 

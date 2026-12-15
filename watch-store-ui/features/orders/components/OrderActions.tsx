@@ -219,7 +219,7 @@ export default function OrderActions({
             )}
 
             <p className="mt-1 text-[11px] leading-relaxed text-emerald-700">
-              Cảm ơn bạn đã mua hàng tại HORLOGE.
+              Cảm ơn bạn đã mua hàng tại WINNIEE.
             </p>
           </div>
         </div>

@@ -53,14 +53,14 @@ export default function ConversationListPane(props: Props) {
   const [query, setQuery] = useState('');
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col border-stone-200 bg-white lg:border-r" aria-label="Danh sách hội thoại">
+    <section className="flex min-h-0 flex-1 flex-col bg-white" aria-label="Danh sách hội thoại">
       <div className="shrink-0 space-y-2 border-b border-stone-200 p-3">
         <form
           onSubmit={(event) => {
             event.preventDefault();
             onSearch(query);
           }}
-          className="flex h-9 items-center gap-2 rounded-md border border-stone-300 px-2.5 focus-within:border-[#9a7b3c]"
+          className="flex h-9 items-center gap-2 rounded-lg border border-stone-200 bg-[#faf8f3] px-2.5 focus-within:border-[#9a7b3c]"
         >
           <Search size={14} className="shrink-0 text-stone-400" />
           <input
@@ -72,8 +72,7 @@ export default function ConversationListPane(props: Props) {
             className="w-full min-w-0 bg-transparent text-[12px] outline-none"
           />
         </form>
-        {/* Xuống dòng thay vì cuộn ngang: mọi tab luôn hiển thị đầy đủ trong cột hẹp. */}
-        <div className="flex flex-wrap gap-1" role="tablist">
+        <div className="grid grid-cols-2 gap-1.5" role="tablist" aria-label="Lọc hội thoại">
           {tabs.map((tab) => {
             const count = stats && tab.count ? tab.count(stats) : undefined;
             const active = tab.key === activeTab;
@@ -84,17 +83,22 @@ export default function ConversationListPane(props: Props) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => onTabChange(tab.key)}
-                className={`whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${active
-                  ? 'bg-[#0f1f3d] text-white'
-                  : 'text-stone-600 hover:bg-[#f6f2e9]'}`}
+                className={`flex min-h-8 min-w-0 items-center justify-between gap-1 rounded-lg border px-2 py-1 text-left text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9a7b3c] ${active
+                  ? 'border-[#0f1f3d] bg-[#0f1f3d] text-white'
+                  : 'border-stone-200 bg-[#faf8f3] text-stone-700 hover:border-[#d9c7a2] hover:bg-[#f6f2e9]'}`}
               >
-                {tab.label}{count !== undefined && count > 0 ? ` (${count})` : ''}
+                <span className="min-w-0">{tab.label}</span>
+                {count !== undefined && count > 0 && (
+                  <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${active ? 'bg-white/15 text-[#f1dba6]' : 'bg-[#eee5d3] text-[#6d531e]'}`}>
+                    {count}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-        <label className="flex items-center gap-2 text-[11px] text-stone-600">
-          <input type="checkbox" checked={unreadOnly} onChange={(event) => onUnreadOnlyChange(event.target.checked)} />
+        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-100 px-2 py-1.5 text-[11px] text-stone-600 hover:bg-stone-50">
+          <input type="checkbox" className="size-3.5 accent-[#0f1f3d]" checked={unreadOnly} onChange={(event) => onUnreadOnlyChange(event.target.checked)} />
           Chỉ hội thoại có tin chưa đọc
           {stats && stats.supportUnread > 0 && (
             <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{stats.supportUnread}</span>
@@ -120,16 +124,16 @@ export default function ConversationListPane(props: Props) {
             Không có cuộc hội thoại nào.
           </div>
         )}
-        <ul>
+        <ul className="space-y-1.5 bg-[#fdfbf7] p-2">
           {conversations.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
                 onClick={() => onSelect(c.id)}
                 aria-current={c.id === selectedId}
-                className={`flex w-full gap-2.5 border-b border-stone-100 px-3 py-2.5 text-left transition-colors ${c.id === selectedId
-                  ? 'bg-[#f6f2e9]'
-                  : 'hover:bg-stone-50'}`}
+                className={`flex w-full gap-2.5 rounded-xl border px-2.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#9a7b3c] ${c.id === selectedId
+                  ? 'border-[#cdb589] bg-[#f1e7d4]'
+                  : 'border-stone-100 bg-white hover:border-stone-300'}`}
               >
                 <ChatAvatar name={c.customer?.displayName} avatarUrl={c.customer?.avatarUrl} />
                 <span className="min-w-0 flex-1">

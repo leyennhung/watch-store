@@ -13,9 +13,11 @@ const PAGE_SIZE = 10;
 
 type Props = {
   userId: string;
+  embedded?: boolean;
 };
 
-export default function OrderListView({ userId }: Props) {
+export default function OrderListView({ userId, embedded = false }: Props) {
+  const Heading = embedded ? 'h2' : 'h1';
   const [status, setStatus] = useState<OrderStatus | 'ALL'>('ALL');
   const [page, setPage] = useState(0);
 
@@ -48,9 +50,9 @@ export default function OrderListView({ userId }: Props) {
     <section className="min-w-0">
       {/* Tiêu đề */}
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-gray-900">
+        <Heading className="text-2xl font-semibold text-gray-900">
           Đơn hàng của tôi
-        </h1>
+        </Heading>
 
         <p className="mt-2 text-sm text-gray-500">
           Theo dõi và quản lý các đơn hàng của bạn.

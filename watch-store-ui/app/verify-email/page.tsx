@@ -46,7 +46,7 @@ export default function VerifyEmailPage() {
           </>
         ) : (
           <>
-            <p className="text-sm leading-relaxed text-stone-600">Xác nhận địa chỉ email để kích hoạt tài khoản HORLOGE của bạn.</p>
+            <p className="text-sm leading-relaxed text-stone-600">Xác nhận địa chỉ email để kích hoạt tài khoản WINNIEE của bạn.</p>
             <button type="button" disabled={pending} onClick={() => void verify()}
               className="rounded-full bg-[#0f1f3d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">
               {pending ? 'Đang xác minh…' : 'Xác minh tài khoản'}
