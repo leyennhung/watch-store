@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type {ProductListItem, ProductStatus,} from '@/features/products/types/product.type';
+import type { ProductListItem, ProductStatus } from '@/features/products/types/product.type';
 
 type Props = {
   rows: ProductListItem[];
@@ -56,7 +56,7 @@ export default function ProductsTable({
 
   return (
     <div data-admin-table-container className="min-w-0 w-full">
-      <table data-admin-fit-table className="w-full text-left text-xs">
+      <table data-admin-fit-table data-admin-table="products" className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             <th className="w-10 px-3 py-3">
@@ -69,7 +69,7 @@ export default function ProductsTable({
               />
             </th>
 
-            <th className="w-8 px-1 py-3">#</th>
+            <th className="w-8 px-1 py-3">STT</th>
 
             {[
               'Sản phẩm',
@@ -131,7 +131,7 @@ export default function ProductsTable({
 
                 {/* PRODUCT */}
                 <td data-admin-cell="Sản phẩm" className="px-3 py-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <div className="h-12 w-12 shrink-0 overflow-hidden rounded bg-stone-100">
                       {product.mainImageUrl ? (
                         <img
@@ -147,7 +147,7 @@ export default function ProductsTable({
                     </div>
 
                     <div className="min-w-0">
-                      <b className="block font-display text-base leading-snug text-[#0f1f3d]">
+                      <b className="block break-words font-display text-sm leading-snug text-[#0f1f3d]">
                         {product.name}
                       </b>
 

@@ -14,12 +14,12 @@ export default function CustomerNotes() {
         />
         <button
           type="button"
-          disabled
+          // disabled
           className="mt-2 w-full rounded-lg bg-[#0f1f3d] py-2.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
         >
           Thêm ghi chú
         </button>
-        <p className="mt-2 text-xs text-stone-500">Tính năng lưu ghi chú sẽ được bổ sung sau.</p>
+        {/* <p className="mt-2 text-xs text-stone-500">Tính năng lưu ghi chú sẽ được bổ sung sau.</p> */}
       </div>
     </section>
   );
