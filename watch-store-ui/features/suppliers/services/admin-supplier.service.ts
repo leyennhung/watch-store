@@ -3,14 +3,14 @@ import type { Supplier, SupplierRequest } from '../types/supplier.type';
 
 export const adminSupplierService = {
   getAll: (signal?: AbortSignal) => 
-    http.get<Supplier[]>('/mgmn/suppliers', { signal }),
+    http.get<Supplier[]>('/mgmt/suppliers', { signal }),
 
   create: (request: SupplierRequest) => 
-    http.post<Supplier>('/mgmn/suppliers', request),
+    http.post<Supplier>('/mgmt/suppliers', request),
 
   update: (id: number, request: SupplierRequest) => 
-    http.put<Supplier>('/mgmn/suppliers' + '/' + id, request),
+    http.put<Supplier>('/mgmt/suppliers' + '/' + id, request),
 
   delete: (id: number) => 
-    http.delete<void>('/mgmn/suppliers' + '/' + id),
+    http.delete<void>('/mgmt/suppliers' + '/' + id),
 };
