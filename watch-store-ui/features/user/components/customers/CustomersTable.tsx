@@ -73,7 +73,7 @@ export default function CustomersTable({
 }: Props) {
   return (
     <div data-admin-table-container className="min-w-0 w-full">
-      <table data-admin-fit-table className="w-full text-left text-xs">
+      <table data-admin-fit-table data-admin-table="customers" className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             {[
@@ -121,7 +121,7 @@ export default function CustomersTable({
                     <span className="min-w-0">
                       <Link
                         href={`/admin/customers/${customer.id}`}
-                        className="font-semibold text-[#0f1f3d] hover:text-[#9a7b3c]"
+                        className="break-words font-semibold text-[#0f1f3d] hover:text-[#9a7b3c]"
                       >
                         {customer.fullName || 'Chưa cập nhật tên'}
                       </Link>

@@ -185,6 +185,39 @@
   white-space: normal;
 }
 
+/* Giữ các bảng quản trị chính cân đối trên desktop, không để cột nội dung chiếm hết chiều ngang. */
+.content :where([data-admin-table="products"] th:nth-child(1), [data-admin-table="products"] td:nth-child(1)) { width: 4%; }
+.content :where([data-admin-table="products"] th:nth-child(2), [data-admin-table="products"] td:nth-child(2)) { width: 4%; }
+.content :where([data-admin-table="products"] th:nth-child(3), [data-admin-table="products"] td:nth-child(3)) { width: 29%; }
+.content :where([data-admin-table="products"] th:nth-child(4), [data-admin-table="products"] td:nth-child(4)) { width: 13%; }
+.content :where([data-admin-table="products"] th:nth-child(5), [data-admin-table="products"] td:nth-child(5)) { width: 13%; }
+.content :where([data-admin-table="products"] th:nth-child(6), [data-admin-table="products"] td:nth-child(6)) { width: 15%; }
+.content :where([data-admin-table="products"] th:nth-child(7), [data-admin-table="products"] td:nth-child(7)) { width: 11%; }
+.content :where([data-admin-table="products"] th:nth-child(8), [data-admin-table="products"] td:nth-child(8)) { width: 11%; }
+
+.content :where([data-admin-table="customers"] th:nth-child(1), [data-admin-table="customers"] td:nth-child(1)) { width: 5%; }
+.content :where([data-admin-table="customers"] th:nth-child(2), [data-admin-table="customers"] td:nth-child(2)) { width: 19%; }
+.content :where([data-admin-table="customers"] th:nth-child(3), [data-admin-table="customers"] td:nth-child(3)) { width: 18%; }
+.content :where([data-admin-table="customers"] th:nth-child(4), [data-admin-table="customers"] td:nth-child(4)) { width: 12%; }
+.content :where([data-admin-table="customers"] th:nth-child(5), [data-admin-table="customers"] td:nth-child(5)) { width: 12%; }
+.content :where([data-admin-table="customers"] th:nth-child(6), [data-admin-table="customers"] td:nth-child(6)) { width: 11%; }
+.content :where([data-admin-table="customers"] th:nth-child(7), [data-admin-table="customers"] td:nth-child(7)) { width: 13%; }
+.content :where([data-admin-table="customers"] th:nth-child(8), [data-admin-table="customers"] td:nth-child(8)) { width: 10%; }
+
+.content :where([data-admin-table="staff"] th:nth-child(1), [data-admin-table="staff"] td:nth-child(1)) { width: 5%; }
+.content :where([data-admin-table="staff"] th:nth-child(2), [data-admin-table="staff"] td:nth-child(2)) { width: 17%; }
+.content :where([data-admin-table="staff"] th:nth-child(3), [data-admin-table="staff"] td:nth-child(3)) { width: 16%; }
+.content :where([data-admin-table="staff"] th:nth-child(4), [data-admin-table="staff"] td:nth-child(4)) { width: 12%; }
+.content :where([data-admin-table="staff"] th:nth-child(5), [data-admin-table="staff"] td:nth-child(5)) { width: 10%; }
+.content :where([data-admin-table="staff"] th:nth-child(6), [data-admin-table="staff"] td:nth-child(6)) { width: 12%; }
+.content :where([data-admin-table="staff"] th:nth-child(7), [data-admin-table="staff"] td:nth-child(7)) { width: 11%; }
+.content :where([data-admin-table="staff"] th:nth-child(8), [data-admin-table="staff"] td:nth-child(8)) { width: 10%; }
+.content :where([data-admin-table="staff"] th:nth-child(9), [data-admin-table="staff"] td:nth-child(9)) { width: 7%; }
+
+.content :where([data-admin-table="products"] td:last-child > div, [data-admin-table="customers"] td:last-child > div, [data-admin-table="staff"] td:last-child > div) {
+  flex-wrap: wrap;
+}
+
 @container admin-table (width < 68rem) {
   .content :where([data-admin-fit-table], [data-admin-fit-table] tbody) {
     display: block;

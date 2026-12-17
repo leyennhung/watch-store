@@ -268,13 +268,13 @@ export default function CartView() {
             ))}
 
             {/* Lưu ý */}
-            <section className="rounded-xl border border-stone-200 bg-[#f3eee3] p-5">
+            {/* <section className="rounded-xl border border-stone-200 bg-[#f3eee3] p-5">
               <h2 className="font-display text-lg text-[#0f1f3d]">Thông tin giỏ hàng</h2>
               <p className="mt-1 text-[11px] leading-relaxed text-stone-600">
                 Sản phẩm trong giỏ hàng chưa được giữ tồn kho. Giá bán và số lượng
                 khả dụng sẽ được kiểm tra lại khi bạn đặt hàng.
               </p>
-            </section>
+            </section> */}
           </div>
 
           {/* Tóm tắt sản phẩm được chọn */}

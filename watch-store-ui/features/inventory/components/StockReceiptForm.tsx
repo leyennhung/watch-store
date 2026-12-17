@@ -100,7 +100,7 @@ export default function StockReceiptForm({ initialProductId }: { initialProductI
     <div className="mx-auto max-w-5xl space-y-5 rounded-xl bg-[#f7f5f0] p-4 font-sans text-stone-800 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <ReceiptHeader title="Tạo phiếu nhập kho" description="Ghi nhận hàng hóa và số serial nhập vào kho." />
-        <span className="rounded bg-[#f4efe4] px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-[#8a6a2d]">Bản nháp</span>
+        {/* <span className="rounded bg-[#f4efe4] px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-[#8a6a2d]">Bản nháp</span> */}
       </div>
       <form className="space-y-4" onSubmit={event => {
         event.preventDefault();

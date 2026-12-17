@@ -21,7 +21,26 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     List<Product> findByStatusOrderByCreatedAtDesc(ProductStatus status, Pageable pageable);
 
     // 2. Sản phẩm giảm giá (Hot Deals)
-    @Query("SELECT DISTINCT p FROM Product p JOIN FETCH p.brand JOIN p.variants v WHERE p.status = :status AND v.salePrice IS NOT NULL AND v.salePrice < v.originalPrice ORDER BY (v.originalPrice - v.salePrice) DESC")
+    @Query("""
+    SELECT p
+    FROM Product p
+    JOIN FETCH p.brand
+    WHERE p.status = :status
+      AND EXISTS (
+          SELECT v.id
+          FROM ProductVariant v
+          WHERE v.product = p
+            AND v.salePrice IS NOT NULL
+            AND v.salePrice < v.originalPrice
+      )
+    ORDER BY (
+        SELECT MAX(v.originalPrice - v.salePrice)
+        FROM ProductVariant v
+        WHERE v.product = p
+          AND v.salePrice IS NOT NULL
+          AND v.salePrice < v.originalPrice
+    ) DESC
+    """)
     List<Product> findTopDiscountedProducts(ProductStatus status, Pageable pageable);
 
     // 3. Sản phẩm phổ biến nhất (Popular) - Tạm thời sắp xếp theo số lượng Variant bán ra / ID hoặc lượt xem

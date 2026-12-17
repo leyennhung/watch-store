@@ -1,4 +1,4 @@
 export const AUTH_IMAGE = {
-  src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSZfkD7zAoFgNRkOnkXN4GZP-xPpTraHT8SbDQg215ypfuh90P-0x6KVAXT&s=10',
+  src: 'https://i.pinimg.com/736x/ba/5a/97/ba5a97e0f060cdc62fc55d8601836741.jpg',
   alt: 'Đồng hồ WINNIEE',
 };

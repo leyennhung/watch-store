@@ -76,7 +76,7 @@ export default function StaffTable({
 }: Props) {
   return (
     <div data-admin-table-container className="min-w-0 w-full">
-      <table data-admin-fit-table className="w-full text-left text-xs">
+      <table data-admin-fit-table data-admin-table="staff" className="w-full text-left text-xs">
         <thead>
           <tr className="border-b border-stone-200 bg-[#f6f2e9] text-[10px] uppercase tracking-wider text-stone-500">
             {[
@@ -127,7 +127,7 @@ export default function StaffTable({
                     </span>
 
                     <div className="min-w-0">
-                      <span className="block font-semibold text-[#0f1f3d]">
+                      <span className="block break-words font-semibold text-[#0f1f3d]">
                         {employee.fullName ||
                           'Chưa cập nhật tên'}
                       </span>
